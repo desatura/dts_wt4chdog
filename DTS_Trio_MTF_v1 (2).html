@@ -1,0 +1,887 @@
+<!--
+DTS Trio MTF v1 — rebuild dari DTS_Sharp_Entry_MTF_PAIR_FIXED_v4_0_uups.html
+=====================================================================
+SUMBER: ~/workspace/user/files/DTS_Sharp_Entry_MTF_PAIR_FIXED_v4_0_uups.html
+TAMPILAN (CSS/layout/panel/ID elemen/format broadcast) DIBIARKAN SAMA.
+YANG DIGANTI: seluruh mesin analisa/entry/TF (eng1-4, decide, skor, entry/SL/TP)
+dari keluarga Sharp/SND/SMC ke TRIO (Tokyo Fix + Supertrend H4 + Donchian H4).
+
+KENAPA: logika lama = keluarga yang SUDAH DIVONIS GAGAL di lab (XAU M15 OANDA
+2021-2026, spread $0,32+slip $0,10): Sharp Entry PF 0,69 (n=711, t=-4,93),
+BBMA 0,95, CISD 0,70, MTF 0,79, 14 engine SND 0 lolos. Tampilan bagus, mesin mati.
+
+ATURAN TRIO (BEKU — disalin dari laporan lab, tanpa karang):
+1) DONCHIAN H4 — donchian-derivatif-ea-followup.md/.py
+   Sinyal: close H4 tembus channel-40 H4 (max high / min low 40 bar H4 sebelumnya,
+   bar berjalan tidak dihitung) SEARAH bias D1 STICKY (channel-40 D1 + EMA200 D1).
+   Entry: open bar H4 berikut. Mode C: SL 2,5xATR14(H4 bar sinyal); exit Chandelier
+   ratchet 3xATR/22 bar H4 (SL hanya naik, dicek per tutup H4).
+   In-sample 2021-2026: D1-40/H4-40 C PF 2,27 (n=112, t=2,73, ratchet), A PF 2,10.
+   OOS BERSIH pra-2021 (trio-stress-oos-pre2021.md): D1-40 C PF 1,47 t=2,10 LOLOS;
+   A PF 1,52 t=2,20 LOLOS. 55/55 GAGAL tipis OOS (C t=1,84; A t=1,97) — di HTML
+   ini 55/55 hanya referensi sekunder di panel Donchian.
+2) SUPERTREND H4 (D) — supertrend-experiments.md/.py
+   D = Supertrend(10; 3,0) H4 + bias D1 STICKY (Donchian-55+EMA200 D1) MENGGANTI EMA50.
+   Sinyal: flip Supertrend searah bias; D+BOS: + BOS/CHOCH H1 (close H1 menembus
+   swing high/low 10-bar searah) dalam 24 bar H1 setelah flip; entry open bar H1
+   berikut. Manajemen: SL 2xATR14(H4), TP 10xATR, trail 5xATR tiap tutup H4 —
+   ATR dipakai ATR14(H4) DI BAR FLIP (lab sim_st), bukan ATR saat BOS terdeteksi.
+   In-sample: D PF 2,39 (n=85); D+BOS PF 2,77 expR 0,931 t=3,21 (kandidat #1).
+   OOS pra-2021: D PF 1,29 t=1,41; D+BOS PF 1,41 t=1,75 — GAGAL t-stat. Status:
+   VALIDATING (paper-test berjalan), BUKAN terbukti.
+3) TOKYO FIX USDJPY SELL — donchian-tokyofix-intraday.md + trio-stress-oos-pre2021.md
+   MODEL AUDIT (bukan aturan mentah paper-tokyo-fix.js): SELL tanggal Goto
+   (5/10/15/20/25/30; Feb 30->28 SELALU); entry open M5 00:55 UTC (07:55 WIB);
+   SL dipicu ASK -> threshold mid entry+0,0925; exit close M5 01:25 UTC;
+   stopped -1,075R; bila tidak stop: R=(entry-exit-0,015)/0,10.
+   Replikasi audit PERSIS: n=199 PF 1,70 netR 54,11 expR 0,272 WR 51,3% DD 9,59.
+   OOS pra-2021: PF 1,27 t=2,54 LOLOS. London Fix MATI (PF 0,68-0,86) — tidak ada
+   fix kedua.
+
+SKOR 0-100 (meter tetap, isi baru — pemetaan ini):
+  XAU: Donchian D1-40 breakout segar+searah bias = 40 (bias setuju tanpa breakout
+  segar = 15) + Supertrend H4 searah = 20 (+5 bila flip segar) + BOS H1
+  terkonfirmasi = 20 + bias D1 (Donchian-55+EMA200) searah = 10 + tanpa berita
+  besar = 5. Maks 100. VALID tidak butuh 100 — VALID = sinyal trio segar +
+  semua syarat (checks) lolos.
+  USDJPY: fix aktif = 85; fix hari ini menunggu entry = 60; hasil fix terakhir
+  menang = 70 / kalah = 30; tidak ada fix hari ini = 0 (TUNGGU, tampilkan fix
+  berikutnya). Pair lain: 0 — trio belum tervalidasi di sana.
+PILIHAN LEVEL-HTML (BUKAN aturan lab — didokumentasikan jujur di sini):
+  - Chase guard: entry hanya bila |harga live - entry| <= 0,5xATR14(H4); bila
+    sudah lari lebih jauh, sinyal jadi SIAP-SIAP (entry terlewat), bukan dikejar.
+  - Precedence: bila sinyal Supertrend D+BOS dan Donchian D1-40 sama-sama segar
+    di tick yang sama, Supertrend yang dipakai (kandidat paper-test #1).
+  - Donchian H4 sendirian (tanpa Supertrend searah) BOLEH membuat plan — sinyal
+    UTAMA Donchian mandiri seperti lab (breakout + bias D1-40 saja). Supertrend
+    D+BOS tetap kandidat #1 saat keduanya segar di tick yang sama. Kebalikannya:
+    Supertrend D+BOS valid bila bias D1 (Donchian-55 sticky) searah — sesuai lab
+    sim_st.
+  - TP1 kartu = 2,5R (Supertrend) / 2R (Donchian) sebagai pemicu "SL geser ke
+    entry", BUKAN exit lab. TP2 Supertrend = 10xATR = 5R (exit lab). Donchian
+    tidak punya TP tetap di lab (exit = trail Chandelier) — TP2 kartu Donchian
+    dikosongkan dan exit-nya trail.
+  - Pelacakan plan (track): H1 untuk XAU (bukan M1/M5 — timing M15/M5 MERUSAK
+    di lab: PF 1,70, WR ~27%), M5 untuk USDJPY (data model fix itu sendiri).
+  - Plan swing kedaluwarsa 30 hari (bukan 12 jam); plan Tokyo Fix keluar
+    otomatis di close M5 01:25 UTC.
+PAIR: XAUUSD -> Donchian + Supertrend (swing H4). USDJPY -> Tokyo Fix.
+  BTCUSD/EURUSD/GBPUSD/dll -> trio TIDAK tervalidasi (Donchian mati di EURUSD
+  PF 0,95/1,07 dan XAG 1,06/0,97; GBP lemah tak signifikan) — tampilkan
+  "Trio belum tervalidasi di pair ini", JANGAN karang sinyal.
+STATUS: VALIDATING — paper-test trio berjalan; TIDAK ADA klaim terbukti/live.
+-->
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DTS Trio · MTF Swing</title>
+<style>
+:root{--bg:#f4f5fa;--card:#fff;--ink:#0f172a;--mut:#64748b;--line:#e7eaf2;--buy:#0f9d58;--sell:#e0352b;--wait:#c77700;--blue:#4f46e5;--buyBg:#e7f7ee;--sellBg:#fdeceb;--waitBg:#fff3dc;--sh:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06)}
+@media(prefers-color-scheme:dark){:root{--bg:#0a0f1e;--card:#121a2f;--ink:#e9edf8;--mut:#94a0ba;--line:#222c48;--buy:#34d399;--sell:#fb7185;--wait:#fbbf24;--blue:#9aa5ff;--buyBg:#0e2a23;--sellBg:#2c141a;--waitBg:#2a2110;--sh:none}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+main{max-width:560px;margin:0 auto;padding:0 14px 60px}
+.bar{position:sticky;top:0;z-index:5;flex-wrap:wrap;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 2px;background:var(--bg)}
+.bar h1{margin:0;font-size:17px;letter-spacing:-.2px;white-space:nowrap}.bar small{color:var(--mut);font-size:12px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}.ctl select#pairSel{display:inline-block!important;visibility:visible!important;opacity:1!important;min-width:142px;width:auto;max-width:180px;font-weight:700;border-color:var(--accent, var(--line));}.ctl select#srvSel{min-width:132px;width:auto}
+select{font:inherit;font-size:13px;padding:7px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);max-width:150px}
+textarea{font:inherit;width:100%;min-height:60px;padding:9px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);margin:4px 0 8px}
+.card,.acc{background:var(--card);border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:var(--sh);border:1px solid var(--line)}
+.verdict{text-align:center;padding:26px 16px 20px;border-width:2px}
+.verdict h1{margin:0;font-size:clamp(30px,9vw,42px);line-height:1.1;letter-spacing:-.8px}
+.verdict p{margin:8px auto 0;color:var(--mut);max-width:40ch;font-size:13.5px}
+.buy{background:var(--buyBg);border-color:var(--buy)}.buy h1{color:var(--buy)}
+.sell{background:var(--sellBg);border-color:var(--sell)}.sell h1{color:var(--sell)}
+.ready{background:var(--waitBg);border-color:var(--wait)}.ready h1{color:var(--wait)}
+.px{margin-top:16px;display:flex;flex-direction:column;align-items:center;color:var(--mut);font-size:12.5px}.px b{color:var(--ink);font-size:26px;letter-spacing:-.5px}
+.meter{height:6px;border-radius:9px;background:var(--line);margin:12px auto 4px;max-width:260px;overflow:hidden}.meter i{display:block;height:100%;background:var(--ink);border-radius:9px;opacity:.75}
+.mlab{font-size:12px;color:var(--mut)}
+h2{margin:0 0 8px;font-size:14px;color:var(--mut);font-weight:600}
+.plan{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.plan div{background:var(--bg);border-radius:14px;padding:10px 4px;text-align:center}
+.plan small{display:block;color:var(--mut);font-size:11.5px}.plan b{font-size:16px}
+.plan div:nth-child(2) b{color:var(--sell)}.plan div:nth-child(3) b,.plan div:nth-child(4) b{color:var(--buy)}
+.lock{margin-top:10px;font-size:12.5px;color:var(--mut)}
+.eng{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+.eng:first-child{border-top:0}
+.dot{flex:none;width:10px;height:10px;border-radius:50%;margin-top:7px;background:var(--line)}
+.dot.b{background:var(--buy)}.dot.s{background:var(--sell)}
+.eng b{display:block;font-size:14px}.eng span{color:var(--mut);font-size:13px}
+.chk{margin:8px 0 0;padding:0;list-style:none}.chk li{padding:3px 0;font-size:13.5px}
+.chk li:before{content:"✓  ";color:var(--buy);font-weight:700}.chk li.no:before{content:"✗  ";color:var(--sell)}
+details>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details>summary::-webkit-details-marker{display:none}
+details>summary:after{content:"＋";color:var(--mut);font-weight:400}
+details[open]>summary:after{content:"－"}
+.acc>div,.acc>.row{margin-top:12px}
+.card details{margin-top:8px;font-size:13.5px;color:var(--mut)}
+.sub{border-top:1px solid var(--line);padding:12px 0}.sub:first-child{border-top:0;padding-top:0}.sub>div,.sub>.row{margin-top:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 16px;border-radius:999px;cursor:pointer}
+button.p{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.bell{background:var(--ink);color:var(--card);border-color:var(--ink);font-size:13px;padding:7px 12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{padding:5px 11px;font-size:12.5px}.chip.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+input[type=text],input[type=password]{width:100%;font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);margin:4px 0 8px}
+label{font-size:13px;color:var(--mut)}
+.stat{display:flex;gap:22px;margin-bottom:8px}.stat b{font-size:22px;display:block;color:var(--ink)}.stat{font-size:12.5px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:13px}td{padding:6px 2px;border-top:1px solid var(--line)}
+.w{color:var(--buy)}.l{color:var(--sell)}
+.note{font-size:12.5px;color:var(--mut);margin-top:8px}
+.hm div{height:15px;border-radius:4px;margin:2px 0;font-size:10px;line-height:15px;padding-left:5px;color:#fff;white-space:nowrap;overflow:hidden}
+.hm .px0{height:2px;background:var(--blue);margin:5px 0}
+.banner{background:var(--waitBg);color:var(--wait);border:1px solid var(--wait);border-radius:14px;padding:10px 14px;margin-bottom:12px;font-weight:600}
+.ph{display:flex;align-items:center;gap:10px;margin-bottom:10px}.ph h2{margin:0;flex:1}.ph time{color:var(--mut);font-size:12px}
+.badge{padding:6px 14px;border-radius:999px;font-weight:800;font-size:13px;color:#fff;letter-spacing:.3px}.badge.b{background:var(--buy)}.badge.s{background:var(--sell)}
+.now{display:flex;justify-content:space-between;align-items:flex-end;background:var(--bg);border-radius:14px;padding:10px 14px;margin-bottom:10px}.now small{display:block;color:var(--mut);font-size:11.5px}.now b{font-size:22px;letter-spacing:-.4px}.now div:last-child{text-align:right}
+.stt{font-size:13px;padding:9px 12px;border-radius:12px;margin-bottom:10px;background:var(--waitBg);color:var(--wait);font-weight:600;line-height:1.4}.stt.ok{background:var(--buyBg);color:var(--buy)}.stt.bad{background:var(--sellBg);color:var(--sell)}
+.lad{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:10px}
+.lr{display:grid;grid-template-columns:84px 1fr auto;gap:8px;align-items:center;padding:9px 12px;border-top:1px solid var(--line);font-size:13px}.lr:first-child{border-top:0}
+.lr small{color:var(--mut);font-weight:700;letter-spacing:.3px;font-size:11px}.lr b{font-size:17px}.lr span{color:var(--mut);font-size:12px;text-align:right}
+.lr.e{background:var(--bg)}.lr.sl b{color:var(--sell)}.lr.tp b{color:var(--buy)}.lr.now{border-top:1px dashed var(--mut);border-bottom:1px dashed var(--mut)}.lr.now b{color:var(--blue);font-size:15px}
+.track{position:relative;height:8px;border-radius:9px;background:var(--line);margin:6px 4px 4px}.track i{position:absolute;top:0;height:100%}.tr1{left:0;background:var(--sell);opacity:.55;border-radius:9px 0 0 9px}.tr2{right:0;background:var(--buy);opacity:.55;border-radius:0 9px 9px 0}.track .mk{width:14px;height:14px;top:-3px;margin-left:-7px;border-radius:50%;background:var(--ink);border:2px solid var(--card)}
+.tlab{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin:0 2px 10px}
+.size{background:var(--bg);border-radius:14px;padding:10px 14px;margin-bottom:10px;font-size:13px}.size b{font-size:16px}
+.why{font-size:13px;margin-bottom:6px}.why ul{margin:4px 0 0;padding-left:18px;color:var(--mut)}.why li{padding:1px 0}
+.tips{font-size:12.5px;color:var(--mut);margin-top:8px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:9;max-width:92vw;width:440px;padding:14px 16px;border-radius:16px;background:var(--ink);color:var(--card);box-shadow:0 10px 30px rgba(0,0,0,.28);font-weight:600}
+.toast.buy{background:var(--buy);color:#fff}.toast.sell{background:var(--sell);color:#fff}
+.ev{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}
+.ev:first-of-type{border-top:0}.ev div{flex:1}.ev b{display:block;font-size:13.5px}.ev span{color:var(--mut);font-size:12px}.ev time{color:var(--mut);font-size:12px;white-space:nowrap}
+.imp{flex:none;width:9px;height:9px;border-radius:50%;margin-top:7px}.imp.h{background:var(--sell)}.imp.m{background:var(--wait)}.imp.l{background:var(--mut);opacity:.5}
+.aitxt{font-size:13.5px;color:var(--mut);white-space:pre-wrap;margin-top:10px}
+@media(max-width:520px){.bar{align-items:flex-start}.ctl{width:100%;justify-content:flex-start}.ctl select#pairSel{flex:1;min-width:135px}.ctl select#srvSel{flex:1;min-width:125px}}
+</style></head><body><main>
+<header class="bar"><div><h1 id="ttl">DTS Trio</h1><small id="upd">memuat…</small></div>
+<div class="ctl"><label for="pairSel" style="font-size:11px;font-weight:800;letter-spacing:.5px;color:var(--mut)">PAIR</label><select id="pairSel" aria-label="Pilih pair trading"></select>
+<label for="srvSel" style="font-size:11px;font-weight:800;letter-spacing:.5px;color:var(--mut)">DATA</label><select id="srvSel"><option value="auto">Server otomatis</option><option value="worker">OANDA Worker</option><option value="api">OANDA API</option><option value="bin">Binance</option></select></div></header>
+<div class="banner" id="adzBanner" hidden></div>
+<div class="toast" id="toast" hidden></div>
+
+<section class="card verdict" id="vd"><h1>Memuat data…</h1><p>Menunggu candle H4, H1, D1</p></section>
+
+<section class="card" id="planCard" hidden>
+  <div class="ph"><span class="badge" id="pBadge">–</span><h2 id="planTitle">Rencana</h2><time id="pAge"></time></div>
+  <div class="now"><div><small>Harga sekarang</small><b id="pPx">–</b></div><div><small id="pRlab">Posisi dari entry</small><b id="pR">–</b></div></div>
+  <div class="stt" id="pStt"></div>
+  <div class="lad" id="ladder"></div>
+  <div id="trackBox"><div class="track" id="track"></div><div class="tlab"><span>SL</span><span>Entry</span><span>TP1</span></div></div>
+  <div class="size" id="sizeBox"></div>
+  <div class="why" id="whyBox"></div>
+  <div class="lock" id="lockInfo"></div>
+  <div class="tips">Saran: ambil sebagian profit di TP1, lalu geser SL ke entry (break-even) dan biarkan sisanya menuju TP2. Angka di kartu ini tidak bergeser otomatis.</div>
+  <div class="row" style="margin-top:12px"><button class="p" id="bcBtn">Kirim ke broadcast</button><button id="cpBtn">Salin</button><button id="clrBtn">Batalkan sinyal</button></div>
+</section>
+
+<section class="card"><h2>Kenapa begini</h2><div id="engines"></div>
+<details><summary>Lihat semua syarat</summary><ul class="chk" id="checks"></ul><div class="note">VALID hanya muncul bila semua syarat terpenuhi. TUNGGU itu normal dan melindungi modal.</div></details></section>
+
+<details class="acc"><summary>Pengaturan</summary><div>
+<details class="sub"><summary>Berita &amp; waktu shalat</summary><div>
+<div class="chips" id="newsChips"></div><div id="newsBox" style="margin-top:8px"></div><div class="note" id="adzNext"></div></div></details>
+<details class="sub"><summary>Konfirmasi trio</summary><div id="pat"></div><div class="note">Konfirmasi trio: Donchian D1-40, Supertrend D+BOS, dan bias D1. Pola SMC/CISD/BBMA/Elliott/Harmonic tidak dipakai — semuanya gagal di lab (PF 0,70–1,23).</div></details>
+<details class="sub"><summary>Buku order &amp; heatmap</summary><div id="dom" class="hm"></div></details>
+<details class="sub"><summary>AI custom</summary><div class="row"><button id="aiBtn">Tanya AI sekarang</button></div><div class="aitxt" id="aiOut">Isi API key di Pengaturan untuk memakai AI.</div></details>
+<details class="sub"><summary>Rekam jejak</summary><div>
+<div class="stat"><div><b id="sWin">0%</b>menang</div><div><b id="sN">0</b>sinyal selesai</div><div><b id="sR">0R</b>total</div></div>
+<table id="hist"></table><div class="note">Dihitung dari sinyal yang benar-benar muncul di perangkat Anda. Pakai ini untuk menilai kualitas sebelum memakai uang asli.</div></div></details>
+
+
+<h2>Manajemen risiko</h2>
+<label>Modal (USD)</label><input type="text" id="bal" inputmode="decimal" placeholder="1000"><label>Risiko per trade (%)</label><input type="text" id="rsk" inputmode="decimal" placeholder="1">
+<h2 style="margin-top:14px">Alert entry</h2>
+<div class="row" style="margin:0 0 10px"><button id="bell">Aktifkan &amp; tes alert</button></div>
+<label><input type="checkbox" id="aSound"> Bunyi</label> &nbsp; <label><input type="checkbox" id="aNotif"> Notifikasi browser</label> &nbsp; <label><input type="checkbox" id="aVib"> Getar</label><br>
+<label><input type="checkbox" id="aReady"> Alert juga saat SIAP-SIAP</label>
+<h2 style="margin-top:14px">Berita</h2>
+<label>Jeda sinyal saat berita</label><br><select id="newsBlk"><option value="high">Dampak tinggi saja</option><option value="med">Tinggi dan sedang</option><option value="off">Jangan jeda</option></select>
+<h2 style="margin-top:14px">Broadcast</h2>
+<label>Telegram: token bot</label><input type="password" id="tgTok"><label>Telegram: chat ID / channel</label><input type="text" id="tgChat">
+<label>Discord webhook URL</label><input type="text" id="dcUrl">
+<label>Webhook umum (Zapier / Make / n8n untuk X, Instagram, Facebook, WhatsApp)</label><input type="text" id="whUrl">
+<label><input type="checkbox" id="bValid"> Kirim saat sinyal VALID</label><br>
+<label><input type="checkbox" id="bReady"> Kirim saat SIAP-SIAP</label><br>
+<label><input type="checkbox" id="bHasil"> Kirim hasil (TP / SL)</label>
+<h2 style="margin-top:14px">OANDA API (opsional)</h2>
+<label>Token</label><input type="password" id="oTok"><label>Akun</label><br><select id="oEnv"><option value="practice">Practice</option><option value="live">Live</option></select>
+<h2 style="margin-top:14px">AI custom</h2>
+<label>Endpoint (OpenAI-compatible atau api.anthropic.com/v1/messages)</label><input type="text" id="aiUrl" placeholder="https://api.openai.com/v1/chat/completions">
+<label>Model</label><input type="text" id="aiModel" placeholder="gpt-4o-mini / claude-sonnet-5-5"><label>API key</label><input type="password" id="aiKey">
+<label>Prompt (kosongkan untuk bawaan)</label><textarea id="aiPrompt"></textarea>
+<label><input type="checkbox" id="aiGate"> AI harus setuju agar sinyal VALID</label>
+<h2 style="margin-top:14px">Waktu shalat</h2>
+<label><input type="checkbox" id="adzOn"> Bunyi &amp; banner saat adzan</label><br>
+<label>Lintang</label><input type="text" id="lat" placeholder="-6.3064"><label>Bujur</label><input type="text" id="lon" placeholder="107.3014">
+<div class="row" style="margin-top:8px"><button class="p" id="saveBtn">Simpan</button><button id="testBtn">Tes kirim</button><button id="resetBtn">Hapus riwayat</button></div>
+<div class="note" id="src"></div></div></details>
+<div class="note" style="text-align:center">Trio memakai H4 sebagai primer, D1 sebagai filter tren, H1 hanya untuk konfirmasi BOS (Supertrend D+BOS). M5/M1 tidak dipakai — timing M15/M5 merusak (PF 1,70, WR ~27%). Tokyo Fix (USDJPY): SELL tanggal Goto, entry 00:55 UTC, exit 01:25 UTC. Status: VALIDATING — paper-test berjalan, bukan sinyal terbukti/live. Risiko maksimal 1% modal.</div>
+</main>
+<script>
+(function(){
+'use strict';
+var WORKER='https://dts-oanda-worker.hanjakal.workers.dev/';
+/* TRIO: H4 primer, D1 filter tren, H1 konfirmasi BOS, M15 hanya harga live.
+   D1 diambil 2000 bar agar bias D1 STICKY (butuh flip di dalam jendela) benar;
+   bila server hanya memberi <500 bar D1, bias dilaporkan "belum pasti" (bukan 0).
+   M5 (khusus USDJPY/Tokyo Fix) 3000 bar ~ 10 hari — menjangkau fix terakhir. */
+var GR={M5:{b:'5m',o:'M5',ms:3e5},M15:{b:'15m',o:'M15',ms:9e5},H1:{b:'1h',o:'H1',ms:36e5},H4:{b:'4h',o:'H4',ms:144e5},D1:{b:'1d',o:'D',ms:864e5}};
+var CNT={M5:3000,M15:100,H1:260,H4:260,D1:2000};
+var WARN={},ERRS=[],C={},age={},srcName='',price=0,plan=null,hist=[],last=null,cfg={};
+var $=function(i){return document.getElementById(i)};
+function ls(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+cfg=ls('sg_cfg',{});cfg.tgTok=cfg.tgTok||cfg.tok;cfg.tgChat=cfg.tgChat||cfg.chat;cfg.bValid=cfg.bValid!=null?cfg.bValid:cfg.auto;var PK='trio_plan_'+(cfg.pair||'XAU_USD'),HK='trio_hist_'+(cfg.pair||'XAU_USD'),NEWS=[],AI=null;plan=ls(PK,null);hist=ls(HK,[]);
+var f2=function(x){return x==null||!isFinite(x)?'–':x.toFixed((typeof PC!=='undefined'&&PC.dec)||2)};
+
+/* ── DATA ── */
+var PAIRS={XAU_USD:{l:'XAUUSD · Emas',dec:2,pip:.1,bin:'PAXGUSDT'},XAG_USD:{l:'XAGUSD · Perak',dec:3,pip:.01},EUR_USD:{l:'EURUSD',dec:5,pip:.0001,bin:'EURUSDT'},GBP_USD:{l:'GBPUSD',dec:5,pip:.0001,bin:'GBPUSDT'},USD_JPY:{l:'USDJPY',dec:3,pip:.01},AUD_USD:{l:'AUDUSD',dec:5,pip:.0001,bin:'AUDUSDT'},BTC_USD:{l:'BTCUSD · Bitcoin',dec:2,pip:1,bin:'BTCUSDT',only:1},ETH_USD:{l:'ETHUSD · Ethereum',dec:2,pip:.5,bin:'ETHUSDT',only:1}};
+var INS=PAIRS[cfg.pair]?cfg.pair:'XAU_USD',PC=PAIRS[INS],SRV=cfg.srv||'auto',DOMS=null;
+function tmo(ms){var c=new AbortController();setTimeout(function(){c.abort()},ms);return c.signal}
+function mapO(a){if(!a||a.length<60)throw new Error('data kosong/kurang ('+(a&&a.length!=null?a.length:'format tak dikenal')+' candle)');var o=a.map(function(x){var m=x.mid||x;return{t:x.time!=null?Date.parse(x.time):+x.t,o:+m.o,h:+m.h,l:+m.l,c:+m.c,v:+(x.volume||x.v||0),cl:x.complete!==false}}).filter(function(x){return isFinite(x.t)&&x.c>0});o.sort(function(a,b){return a.t-b.t});return o}
+async function worker(tf){
+  var want=CNT[tf]||260,tries=[want];[1000,500,260].forEach(function(n){if(n<want)tries.push(n)});var lastErr;
+  for(var k=0;k<tries.length;k++){
+    try{
+      var r=await fetch(WORKER+'?instrument='+INS+'&granularity='+(GR[tf].o||tf)+'&count='+tries[k]+'&price=M&candles=1&t='+Date.now(),{signal:tmo(25000)});
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      var d=await r.json();
+      if(d&&d.errorMessage)throw new Error(d.errorMessage);
+      if(d&&d.error)throw new Error(typeof d.error==='string'?d.error:JSON.stringify(d.error));
+      var out=mapO(Array.isArray(d)?d:d&&d.candles);
+      if(k>0)WARN[tf]='Worker hanya memberi '+out.length+' candle '+tf+' (diminta '+want+') — hasil bisa kurang akurat';else delete WARN[tf];
+      return out;
+    }catch(e){lastErr=e}
+  }
+  throw lastErr}
+async function oapi(tf){var r=await fetch('https://api-fx'+(cfg.oEnv==='live'?'trade':'practice')+'.oanda.com/v3/instruments/'+INS+'/candles?price=M&granularity='+(GR[tf].o||tf)+'&count='+(CNT[tf]||260),{headers:{Authorization:'Bearer '+cfg.oTok},signal:tmo(15000)}),d=await r.json();return mapO(d.candles)}
+async function bget(p){var H=['https://api.binance.com','https://data-api.binance.vision','https://api1.binance.com'],e;for(var i=0;i<H.length;i++){try{var r=await fetch(H[i]+p,{signal:tmo(7000)}),j=await r.json();if(j&&!j.code)return j}catch(x){e=x}}throw e||0}
+async function binance(tf){var lim=Math.min(CNT[tf]||260,1000);var k=await bget('/api/v3/klines?symbol='+PC.bin+'&interval='+GR[tf].b+'&limit='+lim);return k.map(function(x){return{t:+x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5],tb:+x[9],cl:+x[0]+GR[tf].ms<=Date.now()}})}
+async function load(tf,force){
+  if(!force&&C[tf]&&Date.now()-age[tf]<((tf==='M5'||tf==='M15')?25000:240000))return;
+  var ord=(SRV==='bin'||PC.only)?['bin']:SRV==='worker'?['worker']:SRV==='api'?['api']:(cfg.oTok?['api','worker','bin']:['worker','bin']),d=null,er;
+  var errs=[];
+  for(var i=0;i<ord.length&&!d;i++){try{
+    if(ord[i]==='worker'){d=await worker(tf);srcName='OANDA (Worker)'}
+    else if(ord[i]==='api'){if(!cfg.oTok)throw 0;d=await oapi(tf);srcName='OANDA API'}
+    else{if(!PC.bin)throw 0;d=await binance(tf);srcName='Binance '+PC.bin+(PC.only?'':' (cadangan, harga bisa selisih dari broker)')}
+  }catch(e){er=e;errs.push((ord[i]==='worker'?'Worker':ord[i]==='api'?'OANDA API':'Binance')+' ('+tf+'): '+(ord[i]==='bin'&&!PC.bin?'tidak ada simbol Binance untuk pair ini':(e&&e.message)||(e===0?'tidak tersedia':String(e))))}}
+  if(!d){var te=new Error('semua server gagal');te.detail=errs;throw te}
+  C[tf]=d;age[tf]=Date.now();
+}
+async function domLoad(){DOMS=null;if(!PC.bin)return;try{
+  var d=await bget('/api/v3/depth?symbol='+PC.bin+'&limit=500'),b=d.bids.map(function(x){return[+x[0],+x[1]]}),a=d.asks.map(function(x){return[+x[0],+x[1]]});
+  var mid=(b[0][0]+a[0][0])/2,w=Math.min(mid*0.004,Math.max(mid-b[b.length-1][0],a[a.length-1][0]-mid)),N=10,u=w/N,bins=[],bv=0,av=0,i;
+  for(i=0;i<2*N;i++)bins.push({p:mid-w+i*u,q:0});
+  b.forEach(function(x){var k=Math.floor((x[0]-(mid-w))/u);if(k>=0&&k<N){bins[k].q+=x[0]*x[1];bv+=x[0]*x[1]}});
+  a.forEach(function(x){var k=Math.floor((x[0]-(mid-w))/u);if(k>=N&&k<2*N){bins[k].q+=x[0]*x[1];av+=x[0]*x[1]}});
+  DOMS={imb:bv/((bv+av)||1),bins:bins}}catch(e){}}
+async function news(){var out=[];
+  for(var q=0;q<2;q++){var u='https://nfs.faireconomy.media/ff_calendar_'+(q?'nextweek':'thisweek')+'.json';
+    try{var r;try{r=await fetch(u,{signal:tmo(6000)})}catch(e){r=await fetch('https://api.codetabs.com/v1/proxy/?quest='+encodeURIComponent(u),{signal:tmo(9000)})}
+      (await r.json()).forEach(function(e){out.push({t:Date.parse(e.date),title:e.title,cur:e.country,imp:e.impact,fc:e.forecast,pv:e.previous})})}catch(e){}}
+  var seen={};out=out.filter(function(e){var k=e.t+e.cur+e.title;if(seen[k])return false;seen[k]=1;return isFinite(e.t)});if(out.length)NEWS=out}
+function curs(){var c=['USD'];INS.split('_').forEach(function(x){if(/^(EUR|GBP|JPY|AUD|CAD)$/.test(x))c.push(x)});return c}
+function newsBlock(){var m=cfg.newsBlk||'high';if(m==='off')return null;var ok=m==='med'?['High','Medium']:['High'],c=curs(),n=Date.now();return NEWS.filter(function(e){return ok.indexOf(e.imp)>=0&&c.indexOf(e.cur)>=0&&n>=e.t-30*6e4&&n<=e.t+15*6e4})[0]||null}
+var ADZ=null,adzDay='',adzDone={};
+async function adzLoad(){var day=new Date().toDateString();if(ADZ&&adzDay===day)return;try{var r=await fetch('https://api.aladhan.com/v1/timings?latitude='+(cfg.lat||-6.3064)+'&longitude='+(cfg.lon||107.3014)+'&method=20',{signal:tmo(7000)}),t=(await r.json()).data.timings;ADZ={Subuh:t.Fajr,Dzuhur:t.Dhuhr,Ashar:t.Asr,Maghrib:t.Maghrib,Isya:t.Isha};adzDay=day}catch(e){}}
+function adzNext(){if(!ADZ)return null;var n=Date.now(),b=null;Object.keys(ADZ).forEach(function(k){var p=ADZ[k].split(':'),d=new Date();d.setHours(+p[0],+p[1],0,0);var t=d.getTime();if(t<n)t+=864e5;if(!b||t<b.t)b={k:k,t:t,s:ADZ[k].slice(0,5)}});return b}
+function beep(){try{var c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=660;g.gain.value=.15;o.start();setTimeout(function(){o.stop()},1400)}catch(e){}}
+function adzCheck(){if(cfg.adzOn===false||!ADZ)return;var n=new Date(),hm=('0'+n.getHours()).slice(-2)+':'+('0'+n.getMinutes()).slice(-2);
+  Object.keys(ADZ).forEach(function(k){if(ADZ[k].slice(0,5)===hm&&!adzDone[adzDay+k]){adzDone[adzDay+k]=1;beep();var b=$('adzBanner');b.textContent='Waktu '+k+' masuk. Jeda sejenak dan jangan buka posisi baru.';b.hidden=false;setTimeout(function(){b.hidden=true},6e5)}})}
+async function askAI(D){
+  var ct='Pair '+PC.l+', harga '+f2(price)+'. Mesin: '+D.E.map(function(e){return e.txt}).join(' | ')+'. Pola: '+D.P.map(function(x){return x.n+': '+x.r.txt}).join(' | ')+'. Rencana: '+(D.p?'entry '+f2(D.p.entry)+' SL '+f2(D.p.sl)+' TP1 '+f2(D.p.tp1):'belum ada')+'.';
+  var sys=cfg.aiPrompt||'Kamu analis trading yang disiplin. Awali jawaban dengan satu kata: BELI, JUAL, atau TUNGGU. Lalu beri alasan maksimal 2 kalimat.',url=cfg.aiUrl||'https://api.openai.com/v1/chat/completions',txt,j;
+  if(/anthropic\.com/.test(url)){var r=await fetch(url,{method:'POST',headers:{'content-type':'application/json','x-api-key':cfg.aiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:cfg.aiModel||'claude-sonnet-5-5',max_tokens:300,system:sys,messages:[{role:'user',content:ct}]})});j=await r.json();txt=j.content&&j.content[0]&&j.content[0].text}
+  else{var r2=await fetch(url,{method:'POST',headers:{'content-type':'application/json',Authorization:'Bearer '+cfg.aiKey},body:JSON.stringify({model:cfg.aiModel||'gpt-4o-mini',messages:[{role:'system',content:sys},{role:'user',content:ct}]})});j=await r2.json();txt=j.choices&&j.choices[0]&&j.choices[0].message.content}
+  if(!txt)throw new Error('AI tidak membalas');
+  var m=txt.match(/BELI|JUAL|TUNGGU/i);AI={t:Date.now(),dir:!m?0:/BELI/i.test(m[0])?1:/JUAL/i.test(m[0])?-1:0,txt:txt};
+}
+
+/* ── INDIKATOR TRIO (port 1:1 dari skrip lab Python — lihat komentar header) ── */
+function closed(a){return a.filter(function(x){return x.cl})}
+function cls(a){return a.map(function(x){return x.c})}
+function emaSMA(c,n){ /* lab ema_sma_seed: seed = SMA n bar pertama, NaN sebelum n-1 */
+  var e=new Array(c.length),i,s=0,a=2/(n+1);
+  if(c.length<n)return e;
+  for(i=0;i<n;i++)s+=c[i];
+  e[n-1]=s/n;
+  for(i=n;i<c.length;i++)e[i]=a*c[i]+(1-a)*e[i-1];
+  return e}
+function atrArr(a,n){ /* lab wilder_atr: TR[0]=h-l, seed mean TR[:n], lalu Wilder */
+  var tr=[],out=new Array(a.length),i,s=0;
+  for(i=0;i<a.length;i++)tr.push(i===0?a[0].h-a[0].l:Math.max(a[i].h-a[i].l,Math.abs(a[i].h-a[i-1].c),Math.abs(a[i].l-a[i-1].c)));
+  if(a.length<n)return out;
+  for(i=0;i<n;i++)s+=tr[i];
+  out[n-1]=s/n;
+  for(i=n;i<a.length;i++)out[i]=(out[i-1]*(n-1)+tr[i])/n;
+  return out}
+function donchianChan(a,ch){ /* lab: shift(1).rolling(ch) — upper[i]=max h[i-ch..i-1] */
+  var u=new Array(a.length),l=new Array(a.length),i,j;
+  for(i=0;i<a.length;i++){
+    if(i<ch){u[i]=NaN;l[i]=NaN;continue}
+    var hi=-Infinity,lo=Infinity;
+    for(j=i-ch;j<i;j++){if(a[j].h>hi)hi=a[j].h;if(a[j].l<lo)lo=a[j].l}
+    u[i]=hi;l[i]=lo}
+  return{u:u,l:l}}
+function d1BiasState(d1,ch){ /* lab d1_state: STICKY — flip +1 bila close>upper & >EMA200, -1 bila close<lower & <EMA200 */
+  var c=cls(d1),chn=donchianChan(d1,ch),e200=emaSMA(c,200),st=new Array(d1.length),cur=0,i;
+  for(i=0;i<d1.length;i++){
+    if(!isNaN(chn.u[i])&&!isNaN(e200[i])){
+      if(d1[i].c>chn.u[i]&&d1[i].c>e200[i])cur=1;
+      else if(d1[i].c<chn.l[i]&&d1[i].c<e200[i])cur=-1}
+    st[i]=cur}
+  return st}
+function biasAt(tfBars,d1Bars,d1State){ /* lab bias_for: state D1 bar terakhir yg sudah tutup saat close bar TF */
+  var out=new Array(tfBars.length),i;
+  for(i=0;i<tfBars.length;i++){
+    var closeT=(i+1<tfBars.length)?tfBars[i+1].t:tfBars[i].t+(tfBars[i].t-tfBars[i-1].t);
+    var lo=0,hi=d1Bars.length-1,ans=-1;
+    while(lo<=hi){var mid=(lo+hi)>>1;if(d1Bars[mid].t<=closeT){ans=mid;lo=mid+1}else hi=mid-1}
+    var idx=ans-1;
+    out[i]=(idx>=0&&idx<d1State.length)?d1State[idx]:0}
+  return out}
+function supertrendArr(h,l,c,period,mult){ /* lab supertrend(): ATR Wilder(period), band final, flip */
+  var bars=h.map(function(_,i){return{h:h[i],l:l[i],c:c[i]}});
+  var atr=atrArr(bars,period),n=c.length,hl2=[],bub=[],blb=[],i;
+  for(i=0;i<n;i++){hl2.push((h[i]+l[i])/2);bub.push(hl2[i]+mult*atr[i]);blb.push(hl2[i]-mult*atr[i])}
+  var fub=new Array(n),flb=new Array(n),st=new Array(n),seed=period-1;
+  fub[seed]=bub[seed];flb[seed]=blb[seed];st[seed]=c[seed]>hl2[seed]?1:-1;
+  for(i=seed+1;i<n;i++){
+    fub[i]=(bub[i]<fub[i-1]||c[i-1]>fub[i-1])?bub[i]:fub[i-1];
+    flb[i]=(blb[i]>flb[i-1]||c[i-1]<flb[i-1])?blb[i]:flb[i-1];
+    if(c[i]>fub[i-1])st[i]=1;else if(c[i]<flb[i-1])st[i]=-1;else st[i]=st[i-1]}
+  return{st:st,fub:fub,flb:flb,atr:atr}}
+function rollHi10(a){var out=new Array(a.length),i,j;for(i=0;i<a.length;i++){if(i<10){out[i]=NaN;continue}var m=-Infinity;for(j=i-10;j<i;j++)if(a[j].h>m)m=a[j].h;out[i]=m}return out}
+function rollLo10(a){var out=new Array(a.length),i,j;for(i=0;i<a.length;i++){if(i<10){out[i]=NaN;continue}var m=Infinity;for(j=i-10;j<i;j++)if(a[j].l<m)m=a[j].l;out[i]=m}return out}
+function bosH1(h1,dir,fromIdx,maxBars){ /* lab entry_D: BOS/CHOCH H1 dalam maxBars bar setelah flip */
+  var swHi=rollHi10(h1),swLo=rollLo10(h1),end=Math.min(fromIdx+maxBars,h1.length-2),k;
+  for(k=fromIdx;k<end;k++){
+    if(isNaN(swHi[k]))continue;
+    if(dir>0&&h1[k].c>swHi[k])return k;
+    if(dir<0&&h1[k].c<swLo[k])return k}
+  return -1}
+function barAfter(all,t,ms){ /* bar yg open-nya = t+ms (bar berikut), atau null bila belum ada */
+  for(var i=0;i<all.length;i++)if(all[i].t===t+ms)return all[i];
+  return null}
+
+/* ── MESIN 1: DONCHIAN D1-40 · H4 (sinyal utama Donchian; 55/55 referensi) ── */
+function eng1(d1,h4){
+  /* d1,h4 = bar TUTUP saja. dir=+1/-1 bila close H4 terakhir tembus channel-40
+     searah bias D1-40; 0 bila tidak / bias belum pasti. */
+  var n=h4.length;
+  if(!d1||!h4||n<60)return{dir:0,txt:'Data belum cukup',bias:0};
+  var ch40=donchianChan(h4,40),ch55=donchianChan(h4,55),atr=atrArr(h4,14);
+  var b40=biasAt(h4,d1,d1BiasState(d1,40)),b55=biasAt(h4,d1,d1BiasState(d1,55));
+  var i=n-1,sig=0;
+  if(!isNaN(ch40.u[i])){if(h4[i].c>ch40.u[i])sig=1;else if(h4[i].c<ch40.l[i])sig=-1}
+  var warn=d1.length<1000?' · ⚠ D1 hanya '+d1.length+' bar (bias mungkin belum pasti bila tak ada flip di jendela)':'';
+  var t55='';
+  if(!isNaN(ch55.u[i])){var s55=h4[i].c>ch55.u[i]?1:h4[i].c<ch55.l[i]?-1:0;t55=' · 55/55: '+(s55?(s55>0?'tembus atas':'tembus bawah'):'di dalam channel')+' (bias D1-55 '+(b55[i]>0?'LONG':b55[i]<0?'SHORT':'netral')+')'}
+  var base={bias:b40[i],bias55:b55[i],upper:ch40.u[i],lower:ch40.l[i],atr:atr[i],sigBar:i,sig:sig};
+  if(!sig){base.dir=0;base.txt='Close H4 terakhir di dalam channel-40 ('+f2(ch40.l[i])+'–'+f2(ch40.u[i])+'), bias D1-40 '+(b40[i]>0?'LONG':b40[i]<0?'SHORT':'netral')+t55+warn;return base}
+  if(b40[i]!==sig){base.dir=0;base.txt='H4 tembus channel-40 '+(sig>0?'atas':'bawah')+' tapi bias D1-40 '+(b40[i]>0?'LONG':b40[i]<0?'SHORT':'netral')+' — sinyal diblok bias'+t55+warn;return base}
+  base.dir=sig;base.txt='H4 close '+f2(h4[i].c)+' tembus channel-40 '+(sig>0?'atas '+f2(ch40.u[i]):'bawah '+f2(ch40.l[i]))+', bias D1-40 '+(sig>0?'LONG':'SHORT')+' searah'+t55+warn;return base;
+}
+
+/* ── MESIN 2: SUPERTREND H4 (D) — Supertrend(10;3,0) + bias D1 STICKY ── */
+function eng2(d1,h4){
+  var n=h4.length;
+  if(!d1||!h4||n<60)return{dir:0,txt:'Data belum cukup',bias:0,flip:0,flipBar:-1};
+  var h=h4.map(function(x){return x.h}),l=h4.map(function(x){return x.l}),c=cls(h4);
+  var st=supertrendArr(h,l,c,10,3.0),atr=atrArr(h4,14);
+  var b55=biasAt(h4,d1,d1BiasState(d1,55));
+  var i=n-1,flip=(i>0&&st.st[i]!==st.st[i-1])?st.st[i]:0,lastFlip=-1;
+  for(var k=i;k>Math.max(0,i-12);k--){if(st.st[k]!==st.st[k-1]){lastFlip=k;break}}
+  var warn=d1.length<1000?' · ⚠ D1 hanya '+d1.length+' bar':'';
+  var txt='Supertrend H4 '+(st.st[i]>0?'HIJAU (naik)':'MERAH (turun)')+' di '+f2(st.st[i]>0?st.flb[i]:st.fub[i])+', bias D1 '+(b55[i]>0?'LONG':b55[i]<0?'SHORT':'netral')+warn;
+  if(flip)txt+=' · FLIP BARU di bar H4 terakhir';
+  else if(lastFlip>=0)txt+=' · flip terakhir '+(i-lastFlip)+' bar H4 lalu';
+  return{dir:st.st[i],flip:flip,flipBar:lastFlip,bias:b55[i],biasFlip:lastFlip>=0?b55[lastFlip]:0,st:st.st[i],fub:st.fub[i],flb:st.flb[i],atr:atr[i],atrFlip:lastFlip>=0?atr[lastFlip]:NaN,txt:txt};
+}
+
+/* ── MESIN 3: BOS H1 · konfirmasi (Supertrend D+BOS) ── */
+function eng3(h1,nextH4T,flipBar,dir){
+  /* Cari BOS H1 dalam 24 bar H1 setelah flip (lab entry_D). nextH4T = open bar H4
+     setelah flip. Return bosK = indeks bar H1 BOS (-1 bila belum/lewat). */
+  if(flipBar<0||!dir)return{dir:0,txt:'Belum ada flip Supertrend — menunggu flip H4 dulu',bosK:-1};
+  var h1s=-1;
+  for(var j=0;j<h1.length;j++){if(h1[j].t>=nextH4T){h1s=j;break}}
+  if(h1s<0)return{dir:0,txt:'Menunggu bar H1 pertama setelah flip',bosK:-1,wait:true};
+  var k=bosH1(h1,dir,h1s,24);
+  if(k<0){
+    var elapsed=h1.length-1-h1s;
+    if(elapsed>=24)return{dir:0,txt:'Jendela BOS 24 bar H1 sudah lewat tanpa BOS — flip ini gugur (lab: lewatkan)',bosK:-1,expired:true};
+    return{dir:0,txt:'Flip '+(dir>0?'naik':'turun')+' — menunggu BOS H1 ('+elapsed+' dari 24 bar)',bosK:-1,wait:true};
+  }
+  return{dir:dir,txt:'BOS H1 '+(dir>0?'naik':'turun')+' di bar '+new Date(h1[k].t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+' (close '+f2(h1[k].c)+')',bosK:k};
+}
+
+/* ── MESIN 4: ENTRY & MANAJEMEN — hitung entry/SL/TP dari sinyal trio ── */
+function eng4(kind,entry,atr,dir){
+  /* 'ST': SL 2xATR, TP1 5xATR (pemicu BE), TP2 10xATR (exit lab), trail 5xATR.
+     'DC': SL 2,5xATR (mode C), TP1 2R (pemicu BE), TP2 tidak ada (exit trail
+     Chandelier ratchet — dihitung di track dari H4 tutup). */
+  if(kind==='ST'){
+    var risk=2*atr;
+    return{dir:dir,txt:'Entry '+f2(entry)+' · SL '+f2(entry-dir*risk)+' (2xATR) · TP 10xATR '+f2(entry+dir*10*atr)+' · trail 5xATR',entry:entry,sl:entry-dir*risk,tp1:entry+dir*5*atr,tp2:entry+dir*10*atr,risk:risk,trailDist:5*atr,kind:'ST'};
+  }
+  var riskC=2.5*atr;
+  return{dir:dir,txt:'Entry '+f2(entry)+' · SL '+f2(entry-dir*riskC)+' (2,5xATR, mode C) · exit trail Chandelier (tanpa TP tetap)',entry:entry,sl:entry-dir*riskC,tp1:entry+dir*2*riskC,tp2:null,risk:riskC,kind:'DC'};
+}
+
+/* ── TOKYO FIX (model AUDIT — trio-stress-oos-pre2021.md §4) ──
+   SELL tanggal Goto (5/10/15/20/25/30; Feb 30->28 SELALU); entry open M5 00:55 UTC;
+   SL dipicu ASK -> threshold mid entry+0,0925; exit close M5 01:25 UTC;
+   stopped -1,075R; bila tidak stop: R=(entry-exit-0,015)/0,10.
+   Replikasi audit PERSIS: n=199 PF 1,70 netR 54,11 (bukan aturan mentah JS). */
+function gotoDays(y,m){
+  var days=[5,10,15,20,25,30];
+  if(m===2)days=days.map(function(d){return d===30?28:d});
+  return days}
+function tokyoFixTrade(m5all,y,mo,d){
+  /* Satu trade fix tanggal (y,mo,d). Return null bila: bukan hari kerja, bukan
+     tanggal Goto, atau bar entry/exit tidak ada (libur) — dilewati, bukan kalah. */
+  var dt=new Date(Date.UTC(y,mo-1,d));
+  if(dt.getUTCDay()===0||dt.getUTCDay()===6)return null;
+  if(gotoDays(y,mo).indexOf(d)<0)return null;
+  var ei=-1,xi=-1,i;
+  for(i=0;i<m5all.length;i++){
+    if(m5all[i].t===Date.UTC(y,mo-1,d,0,55))ei=i;
+    if(m5all[i].t===Date.UTC(y,mo-1,d,1,25))xi=i;
+  }
+  if(ei<0||xi<0)return null;
+  var entry=m5all[ei].o,thr=entry+0.0925,stopped=false;
+  for(i=ei;i<=xi;i++){if(m5all[i].h>=thr){stopped=true;break}}
+  var ex=m5all[xi].c;
+  var r=stopped?-1.075:(entry-ex-0.015)/0.10;
+  return{entry:entry,exit:ex,stopped:stopped,r:r,date:dt,ei:ei,xi:xi,exitBarT:m5all[xi].t};
+}
+function nextFixDate(fromY,fromM,fromD){
+  /* Tanggal Goto hari kerja berikutnya SETELAH (fromY,fromM,fromD). */
+  var d=new Date(Date.UTC(fromY,fromM-1,fromD));
+  for(var k=0;k<12;k++){
+    d=new Date(d.getTime()+864e5);
+    var y=d.getUTCFullYear(),mo=d.getUTCMonth()+1,dd=d.getUTCDate();
+    if(d.getUTCDay()!==0&&d.getUTCDay()!==6&&gotoDays(y,mo).indexOf(dd)>=0)return d;
+  }
+  return null;
+}
+function lastFixTrade(m5all,refY,refM,refD){
+  /* Trade fix terakhir yang selesai SEBELUM (refY,refM,refD). */
+  var d=new Date(Date.UTC(refY,refM-1,refD));
+  for(var k=0;k<12;k++){
+    d=new Date(d.getTime()-864e5);
+    var tr=tokyoFixTrade(m5all,d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate());
+    if(tr)return tr;
+  }
+  return null;
+}
+
+/* ── KEPUTUSAN TRIO ── */
+function decide(){
+  var m15=C.M15||[],h1=closed(C.H1||[]),h4=closed(C.H4||[]),d1=closed(C.D1||[]);
+  price=INS==='USD_JPY'
+    ?((C.M5&&C.M5.length)?C.M5[C.M5.length-1].c:0)
+    :((m15.length)?m15[m15.length-1].c:(h1.length?h1[h1.length-1].c:0));
+  if(INS==='USD_JPY')return decideFix();
+  if(INS!=='XAU_USD'){
+    var P0=[{n:'Donchian D1-40',r:{dir:0,txt:'Hanya XAUUSD'}},{n:'Supertrend D+BOS',r:{dir:0,txt:'Hanya XAUUSD'}},{n:'Bias D1',r:{dir:0,txt:'Hanya XAUUSD'}}];
+    var E0=[{dir:0,txt:'Donchian H4 hanya tervalidasi di XAUUSD (EURUSD PF 0,95/1,07, XAG 1,06/0,97 — mati)'},
+            {dir:0,txt:'Supertrend H4 hanya tervalidasi di XAUUSD'},
+            {dir:0,txt:'BOS H1 hanya untuk konfirmasi Supertrend XAUUSD'},
+            {dir:0,txt:'Tidak ada entry — pair ini di luar trio'}];
+    return{E:E0,P:P0,block:'Trio belum tervalidasi di pair ini — Donchian gagal di EURUSD/GBPUSD di lab; BTC punya daemon sendiri. Pair selector tetap jalan, tapi tidak ada sinyal.',dir:0,lean:0,valid:false,pre:0,checks:[{ok:false,t:'Pair ini di luar trio (hanya XAUUSD + USDJPY)'}],p:null,score:0,A:NaN,execution:{dir:0,txt:'Tidak ada entry'},why:[]};
+  }
+  /* --- XAUUSD: trio swing H4 --- */
+  var e1=eng1(d1,h4),e2=eng2(d1,h4);
+  var h4all=C.H4||[];
+  var nextH4T=(e2.flipBar>=0&&e2.flipBar+1<h4.length)?h4[e2.flipBar+1].t:((h4all.length&&h4all[h4all.length-1].t>h4[h4.length-1].t)?h4all[h4all.length-1].t:0);
+  var e3=eng3(h1,nextH4T,e2.flipBar,e2.dir);
+  var atrH4=e2.atr;
+  var nb=newsBlock();
+  var checks=[],okAll=true;
+  function ck(ok,t){checks.push({ok:ok,t:t});if(!ok)okAll=false}
+  var p=null,dir=0,lean=0,block='',why=[];
+  /* Kandidat 1 — Supertrend D+BOS (prioritas; kandidat paper-test #1) */
+  var stCand=null;
+  if(e2.flipBar>=0&&e2.biasFlip===e2.dir&&e3.bosK>=0){
+    var h1all=C.H1||h1,eBar=e3.bosK+1;
+    var eb=barAfter(h1all,h1[e3.bosK].t,36e5);
+    var entry=eb?eb.o:h1[e3.bosK].c;
+    var ageBars=(h1all.length-1)-eBar;
+    var chase=!isNaN(atrH4)&&Math.abs(price-entry)<=0.5*atrH4;
+    if(ageBars<=6&&chase){
+      var e4s=eng4('ST',entry,e2.atrFlip,e2.dir);
+      stCand={p:{dir:e2.dir,entry:entry,sl:e4s.sl,tp1:e4s.tp1,tp2:e4s.tp2,risk:e4s.risk,mode:'now',kind:'ST',atr:e2.atrFlip,trailDist:e4s.trailDist,entryT:eb?eb.t:h1[e3.bosK].t+36e5},e4:e4s};
+    }
+  }
+  /* Kandidat 2 — Donchian D1-40 mode C (sinyal utama Donchian, mandiri seperti lab) */
+  var dcCand=null;
+  if(e1.dir!==0&&e1.sig===e1.dir){
+    var i=e1.sigBar,eb4=barAfter(h4all,h4[i].t,144e5);
+    var entry4=eb4?eb4.o:h4[i].c;
+    var chase4=!isNaN(atrH4)&&Math.abs(price-entry4)<=0.5*atrH4;
+    if(chase4){
+      var e4d=eng4('DC',entry4,atrH4,e1.dir);
+      dcCand={p:{dir:e1.dir,entry:entry4,sl:e4d.sl,tp1:e4d.tp1,tp2:null,risk:e4d.risk,mode:'now',kind:'DC',atr:atrH4,entryT:eb4?eb4.t:h4[i].t+144e5},e4:e4d};
+    }
+  }
+  var cand=stCand||dcCand;
+  if(cand){dir=cand.p.dir;p=cand.p;why=[e1.txt,e2.txt,e3.txt,cand.e4.txt];}
+  if(!cand){
+    if(e3.wait)lean=e2.dir;
+    else if(e1.dir!==0)lean=e1.dir;
+    else if(e2.flip!==0)lean=e2.flip;
+    else lean=0;
+  }
+  /* Skor 0-100 (pemetaan di komentar header): DC segar 40 / bias DC 15 +
+     ST searah 20 (+5 flip segar) + BOS 20 + bias D1-55 10 + tanpa berita 5 */
+  var d=dir||lean,score=0;
+  if(d!==0){
+    score+=(e1.dir===d?40:(e1.bias===d?15:0));
+    score+=(e2.dir===d?20:0)+(e2.flip===d?5:0);
+    score+=(e3.dir===d&&e3.bosK>=0?20:0);
+    score+=(e2.bias===d?10:0);
+    score+=(!nb?5:0);
+    score=Math.max(0,Math.min(100,score));
+  }
+  ck(!!cand,cand?('Sinyal trio segar: '+(cand.p.kind==='ST'?'Supertrend D+BOS — flip + BOS H1':'Donchian D1-40 — breakout H4')):'Belum ada sinyal trio segar (tidak ada breakout H4 / flip+BOS baru)');
+  ck(!cand||cand.p.kind==='DC'||e2.dir===dir,'Supertrend H4 '+(e2.dir>0?'HIJAU (naik)':e2.dir<0?'MERAH (turun)':'netral')+(cand&&cand.p.kind==='DC'?' (Donchian tidak mensyaratkan ST searah)':(dir!==0?(e2.dir===dir?' — searah sinyal':' — BERLAWANAN') :'')));
+  ck(!cand||(cand.p.kind==='ST'?e3.bosK>=0:e1.dir===dir),cand?(cand.p.kind==='ST'?('BOS H1 terkonfirmasi: '+e3.txt):('Channel-40 H4 ditembus: '+e1.txt)):'Konfirmasi belum ada (BOS H1 / breakout channel-40)');
+  ck(!cand||Math.abs(price-cand.p.entry)<=0.5*atrH4,cand?('Entry belum terlewat: harga '+f2(price)+' vs entry '+f2(cand.p.entry)+' (jarak '+f2(Math.abs(price-cand.p.entry))+' ≤ 0,5xATR '+f2(0.5*atrH4)+')'):'Entry belum terlewat');
+  ck(!nb,nb?('Ada berita besar '+nb.cur+': '+nb.title+' (jeda 30 menit sebelum, 15 sesudah)'):'Tidak ada berita besar ±30 menit');
+  if(cfg.aiKey&&cfg.aiGate)ck(!!AI&&d!==0&&AI.dir===d&&Date.now()-AI.t<6e5,'AI custom setuju arah');
+  var pre=(dir!==0&&okAll)?dir:0;
+  if(dir===0){
+    if(e3.wait)block='Menunggu BOS H1: '+e3.txt;
+    else if(e3.expired)block='Flip Supertrend gugur: '+e3.txt;
+    else if(e1.sig!==0&&e1.dir===0)block=e1.txt;
+    else if(e1.dir!==0)block='Breakout Donchian ada tapi entry terlewat (harga sudah lari >0,5xATR dari entry) — jangan kejar';
+    else block='Belum ada sinyal trio segar — Donchian di dalam channel-40, Supertrend '+(e2.dir>0?'HIJAU':'MERAH');
+  }else{
+    block=(checks.filter(function(c){return !c.ok})[0]||{}).t||'';
+  }
+  var P=[{n:'Donchian D1-40',r:{dir:e1.dir,txt:e1.txt}},
+         {n:'Supertrend D+BOS',r:{dir:(e3.bosK>=0?e2.dir:0),txt:e2.txt+' · '+e3.txt}},
+         {n:'Bias D1 (Donchian-55 + EMA200)',r:{dir:e2.bias,txt:'Bias D1 STICKY '+(e2.bias>0?'LONG':e2.bias<0?'SHORT':'netral')+' — dipakai Supertrend D sebagai filter arah'}}];
+  var E=[e1,e2,e3,cand?cand.e4:{dir:0,txt:'Belum ada entry trio — menunggu sinyal segar'}];
+  return{E:E,P:P,block:block,dir:dir,lean:lean,valid:dir!==0&&okAll,pre:pre,checks:checks,p:p,score:score,A:atrH4,execution:cand?cand.e4:{dir:0,txt:'—'},why:why};
+}
+
+/* ── KEPUTUSAN TOKYO FIX (USDJPY) ── */
+function decideFix(){
+  var m5all=C.M5||[];
+  var now=new Date(),y=now.getUTCFullYear(),mo=now.getUTCMonth()+1,d=now.getUTCDate();
+  var nowMs=now.getTime();
+  var isGotoDay=gotoDays(y,mo).indexOf(d)>=0&&now.getUTCDay()!==0&&now.getUTCDay()!==6;
+  var fixStart=Date.UTC(y,mo-1,d,0,55),fixEnd=Date.UTC(y,mo-1,d,1,30);
+  var inWindow=isGotoDay&&nowMs>=fixStart&&nowMs<fixEnd;
+  var afterFix=isGotoDay&&nowMs>=fixEnd;
+  var nx=nextFixDate(y,mo,d);
+  var nxTxt=nx?new Date(nx.getTime()).toLocaleDateString('id-ID',{day:'numeric',month:'short'})+' 07:55 WIB':'—';
+  var lastF=lastFixTrade(m5all,y,mo,d);
+  var lastTxt=lastF?('Fix '+lastF.date.toLocaleDateString('id-ID',{day:'numeric',month:'short'})+': '+(lastF.stopped?'STOP −1,08R':(lastF.r>=0?'WIN +'+lastF.r.toFixed(2)+'R':'LOSS '+lastF.r.toFixed(2)+'R'))+' (entry '+f2(lastF.entry)+', exit '+f2(lastF.exit)+')'):'Belum ada data fix sebelumnya (M5 kurang)';
+  var nb=newsBlock();
+  var checks=[],okAll=true;
+  function ck(ok,t){checks.push({ok:ok,t:t});if(!ok)okAll=false}
+  var p=null,dir=0,lean=0,block='',score=0,why=[],stoppedSoFar=false,entryBar=null,entry=null;
+  if(inWindow){
+    for(var i=0;i<m5all.length;i++)if(m5all[i].t===fixStart){entryBar=m5all[i];break}
+    if(entryBar){
+      entry=entryBar.o;
+      var thr=entry+0.0925;
+      for(var k=0;k<m5all.length;k++){if(m5all[k].t>=fixStart&&m5all[k].h>=thr){stoppedSoFar=true;break}}
+      if(!stoppedSoFar){
+        dir=-1;score=85;
+        p={dir:-1,entry:entry,sl:entry+0.10,tp1:entry-0.10,tp2:entry-0.20,risk:0.10,mode:'now',kind:'TF',atr:0,entryT:fixStart,fixDate:new Date(Date.UTC(y,mo-1,d)),exitT:fixEnd,exitBarT:Date.UTC(y,mo-1,d,1,25)};
+        why=['Tanggal Goto hari ini — fix Tokyo 09:55 JST','Entry SELL '+f2(entry)+' (open M5 00:55 UTC)','SL ASK entry+0,10 (threshold mid +0,0925) · exit close M5 01:25 UTC'];
+      }else{score=30}
+    }
+  }else if(afterFix){
+    var tr=tokyoFixTrade(m5all,y,mo,d);
+    score=tr?(tr.stopped?30:(tr.r>=0?70:30)):30;
+    block=tr?('Fix hari ini selesai: '+(tr.stopped?'STOP −1,08R':(tr.r>=0?'WIN +'+tr.r.toFixed(2)+'R':'LOSS '+tr.r.toFixed(2)+'R'))+' (entry '+f2(tr.entry)+', exit '+f2(tr.exit)+'). Fix berikutnya '+nxTxt+'.'):'Fix hari ini tidak ada datanya (bar M5 hilang). Fix berikutnya '+nxTxt+'.';
+  }else if(isGotoDay){
+    lean=-1;score=60;
+    block='Fix Tokyo hari ini 07:55 WIB — entry SELL di open M5 00:55 UTC, SL +0,10 (ASK), exit 01:25 UTC. Fix terakhir: '+lastTxt;
+  }else{
+    score=0;
+    block='Bukan tanggal Goto hari ini. Fix berikutnya '+nxTxt+'. Fix terakhir: '+lastTxt;
+  }
+  if(inWindow&&!entryBar){lean=-1;score=60;block='Bar M5 00:55 UTC belum ada di data — feed tertinggal, tunggu sebentar.'}
+  if(inWindow&&entryBar&&stoppedSoFar)block='SL sudah kena di jendela fix ini (stop −1,08R). Fix berikutnya '+nxTxt+'.';
+  ck(isGotoDay,'Hari ini tanggal Goto ('+d+'/'+mo+')');
+  ck(inWindow,'Jendela fix 00:55–01:30 UTC '+(inWindow?'berjalan':afterFix?'sudah selesai':'belum masuk'));
+  ck(!stoppedSoFar,stoppedSoFar?'SL sudah kena (stop −1,075R)':(entry!=null?'Belum kena SL (threshold mid '+f2(entry+0.0925)+')':'Belum kena SL (entry belum ada)'));
+  ck(!nb,nb?('Ada berita besar '+nb.cur+': '+nb.title+' (jeda 30 menit sebelum, 15 sesudah)'):'Tidak ada berita besar ±30 menit');
+  if(cfg.aiKey&&cfg.aiGate)ck(!!AI&&dir!==0&&AI.dir===dir&&Date.now()-AI.t<6e5,'AI custom setuju arah');
+  var pre=(dir!==0&&okAll)?dir:0;
+  if(!block)block=(checks.filter(function(c){return !c.ok})[0]||{}).t||'';
+  var E=[
+    {dir:isGotoDay?-1:0,txt:isGotoDay?'Hari ini tanggal Goto ('+d+'/'+mo+') — fix Tokyo 09:55 JST':'Bukan tanggal Goto — fix berikutnya '+nxTxt},
+    {dir:inWindow?-1:0,txt:inWindow?(entry!=null?('Fix AKTIF: entry SELL '+f2(entry)+' (open M5 00:55 UTC)'):'Menunggu bar 00:55 UTC'):(afterFix?'Fix hari ini selesai':(isGotoDay?'Entry 07:55 WIB di open M5 00:55 UTC':'—'))},
+    {dir:0,txt:'SL dipicu ASK: entry+0,10 (threshold mid +0,0925) · stopped −1,075R'},
+    {dir:0,txt:'Exit: close M5 01:25 UTC (08:25 WIB) · '+lastTxt}
+  ];
+  var P=[
+    {n:'Tanggal Goto',r:{dir:isGotoDay?-1:0,txt:isGotoDay?'Hari ini Goto':'Berikutnya '+nxTxt}},
+    {n:'Model audit',r:{dir:0,txt:'SL ASK +0,0925 · stopped −1,075R · Feb 30→28 · n=199 PF 1,70'}},
+    {n:'Fix terakhir',r:{dir:lastF?(lastF.r>=0?1:-1):0,txt:lastTxt}}
+  ];
+  return{E:E,P:P,block:block,dir:dir,lean:lean,valid:dir!==0&&okAll,pre:pre,checks:checks,p:p,score:score,A:NaN,execution:{dir:dir,txt:inWindow?'Fix aktif':'—'},why:why};
+}
+
+/* ── ALERT ── */
+var AC=null,newsAl={};
+function ac(){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
+function tone(seq){var c=ac();if(!c)return;var t=c.currentTime;seq.forEach(function(f,i){var o=c.createOscillator(),g=c.createGain(),a=t+i*.22;o.type='sine';o.frequency.value=f;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(.3,a+.03);g.gain.exponentialRampToValueAtTime(.0001,a+.2);o.start(a);o.stop(a+.22)})}
+function notify(title,body,kind){
+  var on=function(k){return cfg[k]!==false};
+  if(on('aSound'))tone(kind==='buy'?[660,880,1100]:kind==='sell'?[880,660,440]:kind==='news'?[520,520,520]:[700,700]);
+  if(on('aVib')&&navigator.vibrate)navigator.vibrate(kind==='buy'||kind==='sell'?[200,100,200,100,400]:[200]);
+  if(on('aNotif')&&window.Notification&&Notification.permission==='granted'){try{new Notification(title,{body:body,tag:'sg-'+kind})}catch(e){}}
+  var t=$('toast');t.textContent=title+' · '+body;t.className='toast '+kind;t.hidden=false;clearTimeout(notify.h);notify.h=setTimeout(function(){t.hidden=true},12000);
+  document.title=title+' · DTS Trio';
+}
+function upBell(){var ok=window.Notification&&Notification.permission==='granted';$('bell').textContent=ok||AC?'Alert aktif · tes bunyi':'Aktifkan & tes alert'}
+
+/* ── SINYAL TERKUNCI & RIWAYAT ── */
+/* ── MANAJEMEN POSISI TRIO ──
+   SL/TP dicek HANYA pada bar TUTUP (lab: exit dihitung per bar tutup; bila satu
+   bar menyentuh SL dan TP sekaligus, SL diprioritaskan).
+   - ST: SL intrabar (low/high bar) -> TP2 10xATR intrabar -> TP1 5xATR =
+     pemicu BE (SL geser ke entry, plan TETAP hidup) -> trail 5xATR (level
+     naik tiap tutup H4; exit bila CLOSE H4 menembus trail).
+   - DC: SL intrabar -> TP1 2R = pemicu BE -> Chandelier 3xATR ratchet tiap
+     tutup H4 (hanya naik untuk LONG); exit bila CLOSE H4 menembus Chandelier.
+     TP2 TIDAK ADA (lab: exit = trail Chandelier).
+   - TF: SL intrabar per bar M5 -> TP1 = tutup separuh (SL ke entry, plan
+     TETAP hidup) -> TP2 = tutup sisanya -> time-exit 01:30 UTC (tutup di
+     close M5 01:25, R = (dir*(exit-entry)-0,015)/0,10).
+   Kedaluwarsa: ST/DC 30 hari; TF di time-exit. Pemindai range M1 lama (rng)
+   DIHAPUS — yang dipakai SL/TP intrabar H4/M5, bukan range M1. */
+function closePlan(reason,res,r){
+  var d=plan.dir;
+  plan.live=false;plan.done=reason;plan.doneR=r;plan.cool=Date.now()+30*6e4;sv(PK,plan);
+  if(res!=null){hist.unshift({t:Date.now(),dir:d,entry:plan.entry,res:res,r:r});hist=hist.slice(0,60);sv(HK,hist)}
+  var win=r!=null&&r>0;
+  notify(reason,PC.l+' '+(d>0?'BELI':'JUAL'),win?'buy':'sell');
+  if(cfg.bHasil)send((win?'✅ ':'❌ ')+PC.l+' '+(d>0?'BELI':'JUAL')+': '+reason+(r!=null?' ('+(r>0?'+':'')+r.toFixed(2)+'R)':'')).catch(function(){});
+}
+function evalBar(b){
+  var p=plan,d=p.dir;
+  if(p.kind==='TF'){
+    if(d>0?b.l<=p.sl:b.h>=p.sl)return{reason:'Stop loss kena ('+f2(p.sl)+')',res:'SL',r:-1};
+    if(d>0?b.h>=p.tp2:b.l<=p.tp2)return{reason:'TP2 kena ('+f2(p.tp2)+') — tutup sisanya',res:'TP2',r:2};
+    if(d>0?b.h>=p.tp1:b.l<=p.tp1){if(!p.tp1Hit){p.tp1Hit=1;p.sl=p.entry;sv(PK,plan);
+      notify('TP1 kena · '+PC.l,'Separuh posisi ditutup; SL geser ke entry','buy');if(cfg.bHasil)send('✅ '+PC.l+' TP1 kena ('+f2(p.tp1)+', +1R) — separuh ditutup, SL ke entry').catch(function(){})}}
+    return null;
+  }
+  if(p.kind==='ST'){
+    if(d>0?b.l<=p.sl:b.h>=p.sl)return{reason:'Stop loss kena ('+f2(p.sl)+')',res:'SL',r:-1};
+    if(p.tp2!=null&&(d>0?b.h>=p.tp2:b.l<=p.tp2))return{reason:'TP2 kena ('+f2(p.tp2)+') = 10xATR (exit lab)',res:'TP2',r:5};
+    if(d>0?b.h>=p.tp1:b.l<=p.tp1){if(!p.tp1Hit){p.tp1Hit=1;p.sl=p.entry;sv(PK,plan)}}
+    var tr=p.trail!=null?p.trail:(p.entry+d*p.trailDist);
+    var newTr=d>0?b.c-p.trailDist:b.c+p.trailDist;
+    if(d>0?newTr>tr:newTr<tr){p.trail=tr=newTr;sv(PK,plan)}
+    if(d>0?b.c<=tr:b.c>=tr)return{reason:'Trail 5xATR kena ('+f2(tr)+')',res:'Trail',r:+(d*(tr-p.entry)/p.risk).toFixed(2)};
+    return null;
+  }
+  /* DC */
+  if(d>0?b.l<=p.sl:b.h>=p.sl)return{reason:'Stop loss kena ('+f2(p.sl)+')',res:'SL',r:-1};
+  if(d>0?b.h>=p.tp1:b.l<=p.tp1){if(!p.tp1Hit){p.tp1Hit=1;p.sl=p.entry;sv(PK,plan)}}
+  var ch=p.chand;
+  if(ch==null)ch=d>0?b.h-3*p.atr:b.l+3*p.atr;
+  else ch=d>0?Math.max(ch,b.h-3*p.atr):Math.min(ch,b.l+3*p.atr);
+  p.chand=ch;sv(PK,plan);
+  if(d>0?b.c<=ch:b.c>=ch)return{reason:'Chandelier trail kena ('+f2(ch)+')',res:'Trail',r:+(d*(ch-p.entry)/p.risk).toFixed(2)};
+  return null;
+}
+function barBefore(bars,t){var r=null;for(var i=0;i<bars.length;i++){if(bars[i].t<t)r=bars[i].t;else break}return r}
+function track(){
+  if(!plan||!plan.live)return;
+  var now=Date.now();
+  if(plan.kind!=='TF'&&now-plan.t>30*24*36e5){plan.live=false;plan.done='Kedaluwarsa (lebih dari 30 hari)';plan.doneR=null;plan.cool=now+30*6e4;sv(PK,plan);return}
+  var bars=plan.kind==='TF'?closed(C.M5||[]):closed(C.H4||[]);
+  if(!bars.length)return;
+  if(plan.lastBarT==null)plan.lastBarT=barBefore(bars,plan.entryT||plan.t);
+  var si=bars.length;
+  for(var i=0;i<bars.length;i++){if(bars[i].t>plan.lastBarT){si=i;break}}
+  for(var j=si;j<bars.length;j++){
+    var res=evalBar(bars[j]);
+    if(res){closePlan(res.reason,res.res,res.r);return}
+  }
+  plan.lastBarT=bars[bars.length-1].t;sv(PK,plan);
+  if(plan.kind==='TF'&&now>=plan.exitT){
+    var xb=bars[bars.length-1];
+    if(xb&&xb.t>=plan.exitBarT){
+      var r=+((plan.dir*(xb.c-plan.entry)-0.015)/0.10).toFixed(2);
+      closePlan('Time-exit: jam 01:30 UTC — tutup di close M5 01:25 UTC ('+f2(xb.c)+')','Time',r);
+    }
+  }
+}
+function newSig(D){
+  if(plan&&plan.live)return;
+  if(!D.valid)return;
+  var key=D.p.kind+':'+D.p.entryT+':'+D.p.dir;
+  if(plan&&plan.cool&&Date.now()<plan.cool)return;
+  if(ls(PK+'_seen',null)===key)return; /* sinyal yang sama sudah ditrade — jangan masuk lagi (tetap berlaku walau plan dibatalkan manual) */
+  var T0=Date.now();
+  plan={dir:D.p.dir,entry:D.p.entry,sl:D.p.sl,tp1:D.p.tp1,tp2:D.p.tp2,t:T0,live:true,score:D.score,why:(D.why&&D.why.length?D.why:[]),mode:'now',kind:D.p.kind,risk:D.p.risk,atr:D.p.atr,trailDist:D.p.trailDist,entryT:D.p.entryT,sigKey:key,filled:true,fillT:T0,tp1Hit:false,trail:null,chand:null,lastBarT:null,exitT:D.p.exitT||null,exitBarT:D.p.exitBarT||null};
+  sv(PK,plan);sv(PK+'_seen',key);
+  notify((plan.dir>0?'BELI SEKARANG':'JUAL SEKARANG')+' · '+PC.l,'Entry '+f2(plan.entry)+' · SL '+f2(plan.sl)+' · TP1 '+f2(plan.tp1)+(plan.tp2!=null?' · TP2 '+f2(plan.tp2):' · tanpa TP2 (trail)'),plan.dir>0?'buy':'sell');
+  if(cfg.bValid)send(msg(plan)).catch(function(){});
+}
+function pips(a,b){return Math.round(Math.abs(a-b)/PC.pip)}
+function rr(p,x){return (Math.abs(x-p.entry)/Math.abs(p.entry-p.sl)).toFixed(1)}
+function msg(p){
+  var kind=p.kind==='ST'?'Supertrend D+BOS':p.kind==='DC'?'Donchian D1-40':'Tokyo Fix';
+  var h=(p.dir>0?'🟢 BELI SEKARANG':'🔴 JUAL SEKARANG')+' · '+PC.l+' · '+kind;
+  var tp2=p.tp2!=null?('Target 2: '+f2(p.tp2)+' ('+pips(p.tp2,p.entry)+' pip, +'+rr(p,p.tp2)+'R)'):('Target 2: — (exit = trail '+(p.kind==='DC'?'Chandelier':'5xATR')+'; tidak ada TP tetap)');
+  var tail=p.kind==='TF'?'Tutup separuh di TP1; sisanya di TP2 atau time-exit 01:30 UTC.':'TP1 = pemicu geser SL ke entry (bukan exit). Exit lab: '+(p.kind==='ST'?'TP2 = 10xATR':'trail Chandelier')+'.';
+  return h+`
+Entry: `+f2(p.entry)+`
+Stop loss: `+f2(p.sl)+` (`+pips(p.sl,p.entry)+` pip, -1R)
+Target 1: `+f2(p.tp1)+` (`+pips(p.tp1,p.entry)+` pip, +`+rr(p,p.tp1)+`R)
+`+tp2+`
+Keyakinan: `+(p.score||0)+`/100
+Risiko maks 1% modal. `+tail;
+}
+async function send(t){var j=[];
+  if(cfg.tgTok&&cfg.tgChat)j.push(fetch('https://api.telegram.org/bot'+cfg.tgTok+'/sendMessage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({chat_id:cfg.tgChat,text:t})}).then(function(r){return r.json()}).then(function(x){if(!x.ok)throw new Error('Telegram: '+x.description)}));
+  if(cfg.dcUrl)j.push(fetch(cfg.dcUrl,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({content:t})}).then(function(r){if(!r.ok)throw new Error('Discord '+r.status)}));
+  if(cfg.whUrl)j.push(fetch(cfg.whUrl,{method:'POST',mode:'no-cors',headers:{'content-type':'text/plain'},body:JSON.stringify({text:t,message:t,content:t,pair:INS})}));
+  if(!j.length)throw new Error('Isi tujuan broadcast di Pengaturan dulu');
+  var rs=await Promise.allSettled(j),bad=rs.filter(function(r){return r.status==='rejected'});if(bad.length)throw new Error(bad[0].reason.message||'sebagian tujuan gagal');
+}
+
+/* ── TAMPILAN ── */
+var CV={XAU_USD:100,XAG_USD:5000,EUR_USD:1e5,GBP_USD:1e5,AUD_USD:1e5,BTC_USD:1,ETH_USD:1};
+function cv(){return INS==='USD_JPY'?1e5/(price||150):CV[INS]}
+function ago(t){var m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<1?'baru saja':m<60?m+' menit lalu':Math.floor(m/60)+' jam '+(m%60)+' mnt lalu'}
+function renderPlan(){
+  var d=plan.dir,risk=Math.abs(plan.entry-plan.sl)||1e-9,live=!!plan.live,r=(price-plan.entry)*d/risk,
+      kind=plan.kind==='ST'?'Supertrend D+BOS':plan.kind==='DC'?'Donchian D1-40':'Tokyo Fix';
+  $('pBadge').textContent=d>0?'BELI':'JUAL';$('pBadge').className='badge '+(d>0?'b':'s');
+  $('planTitle').textContent=PC.l+' · '+kind+(live?' · aktif':' · selesai');
+  $('pAge').textContent=ago(plan.t);
+  $('pPx').textContent=f2(price);
+  $('pRlab').textContent='Posisi dari entry';
+  $('pR').textContent=(r>=0?'+':'')+r.toFixed(2)+'R';$('pR').className=r>=0?'w':'l';
+  var st,k='';
+  if(!live){st=plan.done||'Selesai';k=plan.doneR>0?'ok':plan.doneR<0?'bad':''}
+  else if(plan.kind==='TF'){
+    var left=Math.max(0,Math.round((plan.exitT-Date.now())/6e4));
+    st='Fix berakhir 01:30 UTC ('+left+' menit lagi). '+(plan.tp1Hit?'TP1 sudah kena — separuh ditutup, SL sudah di entry. Tunggu TP2 atau time-exit.':'Tunggu TP1 di '+f2(plan.tp1)+' / SL di '+f2(plan.sl)+'.');
+    if(r<=-0.75)k='bad';else if(r>=1)k='ok';
+  }
+  else if(plan.tp1Hit){
+    var trTxt=plan.kind==='ST'?(plan.trail!=null?' Trail 5xATR sekarang '+f2(plan.trail)+'.':''):(plan.chand!=null?' Chandelier sekarang '+f2(plan.chand)+'.':'');
+    st='TP1 sudah kena — SL sudah geser ke entry.'+trTxt+' Exit: '+(plan.kind==='ST'?'TP2 '+f2(plan.tp2)+' atau trail.':'trail Chandelier.');
+    k='ok';
+  }
+  else if(r<=-0.75){st='Harga mendekati stop loss ('+f2(plan.sl)+'). Jangan tambah posisi.';k='bad'}
+  else if(r>=1){st='Profit '+r.toFixed(1)+'R. TP1 di '+f2(plan.tp1)+' akan menggeser SL ke entry.';k='ok'}
+  else{st='Posisi aktif, harga masih di sekitar entry. Tunggu TP1 di '+f2(plan.tp1)+' / SL di '+f2(plan.sl)+'.';k='ok'}
+  $('pStt').textContent=st;$('pStt').className='stt '+k;
+  var rows=[];
+  if(plan.tp2!=null)rows.push({k:'tp',l:'TARGET 2',p:plan.tp2,s:pips(plan.tp2,plan.entry)+' pip · +'+rr(plan,plan.tp2)+'R'});
+  rows.push({k:'tp',l:'TARGET 1',p:plan.tp1,s:pips(plan.tp1,plan.entry)+' pip · +'+rr(plan,plan.tp1)+'R · '+(plan.kind==='TF'?'tutup separuh':'pemicu SL ke entry')},
+            {k:'e',l:'ENTRY',p:plan.entry,s:d>0?'beli di sini':'jual di sini'},
+            {k:'sl',l:'STOP LOSS',p:plan.sl,s:pips(plan.sl,plan.entry)+' pip · -1R'});
+  if(live&&plan.kind==='DC'&&plan.chand!=null)rows.push({k:'sl',l:'TRAIL CHANDELIER',p:plan.chand,s:'exit bila close H4 ≤ ini'});
+  if(live&&plan.kind==='ST'&&plan.trail!=null)rows.push({k:'sl',l:'TRAIL 5xATR',p:plan.trail,s:'exit bila close H4 ≤ ini'});
+  if(live)rows.push({k:'now',l:'SEKARANG',p:price,s:(r>=0?'+':'')+r.toFixed(2)+'R'});
+  rows.sort(function(a,b){return b.p-a.p});
+  $('ladder').innerHTML=rows.map(function(x){return'<div class="lr '+x.k+'"><small>'+x.l+'</small><b>'+f2(x.p)+'</b><span>'+x.s+'</span></div>'}).join('');
+  $('trackBox').hidden=!live;
+  if(live){var den=plan.tp1-plan.sl,pos=Math.max(-3,Math.min(103,(price-plan.sl)/den*100)),ef=(plan.entry-plan.sl)/den*100;
+    $('track').innerHTML='<i class="tr1" style="width:'+ef+'%"></i><i class="tr2" style="width:'+(100-ef)+'%"></i><i class="mk" style="left:'+pos+'%"></i>'}
+  var bal=parseFloat(String(cfg.bal||'').replace(',','.')),rk=parseFloat(String(cfg.rsk||'1').replace(',','.'))||1,c=cv();
+  if(bal>0&&c){var usd=bal*rk/100,lot=Math.floor(usd/(risk*c)*100)/100;
+    var tp1Note=plan.kind==='TF'?('Jika TP1 kena, separuh posisi tutup sekitar +$'+(usd/2).toFixed(2)+'.'):('TP1 tidak merealisasi profit — hanya menggeser SL ke entry. Profit direalisasi di '+(plan.kind==='ST'?'TP2/trail.':'trail Chandelier.'));
+    $('sizeBox').innerHTML='Ukuran posisi: <b>'+lot.toFixed(2)+' lot</b><br><span style="color:var(--mut)">Risiko $'+usd.toFixed(2)+' ('+rk+'% dari $'+bal+'). '+tp1Note+' Perkiraan; cek ukuran kontrak broker Anda.</span>'}
+  else $('sizeBox').innerHTML='<span style="color:var(--mut)">Isi modal dan risiko di Pengaturan untuk menghitung ukuran lot otomatis.</span>';
+  $('whyBox').innerHTML=plan.why&&plan.why.length?'<b>Alasan masuk</b><ul>'+plan.why.map(function(x){return'<li>'+x+'</li>'}).join('')+'</ul>':'';
+  $('lockInfo').textContent=live?'Dibuat '+new Date(plan.t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+'. Angka dikunci; berakhir bila kena SL, TP2/trail, Anda batalkan, atau lewat 30 hari (TF: 01:30 UTC).':'Sinyal baru ditahan 30 menit setelah sinyal ini selesai.';
+}
+function render(D){
+  var vd=$('vd'),cls_,h,sub;
+  var live=plan&&plan.live;
+  if(live){cls_=plan.dir>0?'buy':'sell';h=plan.dir>0?'BELI VALID':'JUAL VALID';sub='Sinyal aktif. Ikuti angka terkunci di bawah, jangan geser SL.'}
+  else if(D.valid){cls_=D.dir>0?'buy':'sell';h=D.dir>0?'BELI VALID':'JUAL VALID';sub='Semua syarat terpenuhi.'}
+  else if(D.lean){cls_='ready';h='SIAP-SIAP '+(D.lean>0?'BELI':'JUAL');sub='Ada mesin yang mulai condong. Penghambat: '+(D.block||'-')}
+  else{cls_='';h='TUNGGU';sub='Belum ada kesempatan layak. Penghambat: '+(D.block||'-')}
+  vd.className='card verdict '+cls_;
+  vd.innerHTML='<h1>'+h+'</h1><p>'+sub+'</p><div class="px"><span>Harga sekarang</span><b>'+f2(price)+'</b></div><div class="meter"><i style="width:'+D.score+'%"></i></div><div class="mlab">Keyakinan '+D.score+'/100</div>';
+  var pc=$('planCard');
+  if(plan){pc.hidden=false;renderPlan()}else pc.hidden=true;
+  var names=['Donchian D1-40 · H4','Supertrend H4 (D)','BOS H1 · konfirmasi','Entry & manajemen'];
+  $('engines').innerHTML=D.E.map(function(e,i){return'<div class="eng"><i class="dot '+(e.dir>0?'b':e.dir<0?'s':'')+'"></i><div><b>'+names[i]+': '+(e.dir>0?'BELI':e.dir<0?'JUAL':'netral')+'</b><span>'+e.txt+'</span></div></div>'}).join('');
+  $('checks').innerHTML=D.checks.map(function(c){return'<li class="'+(c.ok?'':'no')+'">'+c.t+'</li>'}).join('');
+  var w=hist.filter(function(x){return x.r>0}).length,n=hist.length,R=hist.reduce(function(s,x){return s+x.r},0);
+  $('sWin').textContent=n?Math.round(w/n*100)+'%':'–';$('sN').textContent=n;$('sR').textContent=(R>0?'+':'')+R+'R';
+  $('hist').innerHTML=hist.slice(0,8).map(function(x){return'<tr><td>'+new Date(x.t).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+'</td><td>'+(x.dir>0?'Beli':'Jual')+' @ '+f2(x.entry)+'</td><td class="'+(x.r>0?'w':'l')+'">'+x.res+' ('+(x.r>0?'+':'')+x.r+'R)</td></tr>'}).join('')||'<tr><td>Belum ada sinyal selesai.</td></tr>';
+  $('upd').textContent='update '+new Date().toLocaleTimeString('id-ID');
+  $('src').textContent='Sumber harga: '+srcName+'. '+(Object.keys(WARN).length?'⚠ '+Object.keys(WARN).map(function(k){return WARN[k]}).join('; ')+'. ':'')+(INS==='USD_JPY'?'Tokyo Fix SELL tanggal Goto (model audit: SL ASK +0,0925, stopped −1,075R) — VALIDATING, paper-test.':INS==='XAU_USD'?'Trio: Donchian D1-40 + Supertrend(10;3,0) H4 + BOS H1 — VALIDATING, paper-test. M15 hanya harga live; M5/M1 tidak dipakai untuk keputusan.':'Trio belum tervalidasi di pair ini — tidak ada sinyal.')+(PC.bin?' DOM Binance adalah data proxy, bukan orderflow broker OANDA.':'');
+}
+
+function render2(D){
+  $('pat').innerHTML=D.P.map(function(x){return'<div class="eng"><i class="dot '+(x.r.dir>0?'b':x.r.dir<0?'s':'')+'"></i><div><b>'+x.n+': '+(x.r.dir>0?'BELI':x.r.dir<0?'JUAL':'netral')+'</b><span>'+x.r.txt+'</span></div></div>'}).join('');
+  if(DOMS){var mx=Math.max.apply(null,DOMS.bins.map(function(b){return b.q}))||1,h='<div class="note" style="margin:0 0 8px">Pembeli '+Math.round(DOMS.imb*100)+'% vs penjual '+Math.round((1-DOMS.imb)*100)+'% di buku order dekat harga. Makin pekat, makin besar antrean.</div>',N=DOMS.bins.length/2;
+    DOMS.bins.slice().reverse().forEach(function(b,i){var ask=i<N,a=(.2+.8*b.q/mx).toFixed(2);if(i===N)h+='<div class="px0"></div>';h+='<div style="width:'+Math.max(6,Math.round(b.q/mx*100))+'%;background:'+(ask?'rgba(214,48,63,':'rgba(10,143,91,')+a+')">'+f2(b.p)+'</div>'});
+    $('dom').innerHTML=h}else $('dom').innerHTML='Pair ini tidak punya buku order Binance.';
+  var nf=cfg.newsF||'all',allc=!!cfg.newsAll,c2=curs(),n2=Date.now();
+  $('newsChips').innerHTML=[['all','Semua'],['High','Tinggi'],['Medium','Sedang'],['Low','Rendah'],['_cur',allc?'Semua mata uang':'Mata uang pair']].map(function(x){return'<button class="chip'+(x[0]===nf?' on':'')+'" data-f="'+x[0]+'">'+x[1]+'</button>'}).join('');
+  var ev=NEWS.filter(function(e){return e.t>n2-36e5&&(allc||c2.indexOf(e.cur)>=0)&&(nf==='all'||e.imp===nf||(nf==='Low'&&e.imp==='Holiday'))}).sort(function(a,b){return a.t-b.t}).slice(0,12);
+  $('newsBox').innerHTML=ev.length?ev.map(function(e){var k=e.imp==='High'?'h':e.imp==='Medium'?'m':'l';return'<div class="ev"><i class="imp '+k+'"></i><div><b>'+e.cur+' · '+e.title+'</b>'+(e.fc||e.pv?'<span>Perkiraan '+(e.fc||'–')+' · Sebelumnya '+(e.pv||'–')+'</span>':'')+'</div><time>'+new Date(e.t).toLocaleString('id-ID',{weekday:'short',hour:'2-digit',minute:'2-digit'})+'</time></div>'}).join(''):'<div class="note">Tidak ada berita pada filter ini, atau kalender belum termuat.</div>';
+  var nx=adzNext();$('adzNext').textContent=nx?'Shalat berikutnya: '+nx.k+' pukul '+nx.s+(cfg.adzOn===false?' (pengingat mati)':''):'Waktu shalat belum termuat.';
+  $('aiOut').textContent=AI?((AI.dir>0?'BELI':AI.dir<0?'JUAL':'TUNGGU')+' · '+new Date(AI.t).toLocaleTimeString('id-ID')+'\n'+AI.txt):(cfg.aiKey?'Tekan tombol untuk bertanya.':'Isi API key di Pengaturan untuk memakai AI.');
+}
+var lastReady=0,NT=0;
+async function tick(force){
+  try{
+    var tfs=INS==='USD_JPY'?['M5']:INS==='XAU_USD'?['D1','H4','H1','M15']:['M15'];
+    await Promise.all(tfs.map(function(tf){return load(tf,force)}).concat([domLoad()]));
+    if(Date.now()-NT>18e5){NT=Date.now();news().then(function(){if(last)render2(last)})}
+    adzLoad().then(function(){adzCheck();if(last)render2(last)});
+    var D=decide();
+    if(cfg.aiKey&&cfg.aiGate&&D.pre&&(!AI||Date.now()-AI.t>3e5||AI.pre!==D.pre)){try{await askAI(D);AI.pre=D.pre}catch(e){AI={t:Date.now(),dir:0,txt:'AI error: '+e.message,pre:D.pre}}D=decide()}
+    var nT=Date.now();NEWS.forEach(function(e){var k=e.t+e.title;if(e.imp==='High'&&curs().indexOf(e.cur)>=0&&e.t-nT>0&&e.t-nT<=6e5&&!newsAl[k]){newsAl[k]=1;notify('Berita besar 10 menit lagi',e.cur+' · '+e.title,'news')}});
+    track();newSig(D);track();render(D);render2(D);last=D;
+    if(D.lean&&!D.valid&&!(plan&&plan.live)&&Date.now()-lastReady>36e5&&(cfg.bReady||cfg.aReady!==false)){lastReady=Date.now();
+      var rt='SIAP-SIAP '+(D.lean>0?'BELI':'JUAL')+' · '+PC.l;
+      if(cfg.aReady!==false)notify(rt,'Setup trio mulai terbentuk; tunggu sinyal segar (breakout H4 / flip+BOS)','ready');
+      if(cfg.bReady)send('🟡 '+rt+': setup trio mulai terbentuk, tunggu sinyal segar.').catch(function(){})}
+  }catch(e){
+    $('vd').className='card verdict';
+    var det=(e&&e.detail&&e.detail.length)?e.detail.map(function(x){return'• '+String(x).replace(/</g,'&lt;')}).join('<br>'):String((e&&e.message)||e).replace(/</g,'&lt;');
+    var hint=location.protocol==='file:'?'<br><b>File dibuka lewat file://</b> — browser memblokir request ke server (CORS). Upload ke hosting https (mis. GitHub Pages) lalu buka dari sana.':(/Failed to fetch|NetworkError|Load failed/i.test(det)?'<br>Kemungkinan CORS/diblokir jaringan. Coba ganti jaringan atau server di menu DATA.':'');
+    $('vd').innerHTML='<h1>Data gagal dimuat</h1><p style="font-size:12px;line-height:1.6;text-align:left">'+det+hint+'</p><p>Coba server lain di bagian atas. Mencoba lagi otomatis.</p>';
+    $('upd').textContent='error';
+  }
+}
+/*INIT*/
+var F=['tgTok','tgChat','dcUrl','whUrl','oTok','oEnv','aiUrl','aiModel','aiKey','aiPrompt','lat','lon','newsBlk','bal','rsk'],K=['bValid','bReady','bHasil','aiGate','adzOn','aSound','aNotif','aVib','aReady'],AK=['aSound','aNotif','aVib','aReady','adzOn'];
+F.forEach(function(i){$(i).value=cfg[i]||(i==='oEnv'?'practice':i==='newsBlk'?'high':'')});K.forEach(function(i){$(i).checked=AK.indexOf(i)>=0?cfg[i]!==false:!!cfg[i]});
+$('ttl').textContent='DTS Trio';
+$('pairSel').innerHTML=Object.keys(PAIRS).map(function(k){return'<option value="'+k+'"'+(k===INS?' selected':'')+'>'+PAIRS[k].l+'</option>'}).join('');
+$('srvSel').value=SRV;
+function readCfg(){F.forEach(function(i){cfg[i]=$(i).value.trim()});K.forEach(function(i){cfg[i]=$(i).checked});sv('sg_cfg',cfg)}
+$('pairSel').onchange=function(){cfg.pair=this.value;sv('sg_cfg',cfg);location.reload()};
+$('srvSel').onchange=function(){cfg.srv=this.value;sv('sg_cfg',cfg);location.reload()};
+$('saveBtn').onclick=function(){readCfg();alert('Tersimpan');tick(true)};
+$('testBtn').onclick=function(){readCfg();send('✅ Tes Trio berhasil').then(function(){alert('Terkirim')}).catch(function(e){alert(e.message)})};
+$('bcBtn').onclick=function(){if(plan)send(msg(plan)).then(function(){alert('Terkirim')}).catch(function(e){alert(e.message)})};
+$('cpBtn').onclick=function(){if(!plan)return;var t=msg(plan),b=this,ok=function(){b.textContent='Tersalin ✓';setTimeout(function(){b.textContent='Salin'},1500)};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok).catch(function(){alert(t)});
+  else{var x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{document.execCommand('copy');ok()}catch(e){alert(t)}document.body.removeChild(x)}};
+$('clrBtn').onclick=function(){if(confirm('Batalkan sinyal ini?')){plan=null;sv(PK,null);if(last)render(last)}};
+$('resetBtn').onclick=function(){if(confirm('Hapus semua riwayat pair ini?')){hist=[];sv(HK,[]);if(last)render(last)}};
+$('aiBtn').onclick=function(){readCfg();if(!cfg.aiKey){alert('Isi API key AI di Pengaturan dulu');return}if(!last)return;$('aiOut').textContent='Menunggu AI…';askAI(last).then(function(){AI.pre=last.pre;render2(last)}).catch(function(e){$('aiOut').textContent='AI error: '+e.message})};
+$('bell').onclick=function(){ac();tone([660,880,1100]);if(window.Notification&&Notification.permission==='default')Notification.requestPermission().then(upBell);upBell()};
+$('newsChips').onclick=function(e){var f=e.target.getAttribute&&e.target.getAttribute('data-f');if(!f)return;if(f==='_cur')cfg.newsAll=!cfg.newsAll;else cfg.newsF=f;sv('sg_cfg',cfg);if(last)render2(last)};
+document.addEventListener('pointerdown',function f(){document.removeEventListener('pointerdown',f);ac();if(window.Notification&&Notification.permission==='default'&&cfg.aNotif!==false)Notification.requestPermission().then(upBell);upBell()});
+upBell();
+tick(true);setInterval(function(){tick(false)},15000);
+})();
+</script></body></html>
