@@ -225,7 +225,7 @@ var WORKER='https://dts-oanda-worker.hanjakal.workers.dev/';
    M5 (khusus USDJPY/Tokyo Fix) 3000 bar ~ 10 hari — menjangkau fix terakhir. */
 var GR={M5:{b:'5m',o:'M5',ms:3e5},M15:{b:'15m',o:'M15',ms:9e5},H1:{b:'1h',o:'H1',ms:36e5},H4:{b:'4h',o:'H4',ms:144e5},D1:{b:'1d',o:'D',ms:864e5}};
 var CNT={M5:3000,M15:100,H1:260,H4:260,D1:2000};
-var WARN={},ERRS=[],C={},age={},srcName='',price=0,plan=null,hist=[],last=null,cfg={};
+var C={},age={},srcName='',price=0,plan=null,hist=[],last=null,cfg={};
 var $=function(i){return document.getElementById(i)};
 function ls(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -236,35 +236,42 @@ var f2=function(x){return x==null||!isFinite(x)?'–':x.toFixed((typeof PC!=='un
 var PAIRS={XAU_USD:{l:'XAUUSD · Emas',dec:2,pip:.1,bin:'PAXGUSDT'},XAG_USD:{l:'XAGUSD · Perak',dec:3,pip:.01},EUR_USD:{l:'EURUSD',dec:5,pip:.0001,bin:'EURUSDT'},GBP_USD:{l:'GBPUSD',dec:5,pip:.0001,bin:'GBPUSDT'},USD_JPY:{l:'USDJPY',dec:3,pip:.01},AUD_USD:{l:'AUDUSD',dec:5,pip:.0001,bin:'AUDUSDT'},BTC_USD:{l:'BTCUSD · Bitcoin',dec:2,pip:1,bin:'BTCUSDT',only:1},ETH_USD:{l:'ETHUSD · Ethereum',dec:2,pip:.5,bin:'ETHUSDT',only:1}};
 var INS=PAIRS[cfg.pair]?cfg.pair:'XAU_USD',PC=PAIRS[INS],SRV=cfg.srv||'auto',DOMS=null;
 function tmo(ms){var c=new AbortController();setTimeout(function(){c.abort()},ms);return c.signal}
-function mapO(a){if(!a||a.length<60)throw new Error('data kosong/kurang ('+(a&&a.length!=null?a.length:'format tak dikenal')+' candle)');var o=a.map(function(x){var m=x.mid||x;return{t:x.time!=null?Date.parse(x.time):+x.t,o:+m.o,h:+m.h,l:+m.l,c:+m.c,v:+(x.volume||x.v||0),cl:x.complete!==false}}).filter(function(x){return isFinite(x.t)&&x.c>0});o.sort(function(a,b){return a.t-b.t});return o}
-async function worker(tf){
-  var want=CNT[tf]||260,tries=[want];[1000,500,260].forEach(function(n){if(n<want)tries.push(n)});var lastErr;
-  for(var k=0;k<tries.length;k++){
-    try{
-      var r=await fetch(WORKER+'?instrument='+INS+'&granularity='+(GR[tf].o||tf)+'&count='+tries[k]+'&price=M&candles=1&t='+Date.now(),{signal:tmo(25000)});
-      if(!r.ok)throw new Error('HTTP '+r.status);
-      var d=await r.json();
-      if(d&&d.errorMessage)throw new Error(d.errorMessage);
-      if(d&&d.error)throw new Error(typeof d.error==='string'?d.error:JSON.stringify(d.error));
-      var out=mapO(Array.isArray(d)?d:d&&d.candles);
-      if(k>0)WARN[tf]='Worker hanya memberi '+out.length+' candle '+tf+' (diminta '+want+') — hasil bisa kurang akurat';else delete WARN[tf];
-      return out;
-    }catch(e){lastErr=e}
+function tFetch(u,ms,o){return Promise.race([fetch(u,Object.assign({cache:'no-store'},o||{})),new Promise(function(_,rej){setTimeout(function(){rej(new Error('timeout '+ms+'ms'))},ms)})])}
+async function workerFetch(u,ms){/* langsung dulu; 403 origin / workers.dev diblokir -> proxy server-side (tanpa header Origin) — port NYAI */
+  var r=null,err='';
+  try{r=await tFetch(u,ms)}catch(e){err=e.message||'jaringan gagal'}
+  if(r&&r.ok)return r;
+  if(r&&r.status!==403)throw new Error('Worker HTTP '+r.status);
+  var P=['https://proxy.cors.dev/','https://api.codetabs.com/v1/proxy/?quest='],last=r?'Worker menolak origin (403): tambahkan "'+(location.origin||'null')+'" ke ALLOWED_ORIGINS di dts-oanda-worker':'Worker tak terjangkau ('+err+')';
+  for(var i=0;i<P.length;i++){
+    try{var rp=await tFetch(P[i].indexOf('quest=')>0?P[i]+encodeURIComponent(u):P[i]+u,ms);if(rp.ok){rp.viaProxy=true;return rp}last+=' · proxy HTTP '+rp.status}
+    catch(e){last+=' · proxy gagal'}
   }
-  throw lastErr}
+  throw new Error(last)}
+function mapO(a){if(!a||a.length<60)throw 0;var o=a.map(function(x){var m=x.mid||x;return{t:x.time!=null?Date.parse(x.time):+x.t,o:+m.o,h:+m.h,l:+m.l,c:+m.c,v:+(x.volume||x.v||0),cl:x.complete!==false}}).filter(function(x){return isFinite(x.t)&&x.c>0});o.sort(function(a,b){return a.t-b.t});return o}
+async function worker(tf){var r=await workerFetch(WORKER+'?instrument='+INS+'&granularity='+(GR[tf].o||tf)+'&count='+(CNT[tf]||260)+'&price=M&candles=1&t='+Date.now(),15000),d=await r.json();return mapO(Array.isArray(d)?d:d&&d.candles)}
 async function oapi(tf){var r=await fetch('https://api-fx'+(cfg.oEnv==='live'?'trade':'practice')+'.oanda.com/v3/instruments/'+INS+'/candles?price=M&granularity='+(GR[tf].o||tf)+'&count='+(CNT[tf]||260),{headers:{Authorization:'Bearer '+cfg.oTok},signal:tmo(15000)}),d=await r.json();return mapO(d.candles)}
-async function bget(p){var H=['https://api.binance.com','https://data-api.binance.vision','https://api1.binance.com'],e;for(var i=0;i<H.length;i++){try{var r=await fetch(H[i]+p,{signal:tmo(7000)}),j=await r.json();if(j&&!j.code)return j}catch(x){e=x}}throw e||0}
+var VERCEL='https://nyai-kappa.vercel.app/api/oanda/v3';/* proxy OANDA server-side (key di env Vercel): candle OANDA asli TANPA token browser */
+async function vercel(tf){var r=await fetch(VERCEL+'/instruments/'+INS+'/candles?price=M&granularity='+(GR[tf].o||tf)+'&count='+(CNT[tf]||260),{signal:tmo(15000)}),d=await r.json();return mapO(d.candles)}
+async function bget(p){var H=['https://api.binance.com','https://data-api.binance.vision','https://api1.binance.com'],e;for(var i=0;i<H.length;i++){try{var r=await fetch(H[i]+p,{signal:tmo(7000)});if(!r.ok)throw new Error('HTTP '+r.status);var j=await r.json();if(j&&!j.code)return j}catch(x){e=x}}var P=['https://proxy.cors.dev/','https://api.codetabs.com/v1/proxy/?quest='];for(var k=0;k<P.length;k++){try{var u=P[k].indexOf('quest=')>0?P[k]+encodeURIComponent(H[0]+p):P[k]+H[0]+p,r2=await fetch(u,{signal:tmo(9000)});if(!r2.ok)throw new Error('HTTP '+r2.status);var j2=await r2.json();if(j2&&!j2.code)return j2}catch(x){e=x}}throw e||0}
 async function binance(tf){var lim=Math.min(CNT[tf]||260,1000);var k=await bget('/api/v3/klines?symbol='+PC.bin+'&interval='+GR[tf].b+'&limit='+lim);return k.map(function(x){return{t:+x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5],tb:+x[9],cl:+x[0]+GR[tf].ms<=Date.now()}})}
+var BB={M5:'5',M15:'15',H1:'60',H4:'240',D1:'D'};/* interval Bybit gaya NYAI (IVM.bb) */
+async function bybit(tf){var lim=Math.min(CNT[tf]||260,1000);var r=await tFetch('https://api.bybit.com/v5/market/kline?category=spot&symbol='+PC.bin+'&interval='+BB[tf]+'&limit='+lim,6500);if(!r.ok)throw new Error('Bybit HTTP '+r.status);var j=await r.json(),L=j.result&&j.result.list;if(!L||!L.length)throw 0;return L.slice().reverse().map(function(x){return{t:+x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+(x[5]||0),cl:+x[0]+GR[tf].ms<=Date.now()}})}
+var YSYM={USD_JPY:'USDJPY=X'};/* pair tanpa padanan kripto: ambil langsung dari Yahoo (bukan Binance) */
+var YIV={M5:['5m','1mo'],M15:['15m','3mo'],H1:['60m','1y'],D1:['1d','5y']};
+async function yahoo(tf){var s=YSYM[INS],m=YIV[tf];if(!s||!m)throw 0;var u='https://query1.finance.yahoo.com/v8/finance/chart/'+s+'?range='+m[1]+'&interval='+m[0],P=['https://proxy.cors.dev/','https://api.codetabs.com/v1/proxy/?quest='],j=null,er;try{var r=await tFetch(u,9000);if(r.ok)j=await r.json()}catch(e){er=e}if(!j)for(var i=0;i<P.length&&!j;i++){try{var u2=P[i].indexOf('quest=')>0?P[i]+encodeURIComponent(u):P[i]+u,r2=await tFetch(u2,9000);if(r2.ok)j=await r2.json()}catch(e){er=e}}var res=j&&j.chart&&j.chart.result&&j.chart.result[0];if(!res||!res.timestamp||!res.timestamp.length)throw er||0;var q=res.indicators&&res.indicators.quote&&res.indicators.quote[0];if(!q)throw 0;var o=[];for(var k=0;k<res.timestamp.length;k++){var t=res.timestamp[k]*1000,c=q.close[k];if(!(c>0))continue;o.push({t:t,o:+q.open[k],h:+q.high[k],l:+q.low[k],c:+c,v:+(q.volume[k]||0),cl:t+GR[tf].ms<=Date.now()})}if(o.length<60)throw 0;o.sort(function(a,b){return a.t-b.t});return o}
 async function load(tf,force){
   if(!force&&C[tf]&&Date.now()-age[tf]<((tf==='M5'||tf==='M15')?25000:240000))return;
-  var ord=(SRV==='bin'||PC.only)?['bin']:SRV==='worker'?['worker']:SRV==='api'?['api']:(cfg.oTok?['api','worker','bin']:['worker','bin']),d=null,er;
-  var errs=[];
+  var ord=(SRV==='bin'||PC.only)?['bin']:SRV==='worker'?['worker']:SRV==='api'?['api']:(cfg.oTok?(PC.bin?['api','vercel','worker','bin','bybit']:['api','vercel','worker','yahoo']):(PC.bin?['vercel','worker','bin','bybit']:['vercel','worker','yahoo'])),d=null,er;
   for(var i=0;i<ord.length&&!d;i++){try{
     if(ord[i]==='worker'){d=await worker(tf);srcName='OANDA (Worker)'}
+    else if(ord[i]==='vercel'){d=await vercel(tf);srcName='OANDA (Vercel proxy)'}
     else if(ord[i]==='api'){if(!cfg.oTok)throw 0;d=await oapi(tf);srcName='OANDA API'}
+    else if(ord[i]==='bybit'){if(!PC.bin)throw 0;d=await bybit(tf);srcName='Bybit '+PC.bin+' (cadangan, harga bisa selisih dari broker)'}
+    else if(ord[i]==='yahoo'){d=await yahoo(tf);srcName='Yahoo Finance (cadangan — BUKAN OANDA, angka bisa selisih sedikit)'}
     else{if(!PC.bin)throw 0;d=await binance(tf);srcName='Binance '+PC.bin+(PC.only?'':' (cadangan, harga bisa selisih dari broker)')}
-  }catch(e){er=e;errs.push((ord[i]==='worker'?'Worker':ord[i]==='api'?'OANDA API':'Binance')+' ('+tf+'): '+(ord[i]==='bin'&&!PC.bin?'tidak ada simbol Binance untuk pair ini':(e&&e.message)||(e===0?'tidak tersedia':String(e))))}}
-  if(!d){var te=new Error('semua server gagal');te.detail=errs;throw te}
+  }catch(e){er=e}}
+  if(!d)throw er||new Error('semua server gagal');
   C[tf]=d;age[tf]=Date.now();
 }
 async function domLoad(){DOMS=null;if(!PC.bin)return;try{
@@ -822,7 +829,7 @@ function render(D){
   $('sWin').textContent=n?Math.round(w/n*100)+'%':'–';$('sN').textContent=n;$('sR').textContent=(R>0?'+':'')+R+'R';
   $('hist').innerHTML=hist.slice(0,8).map(function(x){return'<tr><td>'+new Date(x.t).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+'</td><td>'+(x.dir>0?'Beli':'Jual')+' @ '+f2(x.entry)+'</td><td class="'+(x.r>0?'w':'l')+'">'+x.res+' ('+(x.r>0?'+':'')+x.r+'R)</td></tr>'}).join('')||'<tr><td>Belum ada sinyal selesai.</td></tr>';
   $('upd').textContent='update '+new Date().toLocaleTimeString('id-ID');
-  $('src').textContent='Sumber harga: '+srcName+'. '+(Object.keys(WARN).length?'⚠ '+Object.keys(WARN).map(function(k){return WARN[k]}).join('; ')+'. ':'')+(INS==='USD_JPY'?'Tokyo Fix SELL tanggal Goto (model audit: SL ASK +0,0925, stopped −1,075R) — VALIDATING, paper-test.':INS==='XAU_USD'?'Trio: Donchian D1-40 + Supertrend(10;3,0) H4 + BOS H1 — VALIDATING, paper-test. M15 hanya harga live; M5/M1 tidak dipakai untuk keputusan.':'Trio belum tervalidasi di pair ini — tidak ada sinyal.')+(PC.bin?' DOM Binance adalah data proxy, bukan orderflow broker OANDA.':'');
+  $('src').textContent='Sumber harga: '+srcName+'. '+(INS==='USD_JPY'?'Tokyo Fix SELL tanggal Goto (model audit: SL ASK +0,0925, stopped −1,075R) — VALIDATING, paper-test.':INS==='XAU_USD'?'Trio: Donchian D1-40 + Supertrend(10;3,0) H4 + BOS H1 — VALIDATING, paper-test. M15 hanya harga live; M5/M1 tidak dipakai untuk keputusan.':'Trio belum tervalidasi di pair ini — tidak ada sinyal.')+(PC.bin?' DOM Binance adalah data proxy, bukan orderflow broker OANDA.':'');
 }
 
 function render2(D){
@@ -854,9 +861,7 @@ async function tick(force){
       if(cfg.bReady)send('🟡 '+rt+': setup trio mulai terbentuk, tunggu sinyal segar.').catch(function(){})}
   }catch(e){
     $('vd').className='card verdict';
-    var det=(e&&e.detail&&e.detail.length)?e.detail.map(function(x){return'• '+String(x).replace(/</g,'&lt;')}).join('<br>'):String((e&&e.message)||e).replace(/</g,'&lt;');
-    var hint=location.protocol==='file:'?'<br><b>File dibuka lewat file://</b> — browser memblokir request ke server (CORS). Upload ke hosting https (mis. GitHub Pages) lalu buka dari sana.':(/Failed to fetch|NetworkError|Load failed/i.test(det)?'<br>Kemungkinan CORS/diblokir jaringan. Coba ganti jaringan atau server di menu DATA.':'');
-    $('vd').innerHTML='<h1>Data gagal dimuat</h1><p style="font-size:12px;line-height:1.6;text-align:left">'+det+hint+'</p><p>Coba server lain di bagian atas. Mencoba lagi otomatis.</p>';
+    $('vd').innerHTML='<h1>Data gagal dimuat</h1><p>Coba server lain di bagian atas, atau buka file ini lewat http(s) di browser biasa. Mencoba lagi otomatis.</p>';
     $('upd').textContent='error';
   }
 }
