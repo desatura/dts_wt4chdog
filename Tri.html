@@ -130,6 +130,9 @@ table{width:100%;border-collapse:collapse;font-size:13px}td{padding:6px 2px;bord
 .hm div{height:15px;border-radius:4px;margin:2px 0;font-size:10px;line-height:15px;padding-left:5px;color:#fff;white-space:nowrap;overflow:hidden}
 .hm .px0{height:2px;background:var(--blue);margin:5px 0}
 .banner{background:var(--waitBg);color:var(--wait);border:1px solid var(--wait);border-radius:14px;padding:10px 14px;margin-bottom:12px;font-weight:600}
+#liveBanner.buy{background:var(--buyBg);color:var(--buy);border-color:var(--buy)}
+#liveBanner.sell{background:var(--sellBg);color:var(--sell);border-color:var(--sell)}
+#liveBanner b{font-size:15px}
 .ph{display:flex;align-items:center;gap:10px;margin-bottom:10px}.ph h2{margin:0;flex:1}.ph time{color:var(--mut);font-size:12px}
 .badge{padding:6px 14px;border-radius:999px;font-weight:800;font-size:13px;color:#fff;letter-spacing:.3px}.badge.b{background:var(--buy)}.badge.s{background:var(--sell)}
 .now{display:flex;justify-content:space-between;align-items:flex-end;background:var(--bg);border-radius:14px;padding:10px 14px;margin-bottom:10px}.now small{display:block;color:var(--mut);font-size:11.5px}.now b{font-size:22px;letter-spacing:-.4px}.now div:last-child{text-align:right}
@@ -154,6 +157,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td{padding:6px 2px;bord
 <header class="bar"><div><h1 id="ttl">DTS Trio</h1><small id="upd">memuat…</small></div>
 <div class="ctl"><label for="pairSel" style="font-size:11px;font-weight:800;letter-spacing:.5px;color:var(--mut)">PAIR</label><select id="pairSel" aria-label="Pilih pair trading"></select>
 <label for="srvSel" style="font-size:11px;font-weight:800;letter-spacing:.5px;color:var(--mut)">DATA</label><select id="srvSel"><option value="auto">Server otomatis</option><option value="worker">OANDA Worker</option><option value="api">OANDA API</option><option value="bin">Binance</option></select></div></header>
+<div class="banner" id="liveBanner">Memuat status mesin…</div>
 <div class="banner" id="adzBanner" hidden></div>
 <div class="toast" id="toast" hidden></div>
 
@@ -772,6 +776,25 @@ async function send(t){var j=[];
 var CV={XAU_USD:100,XAG_USD:5000,EUR_USD:1e5,GBP_USD:1e5,AUD_USD:1e5,BTC_USD:1,ETH_USD:1};
 function cv(){return INS==='USD_JPY'?1e5/(price||150):CV[INS]}
 function ago(t){var m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<1?'baru saja':m<60?m+' menit lalu':Math.floor(m/60)+' jam '+(m%60)+' mnt lalu'}
+/* ── STATUS MESIN: entry aktif terlihat langsung saat HTML dibuka, tanpa
+   menunggu candle masuk (plan dibaca dari localStorage browser ini). */
+function renderLiveBanner(){
+  var b=$('liveBanner');if(!b)return;
+  if(plan&&plan.live){
+    var d=plan.dir,kind=plan.kind==='ST'?'Supertrend D+BOS':plan.kind==='DC'?'Donchian D1-40':'Tokyo Fix';
+    var risk=Math.abs(plan.entry-plan.sl)||1e-9;
+    var r=(typeof price!=='undefined'&&price>0)?((price-plan.entry)*d/risk):null;
+    var det=plan.kind==='TF'?'Exit close M5 01:25 UTC':('TP1 '+f2(plan.tp1)+(plan.tp2!=null?' · TP2 '+f2(plan.tp2):' · tanpa TP2 (trail)'));
+    b.className='banner '+(d>0?'buy':'sell');
+    b.innerHTML='<b>'+(d>0?'🟢 BUY AKTIF':'🔴 SELL AKTIF')+'</b> · '+PC.l+' · '+kind+' — Entry '+f2(plan.entry)+' · SL '+f2(plan.sl)+' · '+det+(r!=null?' · '+(r>=0?'+':'')+r.toFixed(2)+'R':'')+' · sejak '+new Date(plan.t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+  }else if(plan){
+    b.className='banner';
+    b.innerHTML='Sinyal terakhir: '+(plan.dir>0?'BUY':'SELL')+' — '+(plan.done||'selesai')+(plan.doneR!=null?' ('+(plan.doneR>0?'+':'')+plan.doneR.toFixed(2)+'R)':'')+'. Tidak ada entry aktif — mesin TUNGGU.';
+  }else{
+    b.className='banner';
+    b.innerHTML='⚪ TIDAK ADA ENTRY AKTIF — mesin TUNGGU. Sinyal baru muncul di sini begitu VALID.';
+  }
+}
 function renderPlan(){
   var d=plan.dir,risk=Math.abs(plan.entry-plan.sl)||1e-9,live=!!plan.live,r=(price-plan.entry)*d/risk,
       kind=plan.kind==='ST'?'Supertrend D+BOS':plan.kind==='DC'?'Donchian D1-40':'Tokyo Fix';
@@ -831,6 +854,7 @@ function render(D){
   vd.innerHTML='<h1>'+h+'</h1><p>'+sub+'</p><div class="px"><span>Harga sekarang</span><b>'+f2(price)+'</b></div><div class="meter"><i style="width:'+D.score+'%"></i></div><div class="mlab">Keyakinan '+D.score+'/100</div>';
   var pc=$('planCard');
   if(plan){pc.hidden=false;renderPlan()}else pc.hidden=true;
+  renderLiveBanner();
   var names=['Donchian D1-40 · H4','Supertrend H4 (D)','BOS H1 · konfirmasi','Entry & manajemen'];
   $('engines').innerHTML=D.E.map(function(e,i){return'<div class="eng"><i class="dot '+(e.dir>0?'b':e.dir<0?'s':'')+'"></i><div><b>'+names[i]+': '+(e.dir>0?'BELI':e.dir<0?'JUAL':'netral')+'</b><span>'+e.txt+'</span></div></div>'}).join('');
   $('checks').innerHTML=D.checks.map(function(c){return'<li class="'+(c.ok?'':'no')+'">'+c.t+'</li>'}).join('');
@@ -896,6 +920,6 @@ $('bell').onclick=function(){ac();tone([660,880,1100]);if(window.Notification&&N
 $('newsChips').onclick=function(e){var f=e.target.getAttribute&&e.target.getAttribute('data-f');if(!f)return;if(f==='_cur')cfg.newsAll=!cfg.newsAll;else cfg.newsF=f;sv('sg_cfg',cfg);if(last)render2(last)};
 document.addEventListener('pointerdown',function f(){document.removeEventListener('pointerdown',f);ac();if(window.Notification&&Notification.permission==='default'&&cfg.aNotif!==false)Notification.requestPermission().then(upBell);upBell()});
 upBell();
-tick(true);setInterval(function(){tick(false)},15000);
+renderLiveBanner();tick(true);setInterval(function(){tick(false)},15000);
 })();
 </script></body></html>
