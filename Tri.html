@@ -1,16 +1,16 @@
 <!--
-DTS Trio MTF v1 — rebuild dari DTS_Sharp_Entry_MTF_PAIR_FIXED_v4_0_uups.html
+DTS Duo MTF v1 — rebuild dari DTS_Sharp_Entry_MTF_PAIR_FIXED_v4_0_uups.html
 =====================================================================
 SUMBER: ~/workspace/user/files/DTS_Sharp_Entry_MTF_PAIR_FIXED_v4_0_uups.html
 TAMPILAN (CSS/layout/panel/ID elemen/format broadcast) DIBIARKAN SAMA.
 YANG DIGANTI: seluruh mesin analisa/entry/TF (eng1-4, decide, skor, entry/SL/TP)
-dari keluarga Sharp/SND/SMC ke TRIO (Tokyo Fix + Supertrend H4 + Donchian H4).
+dari keluarga Sharp/SND/SMC ke DUO (Tokyo Fix + Donchian H4). Supertrend dibuang 29 Nov 2026 — lihat ATURAN DUO di bawah.
 
 KENAPA: logika lama = keluarga yang SUDAH DIVONIS GAGAL di lab (XAU M15 OANDA
 2021-2026, spread $0,32+slip $0,10): Sharp Entry PF 0,69 (n=711, t=-4,93),
 BBMA 0,95, CISD 0,70, MTF 0,79, 14 engine SND 0 lolos. Tampilan bagus, mesin mati.
 
-ATURAN TRIO (BEKU — disalin dari laporan lab, tanpa karang):
+ATURAN DUO (BEKU — disalin dari laporan lab, tanpa karang):
 1) DONCHIAN H4 — donchian-derivatif-ea-followup.md/.py
    Sinyal: close H4 tembus channel-40 H4 (max high / min low 40 bar H4 sebelumnya,
    bar berjalan tidak dihitung) SEARAH bias D1 STICKY (channel-40 D1 + EMA200 D1).
@@ -20,16 +20,14 @@ ATURAN TRIO (BEKU — disalin dari laporan lab, tanpa karang):
    OOS BERSIH pra-2021 (trio-stress-oos-pre2021.md): D1-40 C PF 1,47 t=2,10 LOLOS;
    A PF 1,52 t=2,20 LOLOS. 55/55 GAGAL tipis OOS (C t=1,84; A t=1,97) — di HTML
    ini 55/55 hanya referensi sekunder di panel Donchian.
-2) SUPERTREND H4 (D) — supertrend-experiments.md/.py
-   D = Supertrend(10; 3,0) H4 + bias D1 STICKY (Donchian-55+EMA200 D1) MENGGANTI EMA50.
-   Sinyal: flip Supertrend searah bias; D+BOS: + BOS/CHOCH H1 (close H1 menembus
-   swing high/low 10-bar searah) dalam 24 bar H1 setelah flip; entry open bar H1
-   berikut. Manajemen: SL 2xATR14(H4), TP 10xATR, trail 5xATR tiap tutup H4 —
-   ATR dipakai ATR14(H4) DI BAR FLIP (lab sim_st), bukan ATR saat BOS terdeteksi.
-   In-sample: D PF 2,39 (n=85); D+BOS PF 2,77 expR 0,931 t=3,21 (kandidat #1).
-   OOS pra-2021: D PF 1,29 t=1,41; D+BOS PF 1,41 t=1,75 — GAGAL t-stat. Status:
-   VALIDATING (paper-test berjalan), BUKAN terbukti.
-3) TOKYO FIX USDJPY SELL — donchian-tokyofix-intraday.md + trio-stress-oos-pre2021.md
+SUPERTREND H4 (D) — DIBUANG dari HTML 29 Nov 2026 (supertrend-experiments.md/.py).
+   Alasan: in-sample D+BOS PF 2,77 (t=3,21) tapi OOS pra-2021 GAGAL bar t
+   (D PF 1,29 t=1,41; D+BOS PF 1,41 t=1,75). Vonis: melemah, BUKAN terbukti mati
+   (beda dengan IG-2) — paper-test lab (paper_forward.py, varian supertrend-d /
+   supertrend-d-bos / supertrend-d-disp) jalan terus sebagai penentu; bila lolos
+   forward, bisa kembali. HTML tidak lagi membuat/menampilkan sinyal Supertrend;
+   plan Supertrend lama (bila ada di browser) tetap dikelola sampai selesai.
+2) TOKYO FIX USDJPY SELL — donchian-tokyofix-intraday.md + trio-stress-oos-pre2021.md
    MODEL AUDIT (bukan aturan mentah paper-tokyo-fix.js): SELL tanggal Goto
    (5/10/15/20/25/30; Feb 30->28 SELALU); entry open M5 00:55 UTC (07:55 WIB);
    SL dipicu ASK -> threshold mid entry+0,0925; exit close M5 01:25 UTC;
@@ -39,42 +37,37 @@ ATURAN TRIO (BEKU — disalin dari laporan lab, tanpa karang):
    fix kedua.
 
 SKOR 0-100 (meter tetap, isi baru — pemetaan ini):
-  XAU: Donchian D1-40 breakout segar+searah bias = 40 (bias setuju tanpa breakout
-  segar = 15) + Supertrend H4 searah = 20 (+5 bila flip segar) + BOS H1
-  terkonfirmasi = 20 + bias D1 (Donchian-55+EMA200) searah = 10 + tanpa berita
-  besar = 5. Maks 100. VALID tidak butuh 100 — VALID = sinyal trio segar +
+  XAU: Donchian D1-40 breakout segar+searah bias = 70 (bias setuju tanpa breakout
+  segar = 25) + bias D1 (Donchian-55+EMA200) searah = 15 + tanpa berita
+  besar = 15. Maks 100. VALID tidak butuh 100 — VALID = sinyal duo segar +
   semua syarat (checks) lolos.
   USDJPY: fix aktif = 85; fix hari ini menunggu entry = 60; hasil fix terakhir
   menang = 70 / kalah = 30; tidak ada fix hari ini = 0 (TUNGGU, tampilkan fix
-  berikutnya). Pair lain: 0 — trio belum tervalidasi di sana.
+  berikutnya). Pair lain: 0 — duo belum tervalidasi di sana.
 PILIHAN LEVEL-HTML (BUKAN aturan lab — didokumentasikan jujur di sini):
   - Chase guard: entry hanya bila |harga live - entry| <= 0,5xATR14(H4); bila
     sudah lari lebih jauh, sinyal jadi SIAP-SIAP (entry terlewat), bukan dikejar.
-  - Precedence: bila sinyal Supertrend D+BOS dan Donchian D1-40 sama-sama segar
-    di tick yang sama, Supertrend yang dipakai (kandidat paper-test #1).
-  - Donchian H4 sendirian (tanpa Supertrend searah) BOLEH membuat plan — sinyal
-    UTAMA Donchian mandiri seperti lab (breakout + bias D1-40 saja). Supertrend
-    D+BOS tetap kandidat #1 saat keduanya segar di tick yang sama. Kebalikannya:
-    Supertrend D+BOS valid bila bias D1 (Donchian-55 sticky) searah — sesuai lab
-    sim_st.
-  - TP1 kartu = 2,5R (Supertrend) / 2R (Donchian) sebagai pemicu "SL geser ke
-    entry", BUKAN exit lab. TP2 Supertrend = 10xATR = 5R (exit lab). Donchian
-    tidak punya TP tetap di lab (exit = trail Chandelier) — TP2 kartu Donchian
-    dikosongkan dan exit-nya trail.
+  - Donchian H4 satu-satunya sinyal XAU — sinyal UTAMA Donchian mandiri seperti
+    lab (breakout + bias D1-40 saja). Tidak ada precedence antar-mesin lagi.
+  - TP1 kartu = 2R (Donchian) sebagai pemicu "SL geser ke entry", BUKAN exit lab.
+    Donchian tidak punya TP tetap di lab (exit = trail Chandelier) — TP2 kartu
+    Donchian dikosongkan dan exit-nya trail.
   - Pelacakan plan (track): H1 untuk XAU (bukan M1/M5 — timing M15/M5 MERUSAK
     di lab: PF 1,70, WR ~27%), M5 untuk USDJPY (data model fix itu sendiri).
   - Plan swing kedaluwarsa 30 hari (bukan 12 jam); plan Tokyo Fix keluar
     otomatis di close M5 01:25 UTC.
-PAIR: XAUUSD -> Donchian + Supertrend (swing H4). USDJPY -> Tokyo Fix.
-  BTCUSD/EURUSD/GBPUSD/dll -> trio TIDAK tervalidasi (Donchian mati di EURUSD
+PAIR: XAUUSD -> Donchian (swing H4). USDJPY -> Tokyo Fix.
+  BTCUSD/EURUSD/GBPUSD/dll -> duo TIDAK tervalidasi (Donchian mati di EURUSD
   PF 0,95/1,07 dan XAG 1,06/0,97; GBP lemah tak signifikan) — tampilkan
-  "Trio belum tervalidasi di pair ini", JANGAN karang sinyal.
-STATUS: VALIDATING — paper-test trio berjalan; TIDAK ADA klaim terbukti/live.
+  "Duo belum tervalidasi di pair ini", JANGAN karang sinyal.
+STATUS: VALIDATING — paper-test duo berjalan; TIDAK ADA klaim terbukti/live.
+KUNCI: localStorage 'trio_plan_'/'trio_hist_' + nama file & URL GitHub Pages
+dipertahankan supaya plan lama di browser tetap terbaca.
 -->
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DTS Trio · MTF Swing</title>
+<title>DTS Duo · MTF Swing</title>
 <style>
 :root{--bg:#f4f5fa;--card:#fff;--ink:#0f172a;--mut:#64748b;--line:#e7eaf2;--buy:#0f9d58;--sell:#e0352b;--wait:#c77700;--blue:#4f46e5;--buyBg:#e7f7ee;--sellBg:#fdeceb;--waitBg:#fff3dc;--sh:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06)}
 @media(prefers-color-scheme:dark){:root{--bg:#0a0f1e;--card:#121a2f;--ink:#e9edf8;--mut:#94a0ba;--line:#222c48;--buy:#34d399;--sell:#fb7185;--wait:#fbbf24;--blue:#9aa5ff;--buyBg:#0e2a23;--sellBg:#2c141a;--waitBg:#2a2110;--sh:none}}
@@ -154,7 +147,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td{padding:6px 2px;bord
 .aitxt{font-size:13.5px;color:var(--mut);white-space:pre-wrap;margin-top:10px}
 @media(max-width:520px){.bar{align-items:flex-start}.ctl{width:100%;justify-content:flex-start}.ctl select#pairSel{flex:1;min-width:135px}.ctl select#srvSel{flex:1;min-width:125px}}
 </style></head><body><main>
-<header class="bar"><div><h1 id="ttl">DTS Trio</h1><small id="upd">memuat…</small></div>
+<header class="bar"><div><h1 id="ttl">DTS Duo</h1><small id="upd">memuat…</small></div>
 <div class="ctl"><label for="pairSel" style="font-size:11px;font-weight:800;letter-spacing:.5px;color:var(--mut)">PAIR</label><select id="pairSel" aria-label="Pilih pair trading"></select>
 <label for="srvSel" style="font-size:11px;font-weight:800;letter-spacing:.5px;color:var(--mut)">DATA</label><select id="srvSel"><option value="auto">Server otomatis</option><option value="worker">OANDA Worker</option><option value="api">OANDA API</option><option value="bin">Binance</option></select></div></header>
 <div class="banner" id="liveBanner">Memuat status mesin…</div>
@@ -172,7 +165,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td{padding:6px 2px;bord
   <div class="size" id="sizeBox"></div>
   <div class="why" id="whyBox"></div>
   <div class="lock" id="lockInfo"></div>
-  <div class="tips">Saran (Donchian/Supertrend): ambil sebagian profit di TP1, lalu geser SL ke entry (break-even) dan biarkan sisanya menuju TP2. Tokyo Fix: tanpa TP — tutup semua di close M5 01:25 UTC. Angka di kartu ini tidak bergeser otomatis.</div>
+  <div class="tips">Saran (Donchian): ambil sebagian profit di TP1, lalu geser SL ke entry (break-even) dan biarkan sisanya menuju trail Chandelier. Tokyo Fix: tanpa TP — tutup semua di close M5 01:25 UTC. Angka di kartu ini tidak bergeser otomatis.</div>
   <div class="row" style="margin-top:12px"><button class="p" id="bcBtn">Kirim ke broadcast</button><button id="cpBtn">Salin</button><button id="clrBtn">Batalkan sinyal</button></div>
 </section>
 
@@ -182,7 +175,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td{padding:6px 2px;bord
 <details class="acc"><summary>Pengaturan</summary><div>
 <details class="sub"><summary>Berita &amp; waktu shalat</summary><div>
 <div class="chips" id="newsChips"></div><div id="newsBox" style="margin-top:8px"></div><div class="note" id="adzNext"></div></div></details>
-<details class="sub"><summary>Konfirmasi trio</summary><div id="pat"></div><div class="note">Konfirmasi trio: Donchian D1-40, Supertrend D+BOS, dan bias D1. Pola SMC/CISD/BBMA/Elliott/Harmonic tidak dipakai — semuanya gagal di lab (PF 0,70–1,23).</div></details>
+<details class="sub"><summary>Konfirmasi duo</summary><div id="pat"></div><div class="note">Konfirmasi duo: Donchian D1-40 dan bias D1. Pola SMC/CISD/BBMA/Elliott/Harmonic tidak dipakai — semuanya gagal di lab (PF 0,70–1,23).</div></details>
 <details class="sub"><summary>Buku order &amp; heatmap</summary><div id="dom" class="hm"></div></details>
 <details class="sub"><summary>AI custom</summary><div class="row"><button id="aiBtn">Tanya AI sekarang</button></div><div class="aitxt" id="aiOut">Isi API key di Pengaturan untuk memakai AI.</div></details>
 <details class="sub"><summary>Rekam jejak</summary><div>
@@ -217,13 +210,13 @@ table{width:100%;border-collapse:collapse;font-size:13px}td{padding:6px 2px;bord
 <label>Lintang</label><input type="text" id="lat" placeholder="-6.3064"><label>Bujur</label><input type="text" id="lon" placeholder="107.3014">
 <div class="row" style="margin-top:8px"><button class="p" id="saveBtn">Simpan</button><button id="testBtn">Tes kirim</button><button id="resetBtn">Hapus riwayat</button></div>
 <div class="note" id="src"></div></div></details>
-<div class="note" style="text-align:center">Trio memakai H4 sebagai primer, D1 sebagai filter tren, H1 hanya untuk konfirmasi BOS (Supertrend D+BOS). M5/M1 tidak dipakai — timing M15/M5 merusak (PF 1,70, WR ~27%). Tokyo Fix (USDJPY): SELL tanggal Goto, entry 00:55 UTC, exit 01:25 UTC. Status: VALIDATING — paper-test berjalan, bukan sinyal terbukti/live. Risiko maksimal 1% modal.</div>
+<div class="note" style="text-align:center">Duo memakai H4 sebagai primer, D1 sebagai filter tren. M5/M1 tidak dipakai — timing M15/M5 merusak (PF 1,70, WR ~27%). Tokyo Fix (USDJPY): SELL tanggal Goto, entry 00:55 UTC, exit 01:25 UTC. Status: VALIDATING — paper-test berjalan, bukan sinyal terbukti/live. Risiko maksimal 1% modal.</div>
 </main>
 <script>
 (function(){
 'use strict';
 var WORKER='https://dts-oanda-worker.hanjakal.workers.dev/';
-/* TRIO: H4 primer, D1 filter tren, H1 konfirmasi BOS, M15 hanya harga live.
+/* DUO: H4 primer, D1 filter tren, M15 hanya harga live.
    D1 diambil 2000 bar agar bias D1 STICKY (butuh flip di dalam jendela) benar;
    bila server hanya memberi <500 bar D1, bias dilaporkan "belum pasti" (bukan 0).
    M5 (khusus USDJPY/Tokyo Fix) 3000 bar ~ 10 hari — menjangkau fix terakhir. */
@@ -307,7 +300,7 @@ async function askAI(D){
   var m=txt.match(/BELI|JUAL|TUNGGU/i);AI={t:Date.now(),dir:!m?0:/BELI/i.test(m[0])?1:/JUAL/i.test(m[0])?-1:0,txt:txt};
 }
 
-/* ── INDIKATOR TRIO (port 1:1 dari skrip lab Python — lihat komentar header) ── */
+/* ── INDIKATOR DUO (port 1:1 dari skrip lab Python — lihat komentar header) ── */
 function closed(a){return a.filter(function(x){return x.cl})}
 function cls(a){return a.map(function(x){return x.c})}
 function emaSMA(c,n){ /* lab ema_sma_seed: seed = SMA n bar pertama, NaN sebelum n-1 */
@@ -350,26 +343,6 @@ function biasAt(tfBars,d1Bars,d1State){ /* lab bias_for: state D1 bar terakhir y
     var idx=ans-1;
     out[i]=(idx>=0&&idx<d1State.length)?d1State[idx]:0}
   return out}
-function supertrendArr(h,l,c,period,mult){ /* lab supertrend(): ATR Wilder(period), band final, flip */
-  var bars=h.map(function(_,i){return{h:h[i],l:l[i],c:c[i]}});
-  var atr=atrArr(bars,period),n=c.length,hl2=[],bub=[],blb=[],i;
-  for(i=0;i<n;i++){hl2.push((h[i]+l[i])/2);bub.push(hl2[i]+mult*atr[i]);blb.push(hl2[i]-mult*atr[i])}
-  var fub=new Array(n),flb=new Array(n),st=new Array(n),seed=period-1;
-  fub[seed]=bub[seed];flb[seed]=blb[seed];st[seed]=c[seed]>hl2[seed]?1:-1;
-  for(i=seed+1;i<n;i++){
-    fub[i]=(bub[i]<fub[i-1]||c[i-1]>fub[i-1])?bub[i]:fub[i-1];
-    flb[i]=(blb[i]>flb[i-1]||c[i-1]<flb[i-1])?blb[i]:flb[i-1];
-    if(c[i]>fub[i-1])st[i]=1;else if(c[i]<flb[i-1])st[i]=-1;else st[i]=st[i-1]}
-  return{st:st,fub:fub,flb:flb,atr:atr}}
-function rollHi10(a){var out=new Array(a.length),i,j;for(i=0;i<a.length;i++){if(i<10){out[i]=NaN;continue}var m=-Infinity;for(j=i-10;j<i;j++)if(a[j].h>m)m=a[j].h;out[i]=m}return out}
-function rollLo10(a){var out=new Array(a.length),i,j;for(i=0;i<a.length;i++){if(i<10){out[i]=NaN;continue}var m=Infinity;for(j=i-10;j<i;j++)if(a[j].l<m)m=a[j].l;out[i]=m}return out}
-function bosH1(h1,dir,fromIdx,maxBars){ /* lab entry_D: BOS/CHOCH H1 dalam maxBars bar setelah flip */
-  var swHi=rollHi10(h1),swLo=rollLo10(h1),end=Math.min(fromIdx+maxBars,h1.length-2),k;
-  for(k=fromIdx;k<end;k++){
-    if(isNaN(swHi[k]))continue;
-    if(dir>0&&h1[k].c>swHi[k])return k;
-    if(dir<0&&h1[k].c<swLo[k])return k}
-  return -1}
 function barAfter(all,t,ms){ /* bar yg open-nya = t+ms (bar berikut), atau null bila belum ada */
   for(var i=0;i<all.length;i++)if(all[i].t===t+ms)return all[i];
   return null}
@@ -393,48 +366,11 @@ function eng1(d1,h4){
   base.dir=sig;base.txt='H4 close '+f2(h4[i].c)+' tembus channel-40 '+(sig>0?'atas '+f2(ch40.u[i]):'bawah '+f2(ch40.l[i]))+', bias D1-40 '+(sig>0?'LONG':'SHORT')+' searah'+t55+warn;return base;
 }
 
-/* ── MESIN 2: SUPERTREND H4 (D) — Supertrend(10;3,0) + bias D1 STICKY ── */
-function eng2(d1,h4){
-  var n=h4.length;
-  if(!d1||!h4||n<60)return{dir:0,txt:'Data belum cukup',bias:0,flip:0,flipBar:-1};
-  var h=h4.map(function(x){return x.h}),l=h4.map(function(x){return x.l}),c=cls(h4);
-  var st=supertrendArr(h,l,c,10,3.0),atr=atrArr(h4,14);
-  var b55=biasAt(h4,d1,d1BiasState(d1,55));
-  var i=n-1,flip=(i>0&&st.st[i]!==st.st[i-1])?st.st[i]:0,lastFlip=-1;
-  for(var k=i;k>Math.max(0,i-12);k--){if(st.st[k]!==st.st[k-1]){lastFlip=k;break}}
-  var warn=d1.length<1000?' · ⚠ D1 hanya '+d1.length+' bar':'';
-  var txt='Supertrend H4 '+(st.st[i]>0?'HIJAU (naik)':'MERAH (turun)')+' di '+f2(st.st[i]>0?st.flb[i]:st.fub[i])+', bias D1 '+(b55[i]>0?'LONG':b55[i]<0?'SHORT':'netral')+warn;
-  if(flip)txt+=' · FLIP BARU di bar H4 terakhir';
-  else if(lastFlip>=0)txt+=' · flip terakhir '+(i-lastFlip)+' bar H4 lalu';
-  return{dir:st.st[i],flip:flip,flipBar:lastFlip,bias:b55[i],biasFlip:lastFlip>=0?b55[lastFlip]:0,st:st.st[i],fub:st.fub[i],flb:st.flb[i],atr:atr[i],atrFlip:lastFlip>=0?atr[lastFlip]:NaN,txt:txt};
-}
-
-/* ── MESIN 3: BOS H1 · konfirmasi (Supertrend D+BOS) ── */
-function eng3(h1,nextH4T,flipBar,dir){
-  /* Cari BOS H1 dalam 24 bar H1 setelah flip (lab entry_D). nextH4T = open bar H4
-     setelah flip. Return bosK = indeks bar H1 BOS (-1 bila belum/lewat). */
-  if(flipBar<0||!dir)return{dir:0,txt:'Belum ada flip Supertrend — menunggu flip H4 dulu',bosK:-1};
-  var h1s=-1;
-  for(var j=0;j<h1.length;j++){if(h1[j].t>=nextH4T){h1s=j;break}}
-  if(h1s<0)return{dir:0,txt:'Menunggu bar H1 pertama setelah flip',bosK:-1,wait:true};
-  var k=bosH1(h1,dir,h1s,24);
-  if(k<0){
-    var elapsed=h1.length-1-h1s;
-    if(elapsed>=24)return{dir:0,txt:'Jendela BOS 24 bar H1 sudah lewat tanpa BOS — flip ini gugur (lab: lewatkan)',bosK:-1,expired:true};
-    return{dir:0,txt:'Flip '+(dir>0?'naik':'turun')+' — menunggu BOS H1 ('+elapsed+' dari 24 bar)',bosK:-1,wait:true};
-  }
-  return{dir:dir,txt:'BOS H1 '+(dir>0?'naik':'turun')+' di bar '+new Date(h1[k].t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+' (close '+f2(h1[k].c)+')',bosK:k};
-}
-
-/* ── MESIN 4: ENTRY & MANAJEMEN — hitung entry/SL/TP dari sinyal trio ── */
+/* ── MESIN 4: ENTRY & MANAJEMEN — hitung entry/SL/TP dari sinyal duo ── */
 function eng4(kind,entry,atr,dir){
-  /* 'ST': SL 2xATR, TP1 5xATR (pemicu BE), TP2 10xATR (exit lab), trail 5xATR.
-     'DC': SL 2,5xATR (mode C), TP1 2R (pemicu BE), TP2 tidak ada (exit trail
-     Chandelier ratchet — dihitung di track dari H4 tutup). */
-  if(kind==='ST'){
-    var risk=2*atr;
-    return{dir:dir,txt:'Entry '+f2(entry)+' · SL '+f2(entry-dir*risk)+' (2xATR) · TP 10xATR '+f2(entry+dir*10*atr)+' · trail 5xATR',entry:entry,sl:entry-dir*risk,tp1:entry+dir*5*atr,tp2:entry+dir*10*atr,risk:risk,trailDist:5*atr,kind:'ST'};
-  }
+  /* 'DC': SL 2,5xATR (mode C), TP1 2R (pemicu BE), TP2 tidak ada (exit trail
+     Chandelier ratchet — dihitung di track dari H4 tutup).
+     'ST' DIBUANG 29 Nov 2026 — eng4 tidak lagi menerima kind 'ST'. */
   var riskC=2.5*atr;
   return{dir:dir,txt:'Entry '+f2(entry)+' · SL '+f2(entry-dir*riskC)+' (2,5xATR, mode C) · exit trail Chandelier (tanpa TP tetap)',entry:entry,sl:entry-dir*riskC,tp1:entry+dir*2*riskC,tp2:null,risk:riskC,kind:'DC'};
 }
@@ -487,7 +423,7 @@ function lastFixTrade(m5all,refY,refM,refD){
   return null;
 }
 
-/* ── KEPUTUSAN TRIO ── */
+/* ── KEPUTUSAN DUO ── */
 function decide(){
   var m15=C.M15||[],h1=closed(C.H1||[]),h4=closed(C.H4||[]),d1=closed(C.D1||[]);
   price=INS==='USD_JPY'
@@ -495,37 +431,20 @@ function decide(){
     :((m15.length)?m15[m15.length-1].c:(h1.length?h1[h1.length-1].c:0));
   if(INS==='USD_JPY')return decideFix();
   if(INS!=='XAU_USD'){
-    var P0=[{n:'Donchian D1-40',r:{dir:0,txt:'Hanya XAUUSD'}},{n:'Supertrend D+BOS',r:{dir:0,txt:'Hanya XAUUSD'}},{n:'Bias D1',r:{dir:0,txt:'Hanya XAUUSD'}}];
+    var P0=[{n:'Donchian D1-40',r:{dir:0,txt:'Hanya XAUUSD'}},{n:'Bias D1',r:{dir:0,txt:'Hanya XAUUSD'}}];
     var E0=[{dir:0,txt:'Donchian H4 hanya tervalidasi di XAUUSD (EURUSD PF 0,95/1,07, XAG 1,06/0,97 — mati)'},
-            {dir:0,txt:'Supertrend H4 hanya tervalidasi di XAUUSD'},
-            {dir:0,txt:'BOS H1 hanya untuk konfirmasi Supertrend XAUUSD'},
-            {dir:0,txt:'Tidak ada entry — pair ini di luar trio'}];
-    return{E:E0,P:P0,block:'Trio belum tervalidasi di pair ini — Donchian gagal di EURUSD/GBPUSD di lab; BTC punya daemon sendiri. Pair selector tetap jalan, tapi tidak ada sinyal.',dir:0,lean:0,valid:false,pre:0,checks:[{ok:false,t:'Pair ini di luar trio (hanya XAUUSD + USDJPY)'}],p:null,score:0,A:NaN,execution:{dir:0,txt:'Tidak ada entry'},why:[]};
+            {dir:0,txt:'Tidak ada entry — pair ini di luar duo'}];
+    return{E:E0,P:P0,block:'Duo belum tervalidasi di pair ini — Donchian gagal di EURUSD/GBPUSD di lab; BTC punya daemon sendiri. Pair selector tetap jalan, tapi tidak ada sinyal.',dir:0,lean:0,valid:false,pre:0,checks:[{ok:false,t:'Pair ini di luar duo (hanya XAUUSD + USDJPY)'}],p:null,score:0,A:NaN,execution:{dir:0,txt:'Tidak ada entry'},why:[]};
   }
-  /* --- XAUUSD: trio swing H4 --- */
-  var e1=eng1(d1,h4),e2=eng2(d1,h4);
+  /* --- XAUUSD: duo swing H4 (Donchian saja; Supertrend dibuang 29 Nov 2026) --- */
+  var e1=eng1(d1,h4);
   var h4all=C.H4||[];
-  var nextH4T=(e2.flipBar>=0&&e2.flipBar+1<h4.length)?h4[e2.flipBar+1].t:((h4all.length&&h4all[h4all.length-1].t>h4[h4.length-1].t)?h4all[h4all.length-1].t:0);
-  var e3=eng3(h1,nextH4T,e2.flipBar,e2.dir);
-  var atrH4=e2.atr;
+  var atrH4=e1.atr;
   var nb=newsBlock();
   var checks=[],okAll=true;
   function ck(ok,t){checks.push({ok:ok,t:t});if(!ok)okAll=false}
   var p=null,dir=0,lean=0,block='',why=[];
-  /* Kandidat 1 — Supertrend D+BOS (prioritas; kandidat paper-test #1) */
-  var stCand=null;
-  if(e2.flipBar>=0&&e2.biasFlip===e2.dir&&e3.bosK>=0){
-    var h1all=C.H1||h1,eBar=e3.bosK+1;
-    var eb=barAfter(h1all,h1[e3.bosK].t,36e5);
-    var entry=eb?eb.o:h1[e3.bosK].c;
-    var ageBars=(h1all.length-1)-eBar;
-    var chase=!isNaN(atrH4)&&Math.abs(price-entry)<=0.5*atrH4;
-    if(ageBars<=6&&chase){
-      var e4s=eng4('ST',entry,e2.atrFlip,e2.dir);
-      stCand={p:{dir:e2.dir,entry:entry,sl:e4s.sl,tp1:e4s.tp1,tp2:e4s.tp2,risk:e4s.risk,mode:'now',kind:'ST',atr:e2.atrFlip,trailDist:e4s.trailDist,entryT:eb?eb.t:h1[e3.bosK].t+36e5},e4:e4s};
-    }
-  }
-  /* Kandidat 2 — Donchian D1-40 mode C (sinyal utama Donchian, mandiri seperti lab) */
+  /* Kandidat — Donchian D1-40 mode C (sinyal utama Donchian, mandiri seperti lab) */
   var dcCand=null;
   if(e1.dir!==0&&e1.sig===e1.dir){
     var i=e1.sigBar,eb4=barAfter(h4all,h4[i].t,144e5);
@@ -536,45 +455,37 @@ function decide(){
       dcCand={p:{dir:e1.dir,entry:entry4,sl:e4d.sl,tp1:e4d.tp1,tp2:null,risk:e4d.risk,mode:'now',kind:'DC',atr:atrH4,entryT:eb4?eb4.t:h4[i].t+144e5},e4:e4d};
     }
   }
-  var cand=stCand||dcCand;
-  if(cand){dir=cand.p.dir;p=cand.p;why=[e1.txt,e2.txt,e3.txt,cand.e4.txt];}
+  var cand=dcCand;
+  if(cand){dir=cand.p.dir;p=cand.p;why=[e1.txt,cand.e4.txt];}
   if(!cand){
-    if(e3.wait)lean=e2.dir;
-    else if(e1.dir!==0)lean=e1.dir;
-    else if(e2.flip!==0)lean=e2.flip;
+    if(e1.dir!==0)lean=e1.dir;
     else lean=0;
   }
-  /* Skor 0-100 (pemetaan di komentar header): DC segar 40 / bias DC 15 +
-     ST searah 20 (+5 flip segar) + BOS 20 + bias D1-55 10 + tanpa berita 5 */
+  /* Skor 0-100 (pemetaan di komentar header): DC segar 70 / bias DC 25 +
+     bias D1-55 15 + tanpa berita 15 */
   var d=dir||lean,score=0;
   if(d!==0){
-    score+=(e1.dir===d?40:(e1.bias===d?15:0));
-    score+=(e2.dir===d?20:0)+(e2.flip===d?5:0);
-    score+=(e3.dir===d&&e3.bosK>=0?20:0);
-    score+=(e2.bias===d?10:0);
-    score+=(!nb?5:0);
+    score+=(e1.dir===d?70:(e1.bias===d?25:0));
+    score+=(e1.bias55===d?15:0);
+    score+=(!nb?15:0);
     score=Math.max(0,Math.min(100,score));
   }
-  ck(!!cand,cand?('Sinyal trio segar: '+(cand.p.kind==='ST'?'Supertrend D+BOS — flip + BOS H1':'Donchian D1-40 — breakout H4')):'Belum ada sinyal trio segar (tidak ada breakout H4 / flip+BOS baru)');
-  ck(!cand||cand.p.kind==='DC'||e2.dir===dir,'Supertrend H4 '+(e2.dir>0?'HIJAU (naik)':e2.dir<0?'MERAH (turun)':'netral')+(cand&&cand.p.kind==='DC'?' (Donchian tidak mensyaratkan ST searah)':(dir!==0?(e2.dir===dir?' — searah sinyal':' — BERLAWANAN') :'')));
-  ck(!cand||(cand.p.kind==='ST'?e3.bosK>=0:e1.dir===dir),cand?(cand.p.kind==='ST'?('BOS H1 terkonfirmasi: '+e3.txt):('Channel-40 H4 ditembus: '+e1.txt)):'Konfirmasi belum ada (BOS H1 / breakout channel-40)');
+  ck(!!cand,cand?('Sinyal duo segar: Donchian D1-40 — breakout H4'):'Belum ada sinyal duo segar (tidak ada breakout H4 baru)');
+  ck(!cand||e1.dir===dir,cand?('Channel-40 H4 ditembus: '+e1.txt):'Konfirmasi belum ada (breakout channel-40)');
   ck(!cand||Math.abs(price-cand.p.entry)<=0.5*atrH4,cand?('Entry belum terlewat: harga '+f2(price)+' vs entry '+f2(cand.p.entry)+' (jarak '+f2(Math.abs(price-cand.p.entry))+' ≤ 0,5xATR '+f2(0.5*atrH4)+')'):'Entry belum terlewat');
   ck(!nb,nb?('Ada berita besar '+nb.cur+': '+nb.title+' (jeda 30 menit sebelum, 15 sesudah)'):'Tidak ada berita besar ±30 menit');
   if(cfg.aiKey&&cfg.aiGate)ck(!!AI&&d!==0&&AI.dir===d&&Date.now()-AI.t<6e5,'AI custom setuju arah');
   var pre=(dir!==0&&okAll)?dir:0;
   if(dir===0){
-    if(e3.wait)block='Menunggu BOS H1: '+e3.txt;
-    else if(e3.expired)block='Flip Supertrend gugur: '+e3.txt;
-    else if(e1.sig!==0&&e1.dir===0)block=e1.txt;
+    if(e1.sig!==0&&e1.dir===0)block=e1.txt;
     else if(e1.dir!==0)block='Breakout Donchian ada tapi entry terlewat (harga sudah lari >0,5xATR dari entry) — jangan kejar';
-    else block='Belum ada sinyal trio segar — Donchian di dalam channel-40, Supertrend '+(e2.dir>0?'HIJAU':'MERAH');
+    else block='Belum ada sinyal duo segar — Donchian di dalam channel-40';
   }else{
     block=(checks.filter(function(c){return !c.ok})[0]||{}).t||'';
   }
   var P=[{n:'Donchian D1-40',r:{dir:e1.dir,txt:e1.txt}},
-         {n:'Supertrend D+BOS',r:{dir:(e3.bosK>=0?e2.dir:0),txt:e2.txt+' · '+e3.txt}},
-         {n:'Bias D1 (Donchian-55 + EMA200)',r:{dir:e2.bias,txt:'Bias D1 STICKY '+(e2.bias>0?'LONG':e2.bias<0?'SHORT':'netral')+' — dipakai Supertrend D sebagai filter arah'}}];
-  var E=[e1,e2,e3,cand?cand.e4:{dir:0,txt:'Belum ada entry trio — menunggu sinyal segar'}];
+         {n:'Bias D1 (Donchian-55 + EMA200)',r:{dir:e1.bias55,txt:'Bias D1 STICKY '+(e1.bias55>0?'LONG':e1.bias55<0?'SHORT':'netral')}}];
+  var E=[e1,cand?cand.e4:{dir:0,txt:'Belum ada entry duo — menunggu sinyal segar'}];
   return{E:E,P:P,block:block,dir:dir,lean:lean,valid:dir!==0&&okAll,pre:pre,checks:checks,p:p,score:score,A:atrH4,execution:cand?cand.e4:{dir:0,txt:'—'},why:why};
 }
 
@@ -651,24 +562,21 @@ function notify(title,body,kind){
   if(on('aVib')&&navigator.vibrate)navigator.vibrate(kind==='buy'||kind==='sell'?[200,100,200,100,400]:[200]);
   if(on('aNotif')&&window.Notification&&Notification.permission==='granted'){try{new Notification(title,{body:body,tag:'sg-'+kind})}catch(e){}}
   var t=$('toast');t.textContent=title+' · '+body;t.className='toast '+kind;t.hidden=false;clearTimeout(notify.h);notify.h=setTimeout(function(){t.hidden=true},12000);
-  document.title=title+' · DTS Trio';
+  document.title=title+' · DTS Duo';
 }
 function upBell(){var ok=window.Notification&&Notification.permission==='granted';$('bell').textContent=ok||AC?'Alert aktif · tes bunyi':'Aktifkan & tes alert'}
 
 /* ── SINYAL TERKUNCI & RIWAYAT ── */
-/* ── MANAJEMEN POSISI TRIO ──
+/* ── MANAJEMEN POSISI DUO ──
    SL/TP dicek HANYA pada bar TUTUP (lab: exit dihitung per bar tutup; bila satu
    bar menyentuh SL dan TP sekaligus, SL diprioritaskan).
-   - ST: SL intrabar (low/high bar) -> TP2 10xATR intrabar -> TP1 5xATR =
-     pemicu BE (SL geser ke entry, plan TETAP hidup) -> trail 5xATR (level
-     naik tiap tutup H4; exit bila CLOSE H4 menembus trail).
    - DC: SL intrabar -> TP1 2R = pemicu BE -> Chandelier 3xATR ratchet tiap
      tutup H4 (hanya naik untuk LONG); exit bila CLOSE H4 menembus Chandelier.
      TP2 TIDAK ADA (lab: exit = trail Chandelier).
    - TF: SL intrabar per bar M5 (stopped -1,075R) -> time-exit 01:30 UTC
      (tutup di close M5 01:25, R = (dir*(exit-entry)-0,015)/0,10).
      TIDAK ADA TP1/TP2/partial close (model audit, REGISTRY §5-6).
-   Kedaluwarsa: ST/DC 30 hari; TF di time-exit. Pemindai range M1 lama (rng)
+   Kedaluwarsa: DC 30 hari; TF di time-exit. Pemindai range M1 lama (rng)
    DIHAPUS — yang dipakai SL/TP intrabar H4/M5, bukan range M1. */
 function closePlan(reason,res,r){
   var d=plan.dir;
@@ -686,6 +594,7 @@ function evalBar(b){
     if(d>0?b.l<=p.sl:b.h>=p.sl)return{reason:'Stop loss kena ('+f2(p.sl)+')',res:'SL',r:-1.075};
     return null;
   }
+  /* LEGACY: plan Supertrend lama (dibuat sebelum 29 Nov 2026) — tidak ada plan ST baru. */
   if(p.kind==='ST'){
     if(d>0?b.l<=p.sl:b.h>=p.sl)return{reason:'Stop loss kena ('+f2(p.sl)+')',res:'SL',r:-1};
     if(p.tp2!=null&&(d>0?b.h>=p.tp2:b.l<=p.tp2))return{reason:'TP2 kena ('+f2(p.tp2)+') = 10xATR (exit lab)',res:'TP2',r:5};
@@ -744,7 +653,7 @@ function newSig(D){
 function pips(a,b){return Math.round(Math.abs(a-b)/PC.pip)}
 function rr(p,x){return (Math.abs(x-p.entry)/Math.abs(p.entry-p.sl)).toFixed(1)}
 function msg(p){
-  var kind=p.kind==='ST'?'Supertrend D+BOS':p.kind==='DC'?'Donchian D1-40':'Tokyo Fix';
+  var kind=p.kind==='DC'?'Donchian D1-40':p.kind==='TF'?'Tokyo Fix':'Supertrend (nonaktif)';
   var h=(p.dir>0?'🟢 BELI SEKARANG':'🔴 JUAL SEKARANG')+' · '+PC.l+' · '+kind;
   if(p.kind==='TF'){
     return h+`
@@ -778,26 +687,53 @@ function cv(){return INS==='USD_JPY'?1e5/(price||150):CV[INS]}
 function ago(t){var m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<1?'baru saja':m<60?m+' menit lalu':Math.floor(m/60)+' jam '+(m%60)+' mnt lalu'}
 /* ── STATUS MESIN: entry aktif terlihat langsung saat HTML dibuka, tanpa
    menunggu candle masuk (plan dibaca dari localStorage browser ini). */
+/* ── FEED LIVE-CALL: status daemon (live-state.json di repo) supaya entry aktif
+   terlihat di browser/perangkat mana pun, bukan cuma di browser yang membuat plan.
+   Feed hanya untuk XAUUSD (daemon live-call XAU); pair lain pakai plan lokal. */
+var FEED=null,FEED_TRY=0;
+function loadFeed(){
+  if(typeof fetch!=='function')return;
+  FEED_TRY=Date.now();
+  fetch('live-state.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(j){FEED=j;renderLiveBanner()}).catch(function(){/* feed belum ada / gagal — pakai plan lokal */});
+}
 function renderLiveBanner(){
   var b=$('liveBanner');if(!b)return;
+  var lines=[],cls='banner';
+  /* Bagian 1 — live-call daemon (feed; XAUUSD saja) */
+  if(INS==='XAU_USD'&&FEED&&FEED.updatedAt){
+    var act=FEED.active||[];
+    var ageMin=Math.max(0,Math.round((Date.now()-new Date(FEED.updatedAt).getTime())/6e4));
+    if(act.length){
+      cls='banner '+(act[0].side==='BUY'?'buy':act[0].side==='SELL'?'sell':'');
+      lines.push('<b>'+act.map(function(x){
+        return (x.side==='BUY'?'🟢 BUY AKTIF':'🔴 SELL AKTIF')+' · live-call · '+(x.style||'')+' — Entry '+f2(x.entry)+' · SL '+f2(x.sl)+' · TP1 '+f2(x.tp1)+(x.tp2!=null?' · TP2 '+f2(x.tp2):' · tanpa TP2 (trail)')+' · sejak '+x.timeWIB+' WIB';
+      }).join('<br>')+'</b>');
+    }else{
+      var L=FEED.last;
+      lines.push('⚪ TIDAK ADA ENTRY AKTIF (live-call'+(FEED.market==='closed'?' · pasar tutup':'')+')'+(L?' — terakhir: '+(L.side==='BUY'?'BUY':'SELL')+' '+(L.style||'')+' '+L.timeWIB+' WIB'+(L.tp1Hit?' (TP1 kena)':'')+(L.result?' — '+L.result:''):'')+'.');
+    }
+    if(ageMin>=30)lines.push('<span style="font-weight:400">Feed live-call terakhir update '+ageMin+' menit lalu — bisa basi bila pasar tutup / push belum jalan.</span>');
+  }
+  /* Bagian 2 — plan lokal HTML ini (fallback bila feed tidak ada; pembanding bila ada) */
   if(plan&&plan.live){
-    var d=plan.dir,kind=plan.kind==='ST'?'Supertrend D+BOS':plan.kind==='DC'?'Donchian D1-40':'Tokyo Fix';
+    var d=plan.dir,kind=plan.kind==='DC'?'Donchian D1-40':plan.kind==='TF'?'Tokyo Fix':'Supertrend (nonaktif)';
     var risk=Math.abs(plan.entry-plan.sl)||1e-9;
     var r=(typeof price!=='undefined'&&price>0)?((price-plan.entry)*d/risk):null;
     var det=plan.kind==='TF'?'Exit close M5 01:25 UTC':('TP1 '+f2(plan.tp1)+(plan.tp2!=null?' · TP2 '+f2(plan.tp2):' · tanpa TP2 (trail)'));
-    b.className='banner '+(d>0?'buy':'sell');
-    b.innerHTML='<b>'+(d>0?'🟢 BUY AKTIF':'🔴 SELL AKTIF')+'</b> · '+PC.l+' · '+kind+' — Entry '+f2(plan.entry)+' · SL '+f2(plan.sl)+' · '+det+(r!=null?' · '+(r>=0?'+':'')+r.toFixed(2)+'R':'')+' · sejak '+new Date(plan.t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
-  }else if(plan){
-    b.className='banner';
-    b.innerHTML='Sinyal terakhir: '+(plan.dir>0?'BUY':'SELL')+' — '+(plan.done||'selesai')+(plan.doneR!=null?' ('+(plan.doneR>0?'+':'')+plan.doneR.toFixed(2)+'R)':'')+'. Tidak ada entry aktif — mesin TUNGGU.';
-  }else{
-    b.className='banner';
-    b.innerHTML='⚪ TIDAK ADA ENTRY AKTIF — mesin TUNGGU. Sinyal baru muncul di sini begitu VALID.';
+    if(!lines.length)cls='banner '+(d>0?'buy':'sell');
+    lines.push('<b>'+(d>0?'🟢 BUY AKTIF':'🔴 SELL AKTIF')+'</b> · HTML ini · '+kind+' — Entry '+f2(plan.entry)+' · SL '+f2(plan.sl)+' · '+det+(r!=null?' · '+(r>=0?'+':'')+r.toFixed(2)+'R':'')+' · sejak '+new Date(plan.t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}));
+  }else if(!lines.length&&plan){
+    lines.push('Sinyal terakhir: '+(plan.dir>0?'BUY':'SELL')+' — '+(plan.done||'selesai')+(plan.doneR!=null?' ('+(plan.doneR>0?'+':'')+plan.doneR.toFixed(2)+'R)':'')+'. Tidak ada entry aktif — mesin TUNGGU.');
   }
+  if(!lines.length){
+    lines.push('⚪ TIDAK ADA ENTRY AKTIF — mesin TUNGGU. Sinyal baru muncul di sini begitu VALID.');
+  }
+  b.className=cls;
+  b.innerHTML=lines.join('<br>');
 }
 function renderPlan(){
   var d=plan.dir,risk=Math.abs(plan.entry-plan.sl)||1e-9,live=!!plan.live,r=(price-plan.entry)*d/risk,
-      kind=plan.kind==='ST'?'Supertrend D+BOS':plan.kind==='DC'?'Donchian D1-40':'Tokyo Fix';
+      kind=plan.kind==='DC'?'Donchian D1-40':plan.kind==='TF'?'Tokyo Fix':'Supertrend (nonaktif)';
   $('pBadge').textContent=d>0?'BELI':'JUAL';$('pBadge').className='badge '+(d>0?'b':'s');
   $('planTitle').textContent=PC.l+' · '+kind+(live?' · aktif':' · selesai');
   $('pAge').textContent=ago(plan.t);
@@ -855,14 +791,14 @@ function render(D){
   var pc=$('planCard');
   if(plan){pc.hidden=false;renderPlan()}else pc.hidden=true;
   renderLiveBanner();
-  var names=['Donchian D1-40 · H4','Supertrend H4 (D)','BOS H1 · konfirmasi','Entry & manajemen'];
+  var names=INS==='USD_JPY'?['Tanggal Goto','Jendela fix','SL (ASK)','Exit & fix terakhir']:['Donchian D1-40 · H4','Entry & manajemen'];
   $('engines').innerHTML=D.E.map(function(e,i){return'<div class="eng"><i class="dot '+(e.dir>0?'b':e.dir<0?'s':'')+'"></i><div><b>'+names[i]+': '+(e.dir>0?'BELI':e.dir<0?'JUAL':'netral')+'</b><span>'+e.txt+'</span></div></div>'}).join('');
   $('checks').innerHTML=D.checks.map(function(c){return'<li class="'+(c.ok?'':'no')+'">'+c.t+'</li>'}).join('');
   var w=hist.filter(function(x){return x.r>0}).length,n=hist.length,R=hist.reduce(function(s,x){return s+x.r},0);
   $('sWin').textContent=n?Math.round(w/n*100)+'%':'–';$('sN').textContent=n;$('sR').textContent=(R>0?'+':'')+R+'R';
   $('hist').innerHTML=hist.slice(0,8).map(function(x){return'<tr><td>'+new Date(x.t).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+'</td><td>'+(x.dir>0?'Beli':'Jual')+' @ '+f2(x.entry)+'</td><td class="'+(x.r>0?'w':'l')+'">'+x.res+' ('+(x.r>0?'+':'')+x.r+'R)</td></tr>'}).join('')||'<tr><td>Belum ada sinyal selesai.</td></tr>';
   $('upd').textContent='update '+new Date().toLocaleTimeString('id-ID');
-  $('src').textContent='Sumber harga: '+srcName+'. '+(INS==='USD_JPY'?'Tokyo Fix SELL tanggal Goto (model audit: SL ASK +0,0925, stopped −1,075R) — VALIDATING, paper-test.':INS==='XAU_USD'?'Trio: Donchian D1-40 + Supertrend(10;3,0) H4 + BOS H1 — VALIDATING, paper-test. M15 hanya harga live; M5/M1 tidak dipakai untuk keputusan.':'Trio belum tervalidasi di pair ini — tidak ada sinyal.')+(PC.bin?' DOM Binance adalah data proxy, bukan orderflow broker OANDA.':'');
+  $('src').textContent='Sumber harga: '+srcName+'. '+(INS==='USD_JPY'?'Tokyo Fix SELL tanggal Goto (model audit: SL ASK +0,0925, stopped −1,075R) — VALIDATING, paper-test.':INS==='XAU_USD'?'Duo: Donchian D1-40 — VALIDATING, paper-test. M15 hanya harga live; M5/M1 tidak dipakai untuk keputusan.':'Duo belum tervalidasi di pair ini — tidak ada sinyal.')+(PC.bin?' DOM Binance adalah data proxy, bukan orderflow broker OANDA.':'');
 }
 
 function render2(D){
@@ -888,9 +824,10 @@ async function tick(force){
     if(cfg.aiKey&&cfg.aiGate&&D.pre&&(!AI||Date.now()-AI.t>3e5||AI.pre!==D.pre)){try{await askAI(D);AI.pre=D.pre}catch(e){AI={t:Date.now(),dir:0,txt:'AI error: '+e.message,pre:D.pre}}D=decide()}
     var nT=Date.now();NEWS.forEach(function(e){var k=e.t+e.title;if(e.imp==='High'&&curs().indexOf(e.cur)>=0&&e.t-nT>0&&e.t-nT<=6e5&&!newsAl[k]){newsAl[k]=1;notify('Berita besar 10 menit lagi',e.cur+' · '+e.title,'news')}});
     track();newSig(D);track();render(D);render2(D);last=D;
+    if(Date.now()-FEED_TRY>3e5)loadFeed();
     if(D.lean&&!D.valid&&!(plan&&plan.live)&&Date.now()-lastReady>36e5&&(cfg.bReady||cfg.aReady!==false)){lastReady=Date.now();
       var rt='SIAP-SIAP '+(D.lean>0?'BELI':'JUAL')+' · '+PC.l;
-      if(cfg.aReady!==false)notify(rt,'Setup trio mulai terbentuk; tunggu sinyal segar (breakout H4 / flip+BOS)','ready');
+      if(cfg.aReady!==false)notify(rt,'Setup duo mulai terbentuk; tunggu sinyal segar (breakout H4)','ready');
       if(cfg.bReady)send('🟡 '+rt+': setup trio mulai terbentuk, tunggu sinyal segar.').catch(function(){})}
   }catch(e){
     $('vd').className='card verdict';
@@ -901,14 +838,14 @@ async function tick(force){
 /*INIT*/
 var F=['tgTok','tgChat','dcUrl','whUrl','oTok','oEnv','aiUrl','aiModel','aiKey','aiPrompt','lat','lon','newsBlk','bal','rsk'],K=['bValid','bReady','bHasil','aiGate','adzOn','aSound','aNotif','aVib','aReady'],AK=['aSound','aNotif','aVib','aReady','adzOn'];
 F.forEach(function(i){$(i).value=cfg[i]||(i==='oEnv'?'practice':i==='newsBlk'?'high':'')});K.forEach(function(i){$(i).checked=AK.indexOf(i)>=0?cfg[i]!==false:!!cfg[i]});
-$('ttl').textContent='DTS Trio';
+$('ttl').textContent='DTS Duo';
 $('pairSel').innerHTML=Object.keys(PAIRS).map(function(k){return'<option value="'+k+'"'+(k===INS?' selected':'')+'>'+PAIRS[k].l+'</option>'}).join('');
 $('srvSel').value=SRV;
 function readCfg(){F.forEach(function(i){cfg[i]=$(i).value.trim()});K.forEach(function(i){cfg[i]=$(i).checked});sv('sg_cfg',cfg)}
 $('pairSel').onchange=function(){cfg.pair=this.value;sv('sg_cfg',cfg);location.reload()};
 $('srvSel').onchange=function(){cfg.srv=this.value;sv('sg_cfg',cfg);location.reload()};
 $('saveBtn').onclick=function(){readCfg();alert('Tersimpan');tick(true)};
-$('testBtn').onclick=function(){readCfg();send('✅ Tes Trio berhasil').then(function(){alert('Terkirim')}).catch(function(e){alert(e.message)})};
+$('testBtn').onclick=function(){readCfg();send('✅ Tes Duo berhasil').then(function(){alert('Terkirim')}).catch(function(e){alert(e.message)})};
 $('bcBtn').onclick=function(){if(plan)send(msg(plan)).then(function(){alert('Terkirim')}).catch(function(e){alert(e.message)})};
 $('cpBtn').onclick=function(){if(!plan)return;var t=msg(plan),b=this,ok=function(){b.textContent='Tersalin ✓';setTimeout(function(){b.textContent='Salin'},1500)};
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok).catch(function(){alert(t)});
@@ -920,6 +857,6 @@ $('bell').onclick=function(){ac();tone([660,880,1100]);if(window.Notification&&N
 $('newsChips').onclick=function(e){var f=e.target.getAttribute&&e.target.getAttribute('data-f');if(!f)return;if(f==='_cur')cfg.newsAll=!cfg.newsAll;else cfg.newsF=f;sv('sg_cfg',cfg);if(last)render2(last)};
 document.addEventListener('pointerdown',function f(){document.removeEventListener('pointerdown',f);ac();if(window.Notification&&Notification.permission==='default'&&cfg.aNotif!==false)Notification.requestPermission().then(upBell);upBell()});
 upBell();
-renderLiveBanner();tick(true);setInterval(function(){tick(false)},15000);
+renderLiveBanner();loadFeed();tick(true);setInterval(function(){tick(false)},15000);
 })();
 </script></body></html>

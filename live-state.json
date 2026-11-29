@@ -1,0 +1,21 @@
+{
+ "updatedAt": "2026-11-29T15:55:38+07:00",
+ "market": "closed",
+ "price": 3652.32,
+ "lastCheck": "2026-11-29 03:46",
+ "active": [],
+ "last": {
+  "side": "BUY",
+  "style": "Scalp",
+  "entry": 3637.1,
+  "sl": 3637.1,
+  "tp1": 3643.04,
+  "tp2": 3649.99,
+  "level": 3636.6,
+  "timeWIB": "00:55",
+  "rr": 2.38,
+  "via": "break",
+  "result": "M15 close balik di bawah 3636,60",
+  "tp1Hit": true
+ }
+}
