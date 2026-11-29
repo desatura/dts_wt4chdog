@@ -63,6 +63,10 @@ PAIR: XAUUSD -> Donchian (swing H4). USDJPY -> Tokyo Fix.
 STATUS: VALIDATING — paper-test duo berjalan; TIDAK ADA klaim terbukti/live.
 KUNCI: localStorage 'trio_plan_'/'trio_hist_' + nama file & URL GitHub Pages
 dipertahankan supaya plan lama di browser tetap terbaca.
+LAYOUT 29 Nov 2026 (perintah Dody): depan hanya verdict + harga sekarang (+ entry bila ada);
+semua teknis (Kenapa begini, alasan & keyakinan, Alasan masuk, Saran, lock, catatan metodologi)
+dipindah ke Pengaturan; footer hanya logo NYAI (wordmark teks — tidak ada file logo gambar
+di dts.html) + t.me/aldodesatura.
 -->
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
@@ -120,6 +124,9 @@ label{font-size:13px;color:var(--mut)}
 table{width:100%;border-collapse:collapse;font-size:13px}td{padding:6px 2px;border-top:1px solid var(--line)}
 .w{color:var(--buy)}.l{color:var(--sell)}
 .note{font-size:12.5px;color:var(--mut);margin-top:8px}
+.foot{text-align:center;padding:22px 0 4px;color:var(--mut)}
+.foot b{display:block;letter-spacing:6px;font-size:19px;color:var(--ink)}
+.foot a{color:var(--blue);font-size:13px;text-decoration:none}
 .hm div{height:15px;border-radius:4px;margin:2px 0;font-size:10px;line-height:15px;padding-left:5px;color:#fff;white-space:nowrap;overflow:hidden}
 .hm .px0{height:2px;background:var(--blue);margin:5px 0}
 .banner{background:var(--waitBg);color:var(--wait);border:1px solid var(--wait);border-radius:14px;padding:10px 14px;margin-bottom:12px;font-weight:600}
@@ -163,16 +170,19 @@ table{width:100%;border-collapse:collapse;font-size:13px}td{padding:6px 2px;bord
   <div class="lad" id="ladder"></div>
   <div id="trackBox"><div class="track" id="track"></div><div class="tlab"><span>SL</span><span>Entry</span><span>TP1</span></div></div>
   <div class="size" id="sizeBox"></div>
-  <div class="why" id="whyBox"></div>
-  <div class="lock" id="lockInfo"></div>
-  <div class="tips">Saran (Donchian): ambil sebagian profit di TP1, lalu geser SL ke entry (break-even) dan biarkan sisanya menuju trail Chandelier. Tokyo Fix: tanpa TP — tutup semua di close M5 01:25 UTC. Angka di kartu ini tidak bergeser otomatis.</div>
   <div class="row" style="margin-top:12px"><button class="p" id="bcBtn">Kirim ke broadcast</button><button id="cpBtn">Salin</button><button id="clrBtn">Batalkan sinyal</button></div>
 </section>
 
-<section class="card"><h2>Kenapa begini</h2><div id="engines"></div>
-<details><summary>Lihat semua syarat</summary><ul class="chk" id="checks"></ul><div class="note">VALID hanya muncul bila semua syarat terpenuhi. TUNGGU itu normal dan melindungi modal.</div></details></section>
-
 <details class="acc"><summary>Pengaturan</summary><div>
+<details class="sub"><summary>Kenapa begini</summary><div>
+<div id="engines"></div>
+<details><summary>Lihat semua syarat</summary><ul class="chk" id="checks"></ul><div class="note">VALID hanya muncul bila semua syarat terpenuhi. TUNGGU itu normal dan melindungi modal.</div></details>
+<div class="why" id="whyBox"></div>
+<div class="lock" id="lockInfo"></div>
+<div class="tips">Saran (Donchian): ambil sebagian profit di TP1, lalu geser SL ke entry (break-even) dan biarkan sisanya menuju trail Chandelier. Tokyo Fix: tanpa TP — tutup semua di close M5 01:25 UTC. Angka di kartu ini tidak bergeser otomatis.</div>
+<div class="note" style="margin-top:10px">Duo memakai H4 sebagai primer, D1 sebagai filter tren. M5/M1 tidak dipakai — timing M15/M5 merusak (PF 1,70, WR ~27%). Tokyo Fix (USDJPY): SELL tanggal Goto, entry 00:55 UTC, exit 01:25 UTC. Status: VALIDATING — paper-test berjalan, bukan sinyal terbukti/live. Risiko maksimal 1% modal.</div>
+<div class="note" id="vdWhy"></div>
+</div></details>
 <details class="sub"><summary>Berita &amp; waktu shalat</summary><div>
 <div class="chips" id="newsChips"></div><div id="newsBox" style="margin-top:8px"></div><div class="note" id="adzNext"></div></div></details>
 <details class="sub"><summary>Konfirmasi duo</summary><div id="pat"></div><div class="note">Konfirmasi duo: Donchian D1-40 dan bias D1. Pola SMC/CISD/BBMA/Elliott/Harmonic tidak dipakai — semuanya gagal di lab (PF 0,70–1,23).</div></details>
@@ -210,7 +220,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td{padding:6px 2px;bord
 <label>Lintang</label><input type="text" id="lat" placeholder="-6.3064"><label>Bujur</label><input type="text" id="lon" placeholder="107.3014">
 <div class="row" style="margin-top:8px"><button class="p" id="saveBtn">Simpan</button><button id="testBtn">Tes kirim</button><button id="resetBtn">Hapus riwayat</button></div>
 <div class="note" id="src"></div></div></details>
-<div class="note" style="text-align:center">Duo memakai H4 sebagai primer, D1 sebagai filter tren. M5/M1 tidak dipakai — timing M15/M5 merusak (PF 1,70, WR ~27%). Tokyo Fix (USDJPY): SELL tanggal Goto, entry 00:55 UTC, exit 01:25 UTC. Status: VALIDATING — paper-test berjalan, bukan sinyal terbukti/live. Risiko maksimal 1% modal.</div>
+<footer class="foot"><b>NYAI</b><a href="https://t.me/aldodesatura" target="_blank" rel="noopener">t.me/aldodesatura</a></footer>
 </main>
 <script>
 (function(){
@@ -787,7 +797,8 @@ function render(D){
   else if(D.lean){cls_='ready';h='SIAP-SIAP '+(D.lean>0?'BELI':'JUAL');sub='Ada mesin yang mulai condong. Penghambat: '+(D.block||'-')}
   else{cls_='';h='TUNGGU';sub='Belum ada kesempatan layak. Penghambat: '+(D.block||'-')}
   vd.className='card verdict '+cls_;
-  vd.innerHTML='<h1>'+h+'</h1><p>'+sub+'</p><div class="px"><span>Harga sekarang</span><b>'+f2(price)+'</b></div><div class="meter"><i style="width:'+D.score+'%"></i></div><div class="mlab">Keyakinan '+D.score+'/100</div>';
+  vd.innerHTML='<h1>'+h+'</h1><div class="px"><span>Harga sekarang</span><b>'+f2(price)+'</b></div>';
+  var vw=$('vdWhy');if(vw)vw.innerHTML='<p style="margin:0 0 8px">'+sub+'</p><div class="meter"><i style="width:'+D.score+'%"></i></div><div class="mlab">Keyakinan '+D.score+'/100</div>';
   var pc=$('planCard');
   if(plan){pc.hidden=false;renderPlan()}else pc.hidden=true;
   renderLiveBanner();
