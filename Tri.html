@@ -168,7 +168,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td{padding:6px 2px;bord
   <div class="size" id="sizeBox"></div>
   <div class="why" id="whyBox"></div>
   <div class="lock" id="lockInfo"></div>
-  <div class="tips">Saran: ambil sebagian profit di TP1, lalu geser SL ke entry (break-even) dan biarkan sisanya menuju TP2. Angka di kartu ini tidak bergeser otomatis.</div>
+  <div class="tips">Saran (Donchian/Supertrend): ambil sebagian profit di TP1, lalu geser SL ke entry (break-even) dan biarkan sisanya menuju TP2. Tokyo Fix: tanpa TP — tutup semua di close M5 01:25 UTC. Angka di kartu ini tidak bergeser otomatis.</div>
   <div class="row" style="margin-top:12px"><button class="p" id="bcBtn">Kirim ke broadcast</button><button id="cpBtn">Salin</button><button id="clrBtn">Batalkan sinyal</button></div>
 </section>
 
@@ -295,7 +295,7 @@ function beep(){try{var c=new(window.AudioContext||window.webkitAudioContext)(),
 function adzCheck(){if(cfg.adzOn===false||!ADZ)return;var n=new Date(),hm=('0'+n.getHours()).slice(-2)+':'+('0'+n.getMinutes()).slice(-2);
   Object.keys(ADZ).forEach(function(k){if(ADZ[k].slice(0,5)===hm&&!adzDone[adzDay+k]){adzDone[adzDay+k]=1;beep();var b=$('adzBanner');b.textContent='Waktu '+k+' masuk. Jeda sejenak dan jangan buka posisi baru.';b.hidden=false;setTimeout(function(){b.hidden=true},6e5)}})}
 async function askAI(D){
-  var ct='Pair '+PC.l+', harga '+f2(price)+'. Mesin: '+D.E.map(function(e){return e.txt}).join(' | ')+'. Pola: '+D.P.map(function(x){return x.n+': '+x.r.txt}).join(' | ')+'. Rencana: '+(D.p?'entry '+f2(D.p.entry)+' SL '+f2(D.p.sl)+' TP1 '+f2(D.p.tp1):'belum ada')+'.';
+  var ct='Pair '+PC.l+', harga '+f2(price)+'. Mesin: '+D.E.map(function(e){return e.txt}).join(' | ')+'. Pola: '+D.P.map(function(x){return x.n+': '+x.r.txt}).join(' | ')+'. Rencana: '+(D.p?('entry '+f2(D.p.entry)+' SL '+f2(D.p.sl)+(D.p.kind==='TF'?' exit close M5 01:25 UTC (tanpa TP)':' TP1 '+f2(D.p.tp1))):'belum ada')+'.';
   var sys=cfg.aiPrompt||'Kamu analis trading yang disiplin. Awali jawaban dengan satu kata: BELI, JUAL, atau TUNGGU. Lalu beri alasan maksimal 2 kalimat.',url=cfg.aiUrl||'https://api.openai.com/v1/chat/completions',txt,j;
   if(/anthropic\.com/.test(url)){var r=await fetch(url,{method:'POST',headers:{'content-type':'application/json','x-api-key':cfg.aiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:cfg.aiModel||'claude-sonnet-5-5',max_tokens:300,system:sys,messages:[{role:'user',content:ct}]})});j=await r.json();txt=j.content&&j.content[0]&&j.content[0].text}
   else{var r2=await fetch(url,{method:'POST',headers:{'content-type':'application/json',Authorization:'Bearer '+cfg.aiKey},body:JSON.stringify({model:cfg.aiModel||'gpt-4o-mini',messages:[{role:'system',content:sys},{role:'user',content:ct}]})});j=await r2.json();txt=j.choices&&j.choices[0]&&j.choices[0].message.content}
@@ -599,7 +599,7 @@ function decideFix(){
       for(var k=0;k<m5all.length;k++){if(m5all[k].t>=fixStart&&m5all[k].h>=thr){stoppedSoFar=true;break}}
       if(!stoppedSoFar){
         dir=-1;score=85;
-        p={dir:-1,entry:entry,sl:entry+0.10,tp1:entry-0.10,tp2:entry-0.20,risk:0.10,mode:'now',kind:'TF',atr:0,entryT:fixStart,fixDate:new Date(Date.UTC(y,mo-1,d)),exitT:fixEnd,exitBarT:Date.UTC(y,mo-1,d,1,25)};
+        p={dir:-1,entry:entry,sl:entry+0.10,tp1:null,tp2:null,risk:0.10,mode:'now',kind:'TF',atr:0,entryT:fixStart,fixDate:new Date(Date.UTC(y,mo-1,d)),exitT:fixEnd,exitBarT:Date.UTC(y,mo-1,d,1,25)}; /* model audit: TIDAK ADA TP1/TP2/partial — exit tunggal close M5 01:25 UTC */
         why=['Tanggal Goto hari ini — fix Tokyo 09:55 JST','Entry SELL '+f2(entry)+' (open M5 00:55 UTC)','SL ASK entry+0,10 (threshold mid +0,0925) · exit close M5 01:25 UTC'];
       }else{score=30}
     }
@@ -661,9 +661,9 @@ function upBell(){var ok=window.Notification&&Notification.permission==='granted
    - DC: SL intrabar -> TP1 2R = pemicu BE -> Chandelier 3xATR ratchet tiap
      tutup H4 (hanya naik untuk LONG); exit bila CLOSE H4 menembus Chandelier.
      TP2 TIDAK ADA (lab: exit = trail Chandelier).
-   - TF: SL intrabar per bar M5 -> TP1 = tutup separuh (SL ke entry, plan
-     TETAP hidup) -> TP2 = tutup sisanya -> time-exit 01:30 UTC (tutup di
-     close M5 01:25, R = (dir*(exit-entry)-0,015)/0,10).
+   - TF: SL intrabar per bar M5 (stopped -1,075R) -> time-exit 01:30 UTC
+     (tutup di close M5 01:25, R = (dir*(exit-entry)-0,015)/0,10).
+     TIDAK ADA TP1/TP2/partial close (model audit, REGISTRY §5-6).
    Kedaluwarsa: ST/DC 30 hari; TF di time-exit. Pemindai range M1 lama (rng)
    DIHAPUS — yang dipakai SL/TP intrabar H4/M5, bukan range M1. */
 function closePlan(reason,res,r){
@@ -677,10 +677,9 @@ function closePlan(reason,res,r){
 function evalBar(b){
   var p=plan,d=p.dir;
   if(p.kind==='TF'){
-    if(d>0?b.l<=p.sl:b.h>=p.sl)return{reason:'Stop loss kena ('+f2(p.sl)+')',res:'SL',r:-1};
-    if(d>0?b.h>=p.tp2:b.l<=p.tp2)return{reason:'TP2 kena ('+f2(p.tp2)+') — tutup sisanya',res:'TP2',r:2};
-    if(d>0?b.h>=p.tp1:b.l<=p.tp1){if(!p.tp1Hit){p.tp1Hit=1;p.sl=p.entry;sv(PK,plan);
-      notify('TP1 kena · '+PC.l,'Separuh posisi ditutup; SL geser ke entry','buy');if(cfg.bHasil)send('✅ '+PC.l+' TP1 kena ('+f2(p.tp1)+', +1R) — separuh ditutup, SL ke entry').catch(function(){})}}
+    /* Model audit: TIDAK ADA TP1/TP2/partial — hanya SL intrabar, lalu
+       time-exit di close M5 01:25 UTC (ditangani track()). Stopped = -1,075R. */
+    if(d>0?b.l<=p.sl:b.h>=p.sl)return{reason:'Stop loss kena ('+f2(p.sl)+')',res:'SL',r:-1.075};
     return null;
   }
   if(p.kind==='ST'){
@@ -735,7 +734,7 @@ function newSig(D){
   var T0=Date.now();
   plan={dir:D.p.dir,entry:D.p.entry,sl:D.p.sl,tp1:D.p.tp1,tp2:D.p.tp2,t:T0,live:true,score:D.score,why:(D.why&&D.why.length?D.why:[]),mode:'now',kind:D.p.kind,risk:D.p.risk,atr:D.p.atr,trailDist:D.p.trailDist,entryT:D.p.entryT,sigKey:key,filled:true,fillT:T0,tp1Hit:false,trail:null,chand:null,lastBarT:null,exitT:D.p.exitT||null,exitBarT:D.p.exitBarT||null};
   sv(PK,plan);sv(PK+'_seen',key);
-  notify((plan.dir>0?'BELI SEKARANG':'JUAL SEKARANG')+' · '+PC.l,'Entry '+f2(plan.entry)+' · SL '+f2(plan.sl)+' · TP1 '+f2(plan.tp1)+(plan.tp2!=null?' · TP2 '+f2(plan.tp2):' · tanpa TP2 (trail)'),plan.dir>0?'buy':'sell');
+  notify((plan.dir>0?'BELI SEKARANG':'JUAL SEKARANG')+' · '+PC.l,plan.kind==='TF'?('Entry '+f2(plan.entry)+' · SL '+f2(plan.sl)+' · Exit close M5 01:25 UTC (tanpa TP)'):('Entry '+f2(plan.entry)+' · SL '+f2(plan.sl)+' · TP1 '+f2(plan.tp1)+(plan.tp2!=null?' · TP2 '+f2(plan.tp2):' · tanpa TP2 (trail)')),plan.dir>0?'buy':'sell');
   if(cfg.bValid)send(msg(plan)).catch(function(){});
 }
 function pips(a,b){return Math.round(Math.abs(a-b)/PC.pip)}
@@ -743,8 +742,16 @@ function rr(p,x){return (Math.abs(x-p.entry)/Math.abs(p.entry-p.sl)).toFixed(1)}
 function msg(p){
   var kind=p.kind==='ST'?'Supertrend D+BOS':p.kind==='DC'?'Donchian D1-40':'Tokyo Fix';
   var h=(p.dir>0?'🟢 BELI SEKARANG':'🔴 JUAL SEKARANG')+' · '+PC.l+' · '+kind;
+  if(p.kind==='TF'){
+    return h+`
+Entry: `+f2(p.entry)+`
+Stop loss: `+f2(p.sl)+` (`+pips(p.sl,p.entry)+` pip, stopped -1,075R)
+Exit: tutup SEMUA di close M5 01:25 UTC (08:25 WIB) — tanpa TP/partial close (model audit)
+Keyakinan: `+(p.score||0)+`/100
+Risiko maks 1% modal. SL dipicu ASK (threshold mid entry+0,0925).`;
+  }
   var tp2=p.tp2!=null?('Target 2: '+f2(p.tp2)+' ('+pips(p.tp2,p.entry)+' pip, +'+rr(p,p.tp2)+'R)'):('Target 2: — (exit = trail '+(p.kind==='DC'?'Chandelier':'5xATR')+'; tidak ada TP tetap)');
-  var tail=p.kind==='TF'?'Tutup separuh di TP1; sisanya di TP2 atau time-exit 01:30 UTC.':'TP1 = pemicu geser SL ke entry (bukan exit). Exit lab: '+(p.kind==='ST'?'TP2 = 10xATR':'trail Chandelier')+'.';
+  var tail='TP1 = pemicu geser SL ke entry (bukan exit). Exit lab: '+(p.kind==='ST'?'TP2 = 10xATR':'trail Chandelier')+'.';
   return h+`
 Entry: `+f2(p.entry)+`
 Stop loss: `+f2(p.sl)+` (`+pips(p.sl,p.entry)+` pip, -1R)
@@ -778,7 +785,7 @@ function renderPlan(){
   if(!live){st=plan.done||'Selesai';k=plan.doneR>0?'ok':plan.doneR<0?'bad':''}
   else if(plan.kind==='TF'){
     var left=Math.max(0,Math.round((plan.exitT-Date.now())/6e4));
-    st='Fix berakhir 01:30 UTC ('+left+' menit lagi). '+(plan.tp1Hit?'TP1 sudah kena — separuh ditutup, SL sudah di entry. Tunggu TP2 atau time-exit.':'Tunggu TP1 di '+f2(plan.tp1)+' / SL di '+f2(plan.sl)+'.');
+    st='Fix berakhir 01:30 UTC ('+left+' menit lagi). Tutup SEMUA di close M5 01:25 UTC (08:25 WIB); SL di '+f2(plan.sl)+' (stopped −1,075R). Tanpa TP/partial close (model audit).';
     if(r<=-0.75)k='bad';else if(r>=1)k='ok';
   }
   else if(plan.tp1Hit){
@@ -791,25 +798,27 @@ function renderPlan(){
   else{st='Posisi aktif, harga masih di sekitar entry. Tunggu TP1 di '+f2(plan.tp1)+' / SL di '+f2(plan.sl)+'.';k='ok'}
   $('pStt').textContent=st;$('pStt').className='stt '+k;
   var rows=[];
-  if(plan.tp2!=null)rows.push({k:'tp',l:'TARGET 2',p:plan.tp2,s:pips(plan.tp2,plan.entry)+' pip · +'+rr(plan,plan.tp2)+'R'});
-  rows.push({k:'tp',l:'TARGET 1',p:plan.tp1,s:pips(plan.tp1,plan.entry)+' pip · +'+rr(plan,plan.tp1)+'R · '+(plan.kind==='TF'?'tutup separuh':'pemicu SL ke entry')},
-            {k:'e',l:'ENTRY',p:plan.entry,s:d>0?'beli di sini':'jual di sini'},
-            {k:'sl',l:'STOP LOSS',p:plan.sl,s:pips(plan.sl,plan.entry)+' pip · -1R'});
+  if(plan.kind!=='TF'){
+    if(plan.tp2!=null)rows.push({k:'tp',l:'TARGET 2',p:plan.tp2,s:pips(plan.tp2,plan.entry)+' pip · +'+rr(plan,plan.tp2)+'R'});
+    rows.push({k:'tp',l:'TARGET 1',p:plan.tp1,s:pips(plan.tp1,plan.entry)+' pip · +'+rr(plan,plan.tp1)+'R · pemicu SL ke entry'});
+  }
+  rows.push({k:'e',l:'ENTRY',p:plan.entry,s:d>0?'beli di sini':'jual di sini'},
+            {k:'sl',l:'STOP LOSS',p:plan.sl,s:pips(plan.sl,plan.entry)+' pip · '+(plan.kind==='TF'?'stopped −1,075R':'-1R')});
   if(live&&plan.kind==='DC'&&plan.chand!=null)rows.push({k:'sl',l:'TRAIL CHANDELIER',p:plan.chand,s:'exit bila close H4 ≤ ini'});
   if(live&&plan.kind==='ST'&&plan.trail!=null)rows.push({k:'sl',l:'TRAIL 5xATR',p:plan.trail,s:'exit bila close H4 ≤ ini'});
   if(live)rows.push({k:'now',l:'SEKARANG',p:price,s:(r>=0?'+':'')+r.toFixed(2)+'R'});
   rows.sort(function(a,b){return b.p-a.p});
   $('ladder').innerHTML=rows.map(function(x){return'<div class="lr '+x.k+'"><small>'+x.l+'</small><b>'+f2(x.p)+'</b><span>'+x.s+'</span></div>'}).join('');
-  $('trackBox').hidden=!live;
-  if(live){var den=plan.tp1-plan.sl,pos=Math.max(-3,Math.min(103,(price-plan.sl)/den*100)),ef=(plan.entry-plan.sl)/den*100;
+  $('trackBox').hidden=!live||plan.kind==='TF'; /* TF tidak punya TP1 — tidak ada yang dilacak */
+  if(live&&plan.kind!=='TF'){var den=plan.tp1-plan.sl,pos=Math.max(-3,Math.min(103,(price-plan.sl)/den*100)),ef=(plan.entry-plan.sl)/den*100;
     $('track').innerHTML='<i class="tr1" style="width:'+ef+'%"></i><i class="tr2" style="width:'+(100-ef)+'%"></i><i class="mk" style="left:'+pos+'%"></i>'}
   var bal=parseFloat(String(cfg.bal||'').replace(',','.')),rk=parseFloat(String(cfg.rsk||'1').replace(',','.'))||1,c=cv();
   if(bal>0&&c){var usd=bal*rk/100,lot=Math.floor(usd/(risk*c)*100)/100;
-    var tp1Note=plan.kind==='TF'?('Jika TP1 kena, separuh posisi tutup sekitar +$'+(usd/2).toFixed(2)+'.'):('TP1 tidak merealisasi profit — hanya menggeser SL ke entry. Profit direalisasi di '+(plan.kind==='ST'?'TP2/trail.':'trail Chandelier.'));
+    var tp1Note=plan.kind==='TF'?('Tidak ada TP/partial close — tutup semua di close M5 01:25 UTC (08:25 WIB).'):('TP1 tidak merealisasi profit — hanya menggeser SL ke entry. Profit direalisasi di '+(plan.kind==='ST'?'TP2/trail.':'trail Chandelier.'));
     $('sizeBox').innerHTML='Ukuran posisi: <b>'+lot.toFixed(2)+' lot</b><br><span style="color:var(--mut)">Risiko $'+usd.toFixed(2)+' ('+rk+'% dari $'+bal+'). '+tp1Note+' Perkiraan; cek ukuran kontrak broker Anda.</span>'}
   else $('sizeBox').innerHTML='<span style="color:var(--mut)">Isi modal dan risiko di Pengaturan untuk menghitung ukuran lot otomatis.</span>';
   $('whyBox').innerHTML=plan.why&&plan.why.length?'<b>Alasan masuk</b><ul>'+plan.why.map(function(x){return'<li>'+x+'</li>'}).join('')+'</ul>':'';
-  $('lockInfo').textContent=live?'Dibuat '+new Date(plan.t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+'. Angka dikunci; berakhir bila kena SL, TP2/trail, Anda batalkan, atau lewat 30 hari (TF: 01:30 UTC).':'Sinyal baru ditahan 30 menit setelah sinyal ini selesai.';
+  $('lockInfo').textContent=live?('Dibuat '+new Date(plan.t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+'. Angka dikunci; '+(plan.kind==='TF'?'berakhir bila kena SL atau time-exit 01:30 UTC (tutup di close M5 01:25).':'berakhir bila kena SL, TP2/trail, Anda batalkan, atau lewat 30 hari.')):'Sinyal baru ditahan 30 menit setelah sinyal ini selesai.';
 }
 function render(D){
   var vd=$('vd'),cls_,h,sub;
