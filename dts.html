@@ -1812,9 +1812,19 @@ function dtsKnPakemVoters(gBuy, gSell, rBuy, rSell, sw, bBuy, bSell) {
 }
 /* ── 2 voter SMC dari run(): hanya state 'go' + verdict yang usable ── */
 function dtsKnSmcRow(name, R) {
-  if (!R || R.st !== 'go' || !R.v) return { name: name, usable: false, confirmed: false, side: null, entry: null, sl: null, tp: null, score: 0 };
-  var v = R.v;
-  return { name: name, usable: true, confirmed: true, side: v.dir > 0 ? 'BUY' : 'SELL', entry: v.entry, sl: v.sl, tp: v.tp1, score: dtsKnScore(v.rr) };
+  if (!R) return { name: name, usable: false, confirmed: false, side: null, entry: null, sl: null, tp: null, score: 0 };
+  if (R.st === 'go' && R.v) {
+    var v = R.v;
+    return { name: name, usable: true, confirmed: true, side: v.dir > 0 ? 'BUY' : 'SELL', entry: v.entry, sl: v.sl, tp: v.tp1, score: dtsKnScore(v.rr) };
+  }
+  /* Setup terbentuk tapi entry belum terkonfirmasi (limit/wait, mis. "terkunci menunggu entry"):
+     tetap dihitung sebagai voter, tapi confirmed=false (bobot x0.6 di knBuild). 'late'/'batal' = basi/mati, tidak dihitung. */
+  if (!R.plan) return { name: name, usable: false, confirmed: false, side: null, entry: null, sl: null, tp: null, score: 0 };
+  if ((R.st === 'limit' || R.st === 'wait') && R.d) {
+    var p = R.plan;
+    return { name: name, usable: true, confirmed: false, side: R.d > 0 ? 'BUY' : 'SELL', entry: p.ent, sl: p.sl, tp: p.tp1, score: dtsKnScore(p.rr) };
+  }
+  return { name: name, usable: false, confirmed: false, side: null, entry: null, sl: null, tp: null, score: 0 };
 }
 /* ── render kartu konsensus (dipanggil dari run() setelah card(res)) ── */
 function dtsKnRender(A, R, X) {
@@ -1842,7 +1852,7 @@ function dtsKnCardHtml(res, tm, A) {
   var tf = (A && A.bt) ? (A.bt.label || A.bt.base) : '';
   var h = '<div class="pn-h"><span class="pn-tag">KONSENSUS &middot; DTS</span><span class="pn-time">' + esc(PC.tag) + ' &middot; ' + esc(tf) + ' &middot; ' + wibHM(Date.now()) + ' WIB &middot; ' + res.nAgree + '/' + res.nUsable + ' setuju</span></div>';
   if (!res.nUsable) {
-    h += '<div class="sm-why">Belum ada voter &mdash; semua sumber NO TRADE / menunggu (butuh verdict GO dari Gate 6, Reversal, Break, Swing, SMC Struktur, atau SMC Sweep).</div>';
+    h += '<div class="sm-why">Belum ada voter &mdash; semua sumber NO TRADE / menunggu (butuh setup GO atau menunggu entry dari Gate 6, Reversal, Break, Swing, SMC Struktur, atau SMC Sweep).</div>';
     return h;
   }
   var st = res.setup ? res.setup.status : 'Seri &mdash; bobot BUY = SELL, belum ada arah mayoritas';
@@ -1861,7 +1871,7 @@ function dtsKnCardHtml(res, tm, A) {
     if (!r.usable) return '<i>' + esc(r.name) + ' &mdash;</i>';
     var cls = (res.side && r.side === res.side) ? 'ok' : 'bad';
     var wPct = res.votes.total > 0 ? Math.round((r.w / res.votes.total) * 100) : 0;
-    return '<i class="' + cls + '">' + esc(r.name) + ' ' + r.side + ' &middot; ' + wPct + '%</i>';
+    return '<i class="' + cls + '">' + esc(r.name) + ' ' + r.side + ' &middot; ' + wPct + '%' + (r.confirmed ? '' : ' (tunggu)') + '</i>';
   }).join('');
   h += '<div class="sm-c">' + chips + '</div>';
   var against = res.rows.filter(function (r) { return r.usable && res.side && r.side !== res.side; });
