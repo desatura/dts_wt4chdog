@@ -279,6 +279,20 @@ img,svg{-webkit-user-drag:none;user-drag:none}
 </ul>
 <h5>Membaca kotak sinyal</h5>
 <ul><li><b style="color:var(--grn)">Garis hijau</b> = peluang BUY. <b style="color:var(--red)">Garis merah</b> = peluang SELL. <b style="color:var(--acc2)">Kuning</b> = belum ada sinyal / menunggu.</li><li>Isi sinyal: arah, harga entry, SL (batas rugi), TP (target untung).</li><li>Daftar waktu &amp; peringatan baru muncul di bawah kotak.</li></ul>
+<h5>Cara Analisa Smart Entry — metode di balik sinyal</h5>
+<ul>
+<li><b>Prinsip:</b> baca candle mentah OANDA; script hanya menghitung (indikator, pola, struktur, level) — keputusan entry tetap tangan. Skor script bukan alasan verdict; kontradiksi antar-alat ditulis, bukan dipilih yang enak.</li>
+<li><b>Toolkit wajib:</b> price action + RSI-14, MACD 12/26/9, divergensi + Fibonacci retracement &amp; extension + EMA 20/50/200 + Bollinger Bands 30 (SMA30 ±2σ, %B, bandwidth/squeeze) + ATR-14 + tick volume. Semua timeframe M1–MN + heatmap/orderflow (proxy PAXG untuk XAU).</li>
+<li><b>6 lapis:</b> 1 Trend (skor M15 ≥+3/≤−3 + M5 searah) → 2 Momentum (RSI M15 tak &gt;70/&lt;30, MACD searah, tanpa divergensi berlawanan di TF entry) → 3 Volatilitas (%B M5 ≤1,2/≥−0,2, jangan kejar harga &gt;2 ATR dari level) → 4 Volume (RVOL ≥1 atau MFI/CMF/OBV searah; flow PAXG berlawanan → turun ke scalp/tunggu) → 5 Entry Timing (entry HANYA di level + konfirmasi candle/pola) → 6 Keputusan (RR ≥2,0, SL di luar invalidasi nyata; satu lapis konflik keras → NO TRADE).</li>
+<li><b>Basic TF:</b> range 10 bar M5 &lt; 3× ATR M15 → SEMPIT → basic M5 (M15 tetap gate arah); bila melebar → basic M15.</li>
+<li><b>3 gaya:</b> Scalping M5, Intraday M15, Swing H1 — masing-masing verdict + entry/SL/TP sendiri; NO TRADE ditulis alasannya, tidak dipaksa entry.</li>
+<li><b>Jalur SCALP REVERSAL:</b> rejection di level + ≥2 divergensi M5 searah + pola searah + guard RSI (hanya scalp).</li>
+<li><b>Jalur BREAK:</b> close basic-TF jebol S/R Smart Entry terdekat ≥$0,50 (XAU) + RR ≥2,0 (SL = level ±$2) + TP1−entry ≥$3,30 + guard RSI M15.</li>
+<li><b>Disiplin tanpa SL:</b> entry hanya bila 6 lapis konvergen; SL di luar invalidasi nyata; TP1 kena → SL geser ke entry; bila ragu → NO TRADE. Jujur: nol SL tidak bisa dijamin sistem mana pun — yang dijaga SL jadi langka dan kecil.</li>
+<li><b>Analisa range:</b> rectangle (resistance/support + lebar), double top/bottom + target, Fib 38,2% kaki koreksi; tiap analisa sebut 2 skenario yang ditunggu + level yang bila break-and-close membalik kesimpulan.</li>
+<li><b>Jarak dari open pagi:</b> tiap analisa sebut jarak harga dari open pagi dalam pip (1 pip emas = $0,10). Open pagi = open bar M5 pertama hari ini (Senin = bar 05:00 WIB saat market buka).</li>
+<li><b>Jangan akhiri di NO TRADE:</b> bila belum ada entry, beri entry valid terdekat + pemicu + validator + invalidasi — atau katakan terus terang kenapa entry tidak ada.</li>
+</ul>
 <h5>Arti “LANJUT” &amp; kondisi pasar</h5>
 <ul>
 <li><b>Lanjut NAIK ↗</b> = harga di atas level terdekat (tanda “&gt;”), kemungkinan lanjut ke level atas → arah <b>BUY</b>. <b>Lanjut TURUN ↘</b> = harga di bawah level (tanda “&lt;”), kemungkinan lanjut ke level bawah → arah <b>SELL</b>. Angka setelah “lanjut” = target level berikutnya.</li>
