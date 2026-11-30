@@ -1899,7 +1899,7 @@ function dtsKnCardHtml(res, tm, A) {
   return h + '</div>';
 }
 
-/* ═══ PANEL LEVEL & ZONA — SND / FVG / IFVG / S/R (tampilan saja, advisory) ═══
+/* ═══ PANEL LEVEL & ZONA — SND / FVG / IFVG / S/R / PIVOT / CAMARILLA (tampilan saja, advisory) ═══
    Mesin SND/FVG/IFVG TIDAK di-port ulang dari snd.html: dts.html SUDAH punya
    mesin yang sama (malah lebih ketat) di modul SMC — fvgs() + snds() di SMC.eng,
    dihitung per TF ke SMC.z[tf]={f,i,s,atr}. Tab "🧩 SMC" sudah menampilkan
@@ -1987,7 +1987,7 @@ function dtsSrCollect(A) {
       return { px: x.px, dist: x.px - px, st: dtsSrStatus(x.px, bc, atr, isRes) };
     });
   }
-  var d = { px: px, atr: atr, tf: A.bt.label || base, sup: withSt(lv.sup, false), res: withSt(lv.res, true), sndSup: [], sndDem: [], fvgBull: null, fvgBear: null, ifvgBull: null, ifvgBear: null };
+  var d = { px: px, atr: atr, tf: A.bt.label || base, sup: withSt(lv.sup, false), res: withSt(lv.res, true), sndSup: [], sndDem: [], fvgBull: null, fvgBear: null, ifvgBull: null, ifvgBear: null, piv: null };
   try {
     var eng = (typeof window !== 'undefined' && window.SMC && window.SMC.eng) ? window.SMC.eng : null;
     if (eng && eng.fvgs && eng.snds && eng.atrA) {
@@ -2014,6 +2014,18 @@ function dtsSrCollect(A) {
       });
     }
   } catch (e) { /* mesin SMC belum siap: panel tetap tampil dengan S/R saja */ }
+  /* Pivot harian + Camarilla (D1 kemarin): pakai pvl() yang sudah ada di file (rumus klasik + Camarilla
+     standar 1.1 — sama dengan pivotLevels() snd.html; pivots() di file ini memakai varian Camarilla 1.0,
+     jadi TIDAK dipakai di sini). Bar D1 terakhir = hari berjalan (belum tutup) → ambil asc[len-2];
+     len<2 → piv null (panel tampil "data D1 belum tersedia"). */
+  try {
+    var Dav = (typeof S !== 'undefined' && S.candles && S.candles.D && S.candles.D.asc) ? S.candles.D.asc : null;
+    var pvlFn = (typeof window !== 'undefined' && window.SMC && window.SMC.eng && window.SMC.eng.pvl) ? window.SMC.eng.pvl : null;
+    if (Dav && Dav.length >= 2 && pvlFn) {
+      var y = Dav[Dav.length - 2];
+      if (y && isFinite(y.h) && isFinite(y.l) && isFinite(y.c)) d.piv = pvlFn(y.h, y.l, y.c);
+    }
+  } catch (e) { d.piv = null; }
   return d;
 }
 function dtsSrPanelHtml(d, A) {
@@ -2024,22 +2036,49 @@ function dtsSrPanelHtml(d, A) {
     return h;
   }
   function dist(x) { return (x >= 0 ? '+' : '') + f2(x); }
+  function chip(txt, cls) { return '<i' + (cls ? ' class="' + cls + '"' : '') + '>' + txt + '</i>'; }
+  /* Satu grup = baris label kecil + baris chip; grup kosong tetap tampil dengan chip '&mdash;'. */
+  function group(label, chips) {
+    h += '<div class="sm-why"><b>' + esc(label) + '</b></div>';
+    h += '<div class="sm-c">' + (chips.length ? chips.join('') : chip('&mdash;')) + '</div>';
+  }
+  function stCls(st) { return st === 'reject' ? 'ok' : st === 'jebol' ? 'bad' : ''; }
+  /* S/R: warna ikut status — reject hijau (ok), jebol merah (bad), belum disentuh polos */
   var sr = [];
-  d.res.forEach(function (r, i) { sr.push('R' + (i + 1) + ' ' + f2(r.px) + ' (' + dist(r.dist) + ') · ' + r.st); });
-  d.sup.forEach(function (s, i) { sr.push('S' + (i + 1) + ' ' + f2(s.px) + ' (' + dist(s.dist) + ') · ' + s.st); });
-  h += '<div class="sm-why">S/R: ' + (sr.length ? sr.join(' | ') : '&mdash;') + '</div>';
+  d.res.forEach(function (r, i) { sr.push(chip('R' + (i + 1) + ' ' + f2(r.px) + ' (' + dist(r.dist) + ') · ' + r.st, stCls(r.st))); });
+  d.sup.forEach(function (s, i) { sr.push(chip('S' + (i + 1) + ' ' + f2(s.px) + ' (' + dist(s.dist) + ') · ' + s.st, stCls(s.st))); });
+  group('S/R', sr);
+  /* SND */
   var snd = [];
-  d.sndSup.forEach(function (z) { snd.push('Supply ' + z.type + ' ' + f2(z.lo) + '&ndash;' + f2(z.hi) + ' · skor ' + z.sc.toFixed(1) + ' · ' + z.st); });
-  d.sndDem.forEach(function (z) { snd.push('Demand ' + z.type + ' ' + f2(z.lo) + '&ndash;' + f2(z.hi) + ' · skor ' + z.sc.toFixed(1) + ' · ' + z.st); });
-  h += '<div class="sm-why">SND: ' + (snd.length ? snd.join(' | ') : 'tidak ada zona aktif di dekat harga') + '</div>';
+  d.sndSup.forEach(function (z) { snd.push(chip('Supply ' + z.type + ' ' + f2(z.lo) + '&ndash;' + f2(z.hi) + ' · skor ' + z.sc.toFixed(1) + ' · ' + z.st)); });
+  d.sndDem.forEach(function (z) { snd.push(chip('Demand ' + z.type + ' ' + f2(z.lo) + '&ndash;' + f2(z.hi) + ' · skor ' + z.sc.toFixed(1) + ' · ' + z.st)); });
+  group('SND', snd);
+  /* FVG */
   var fv = [];
-  if (d.fvgBull) fv.push('bull ' + f2(d.fvgBull.lo) + '&ndash;' + f2(d.fvgBull.hi) + ' · ' + d.fvgBull.st);
-  if (d.fvgBear) fv.push('bear ' + f2(d.fvgBear.lo) + '&ndash;' + f2(d.fvgBear.hi) + ' · ' + d.fvgBear.st);
-  h += '<div class="sm-why">FVG: ' + (fv.length ? fv.join(' | ') : '&mdash;') + '</div>';
+  if (d.fvgBull) fv.push(chip('bull ' + f2(d.fvgBull.lo) + '&ndash;' + f2(d.fvgBull.hi) + ' · ' + d.fvgBull.st));
+  if (d.fvgBear) fv.push(chip('bear ' + f2(d.fvgBear.lo) + '&ndash;' + f2(d.fvgBear.hi) + ' · ' + d.fvgBear.st));
+  group('FVG', fv);
+  /* IFVG */
   var iv = [];
-  if (d.ifvgBull) iv.push('bull ' + f2(d.ifvgBull.lo) + '&ndash;' + f2(d.ifvgBull.hi) + ' · ' + d.ifvgBull.st);
-  if (d.ifvgBear) iv.push('bear ' + f2(d.ifvgBear.lo) + '&ndash;' + f2(d.ifvgBear.hi) + ' · ' + d.ifvgBear.st);
-  h += '<div class="sm-why">IFVG: ' + (iv.length ? iv.join(' | ') : '&mdash;') + '</div>';
+  if (d.ifvgBull) iv.push(chip('bull ' + f2(d.ifvgBull.lo) + '&ndash;' + f2(d.ifvgBull.hi) + ' · ' + d.ifvgBull.st));
+  if (d.ifvgBear) iv.push(chip('bear ' + f2(d.ifvgBear.lo) + '&ndash;' + f2(d.ifvgBear.hi) + ' · ' + d.ifvgBear.st));
+  group('IFVG', iv);
+  /* Pivot harian (D1 kemarin) + Camarilla — dari d.piv (pvl(): klasik + Camarilla 1.1) */
+  if (!d.piv) {
+    h += '<div class="sm-why"><b>Pivot harian</b></div><div class="sm-why">data D1 belum tersedia.</div>';
+    h += '<div class="sm-why"><b>Camarilla</b></div><div class="sm-why">data D1 belum tersedia.</div>';
+  } else {
+    var p = d.piv, px = d.px;
+    /* PP diwarnai bias harian: harga di atas PP hijau (ok), di bawah PP merah (bad) */
+    var pv = [chip('P ' + f2(p.P) + ' (' + dist(p.P - px) + ')', px > p.P ? 'ok' : px < p.P ? 'bad' : '')];
+    [['R1', p.R1], ['R2', p.R2], ['R3', p.R3]].forEach(function (kv) { pv.push(chip(kv[0] + ' ' + f2(kv[1]) + ' (' + dist(kv[1] - px) + ')')); });
+    [['S1', p.S1], ['S2', p.S2], ['S3', p.S3]].forEach(function (kv) { pv.push(chip(kv[0] + ' ' + f2(kv[1]) + ' (' + dist(kv[1] - px) + ')')); });
+    group('Pivot harian', pv);
+    var cm = [];
+    [['R4', p.CR4], ['R3', p.CR3], ['R2', p.CR2], ['R1', p.CR1]].forEach(function (kv) { cm.push(chip(kv[0] + ' ' + f2(kv[1]) + ' (' + dist(kv[1] - px) + ')')); });
+    [['S1', p.CS1], ['S2', p.CS2], ['S3', p.CS3], ['S4', p.CS4]].forEach(function (kv) { cm.push(chip(kv[0] + ' ' + f2(kv[1]) + ' (' + dist(kv[1] - px) + ')')); });
+    group('Camarilla', cm);
+  }
   return h;
 }
 function dtsSrRender(A) {
