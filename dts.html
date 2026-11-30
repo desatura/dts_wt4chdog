@@ -1623,11 +1623,259 @@ function analyze() {
   var A = { sums: sums, bt: bt, prof: prof, tKey: tKey, qKey: qKey, tl: tl, ql: ql, price: price, atrQ: atrQ, merged: merged, nl: nl, verdict: verdict,
     gBuy: gBuy, gSell: gSell, rBuy: rBuy, rSell: rSell, sw: sw, refBuy: refBuy, refSell: refSell,
     scenBull: scenFor(1), scenBear: scenFor(-1), flowDir: flowDir, flowTxt: flowTxt, time: Date.now(), bBuy: bBuy, bSell: bSell };
+  A.knVoters = dtsKnPakemVoters(gBuy, gSell, rBuy, rSell, sw, bBuy, bSell);
   S.analysis = A;
   pingCheck(A);
   render(A);
   return A;
 }
+/* ═══ KONSENSUS DTS (ringan) + MAGNET TP — port dari snd.html (repo sama) ═══
+   knBuild + knTpScan + KNC + KNT + knKindShort: disalin verbatim dari snd.html
+   (knBuild ~l.6413-6462, knTpScan ~l.6578-6670), hanya fx() → f2() (formatter dts.html).
+   VOTER = sumber yang SUDAH dihitung dts.html tiap render (BUKAN engine snd.html):
+   Gate 6, Scalp Reversal, Jalur Break, Swing H1 (dari analyze), SMC Struktur (runCH),
+   SMC Sweep (runSW). Panel ADVISORY (display-only): tidak membuat call, tidak menulis
+   jurnal, tidak broadcast, tidak mengubah verdict/call yang tampil.
+   ADAPTASI: (1) tidak ada Mode Pemula/Pro di dts.html (S.simple tidak ada) → kartu
+   lengkap selalu tampil; (2) TPMAP tanpa zona SND (s.zones tidak tersedia di scope
+   analyze — parameter s=null; magnet dari swing equal/FVG/angka bulat tetap jalan);
+   (3) skor voter = 75 + min(20,(RR-2)*10), clamp 0-100; hanya verdict GO yang usable.
+   Gate konsensus: prr=2.0 (ikut Pakem), minAgree=3, minShare=0.6. */
+var KNC = { col: '#1a237e', minAgree: 3, minShare: 0.6 };
+function knBuild(px, atr, list, prr){   /* agregasi murni — diuji unit dengan data sintetis */
+  var rows = [], buy = 0, sell = 0, nU = 0, i, w;
+  for (i = 0; i < list.length; i++){
+    var it = list[i];
+    if (it.usable){
+      w = (0.5 + 0.5 * Math.max(0, Math.min(100, it.score)) / 100) * (it.confirmed ? 1 : 0.6);
+      it.w = w;
+      if (it.side === 'BUY') buy += w; else sell += w;
+      nU++;
+    }
+    rows.push(it);
+  }
+  var side = buy > sell ? 'BUY' : sell > buy ? 'SELL' : null, total = buy + sell, d = side ? (side === 'BUY' ? 1 : -1) : 0;
+  var agree = side ? rows.filter(function(r){ return r.usable && r.side === side; }) : [];
+  var nA = agree.length, wA = 0, sumE = 0;
+  agree.forEach(function(r){ wA += r.w; sumE += r.entry * r.w; });
+  var res = { rows: rows, side: side, votes: { buy: buy, sell: sell, total: total }, nUsable: nU, nAgree: nA, share: total > 0 ? wA / total : 0, px: px, setup: null };
+  if (!side || !nA) return res;
+  var ens = agree.map(function(r){ return r.entry; }), sls = agree.map(function(r){ return r.sl; }), tps = agree.map(function(r){ return r.tp; });
+  var eLo = Math.min.apply(null, ens), eHi = Math.max.apply(null, ens), ideal = sumE / wA;
+  var sl = d > 0 ? Math.min.apply(null, sls) : Math.max.apply(null, sls);
+  var st = tps.slice().sort(function(a, b){ return a - b; });
+  var tp = d > 0 ? st[Math.floor((st.length - 1) / 2)] : st[Math.ceil((st.length - 1) / 2)];
+  var tp2 = d > 0 ? Math.max.apply(null, tps) : Math.min.apply(null, tps);
+  var risk = Math.abs(ideal - sl);
+  if (!(risk > 0)){ res.reason = 'risk ≤ 0 (SL engine setuju tidak berada di sisi yang benar dari entry ideal)'; return res; }
+  var rr1 = Math.abs(tp - ideal) / risk, rr2 = Math.abs(tp2 - ideal) / risk;
+  var slHit = (px - sl) * d <= 0, hitTp = (px - tp) * d >= 0, near = Math.abs(px - ideal) <= atr * 1.2;
+  var majorOk = nA >= KNC.minAgree || (nA >= 2 && nU <= 3);
+  var gate = Math.max(1.3, prr || 2), lowrr = rr1 < gate;
+  var sc = 30 + res.share * 35 + nA * 6 + (lowrr ? 0 : 10) + (near ? 6 : 0) + (majorOk ? 5 : 0);
+  if (slHit || hitTp) sc = Math.min(sc, 25);
+  var status;
+  if (slHit) status = 'GAGAL — harga sudah di balik SL konsensus ' + f2(sl);
+  else if (hitTp) status = 'TERLEWAT — target median ' + f2(tp) + ' sudah tersentuh tanpa entry';
+  else if (!majorOk) status = 'MENUNGGU — mayoritas belum cukup: ' + nA + '/' + nU + ' engine setuju (butuh ≥ ' + KNC.minAgree + ', atau ≥ 2 bila engine aktif ≤ 3)';
+  else if (lowrr) status = 'WAIT — RR 1:' + rr1.toFixed(2) + ' < 1:' + gate + ' → JANGAN ENTRY';
+  else status = (near ? 'VALID — ' : 'SIAP — ') + nA + '/' + nU + ' engine setuju ' + side + ' (bobot ' + Math.round(res.share * 100) + '%)' + (near ? ' & harga dekat entry ideal' : ' — tunggu harga masuk koridor');
+  var q = function(v){ var m = Math.pow(10, px >= 20 ? 1 : 5); return Math.round(v * m) / m; };
+  var aksi = (side === 'SELL' ? 'AKSI: mayoritas SELL → pasang SELL LIMIT ' : 'AKSI: mayoritas BUY → pasang BUY LIMIT ') + f2(ideal) +
+    ' (koridor ' + f2(eLo) + '–' + f2(eHi) + '), SL ' + f2(sl) + ' (paling protektif), TP1 ' + f2(tp) + ' RR 1:' + rr1.toFixed(2) +
+    ' · TP2 ' + f2(tp2) + ' RR 1:' + rr2.toFixed(2) + '. Batalkan bila harga close di ' + (side === 'SELL' ? 'atas' : 'bawah') + ' SL.';
+  if (eHi - eLo > atr * 2) aksi += ' Catatan: koridor lebar (' + f2(eHi - eLo) + ') — entry engine tidak berkerumun, pegang entry ideal (rata-rata tertimbang).';
+  res.setup = { side: side, dir: d, kind: 'KN ' + side + ' ' + nA + '/' + nU, entry: ideal, sl: sl, tp: tp, tp2: tp2, rr: rr1, rr2: rr2, risk: risk,
+    eLo: eLo, eHi: eHi, votes: res.votes, nAgree: nA, nUsable: nU, share: res.share, agree: agree,
+    confirmed: majorOk && !slHit && !hitTp && !lowrr, failed: slHit, missed: hitTp, near: near, majorOk: majorOk, lowrr: lowrr, gate: gate,
+    status: status, aksi: aksi, score: Math.max(0, Math.min(100, Math.round(sc))), abs: side + '|' + q(ideal) + '|' + q(sl), px: px };
+  return res;
+}
+var KNT = { lookback: 120, nearTp: 0.30, w: { LIQ: 34, EQ: 40, GAP: 36, ZONE: 42, ROUND: 24, ROUNDX: 18 } };
+/* label TPMAP singkat (tampilan saja — logika magnet tidak berubah): ROUNDX/ROUND → BULAT, GAP → FVG, ZONE → ZONA */
+function knKindShort(k){ return k === 'ROUND' || k === 'ROUNDX' ? 'BULAT' : k === 'GAP' ? 'FVG' : k === 'ZONE' ? 'ZONA' : k; }
+function knTpScan(v, atr, s, q){
+  if (!v || v.length < 30 || !(atr > 0) || !q || !q.entry || !q.sl) return null;
+  var side = q.side, d = side === 'BUY' ? 1 : -1, entry = q.entry, sl = q.sl,
+      tp = q.tp, tp2 = q.tp2, risk = Math.abs(entry - sl);
+  if (!(risk > 0) || !(tp > 0)) return null;
+  var far = tp2 || tp, n = v.length, lb = Math.min(KNT.lookback, n),
+      lo = Math.min(entry, far), hi = Math.max(entry, far);
+  if (!tp2 || Math.abs(tp2 - tp) < atr * 0.3){ var ex = (hi - lo) * 0.2; hi += ex; lo -= ex; }   /* pandang 20% lebih jauh bila TP1≈TP2 */
+  var magnets = [], blockers = [], i, j;
+  function addM(px, kind, why, w){ if ((px - entry) * d > atr * 0.3 && (px - entry) * d < (far - entry) * d + atr * 2) magnets.push({ px: px, kind: kind, why: why, w: w }); }
+  function addB(px, kind, why, w){ if ((px - entry) * d > atr * 0.3 && (px - entry) * d < (far - entry) * d + atr * 2) blockers.push({ px: px, kind: kind, why: why, w: w }); }
+  var cv = v.slice(-lb);
+  /* 1) swing terdekat lawan arah = dinding likuiditas pertama; equal searah = magnet TP */
+  var lows = [], highs = [];
+  for (i = 2; i < cv.length - 2; i++){
+    var c = cv[i];
+    if (c.l < cv[i-1].l && c.l < cv[i-2].l && c.l < cv[i+1].l && c.l < cv[i+2].l) lows.push(c.l);
+    if (c.h > cv[i-1].h && c.h > cv[i-2].h && c.h > cv[i+1].h && c.h > cv[i+2].h) highs.push(c.h);
+  }
+  var opp = side === 'BUY' ? highs : lows, pool = (side === 'BUY' ? lows : highs).slice().sort(function(a, b){ return a - b; }), best = null;
+  opp.forEach(function(px){ if ((px - entry) * d > 0 && (!best || (px - entry) * d < (best - entry) * d)) best = px; });
+  if (best != null) addB(best, 'LIQ', 'swing ' + (side === 'BUY' ? 'high' : 'low') + ' terdekat ' + f2(best) + ' — likuiditas pertama yang harus ditembus', KNT.w.LIQ);
+  var groups = [];
+  pool.forEach(function(px){ if (groups.length && px - groups[groups.length - 1][groups[groups.length - 1].length - 1] <= atr * 0.15) groups[groups.length - 1].push(px); else groups.push([px]); });
+  groups.forEach(function(g){
+    var px = g.reduce(function(a, b){ return a + b; }, 0) / g.length;
+    if (g.length >= 2) addM(px, 'EQ', (side === 'BUY' ? 'Equal Lows' : 'Equal Highs') + ' (' + g.length + ' pivot) — magnet TP', KNT.w.EQ);
+    else if ((px - entry) * d > 0) addM(px, 'LIQ', 'swing ' + (side === 'BUY' ? 'low' : 'high') + ' di jalur — target likuiditas', KNT.w.LIQ);
+  });
+  /* 2) FVG: searah & belum terisi = target ekspansi; lawan arah = dinding */
+  for (i = 1; i < cv.length - 1; i++){
+    var c1 = cv[i - 1], c3 = cv[i + 1];
+    if (c1.h < c3.l){ var zl = c1.h, zh = c3.l, fl = false;
+      for (j = i + 2; j < cv.length; j++) if (cv[j].l <= zl){ fl = true; break; }
+      if (!fl && zh - zl >= atr * 0.15){ if (side === 'BUY') addM((zl + zh) / 2, 'GAP', 'FVG bullish belum terisi — ekspansi cenderung mengisi gap', KNT.w.GAP);
+        else addB(zl, 'ZONE', 'FVG bullish di jalur SELL — support gap melawan', KNT.w.ZONE - 6); } }
+    else if (c1.l > c3.h){ var zl2 = c3.h, zh2 = c1.l, fl2 = false;
+      for (j = i + 2; j < cv.length; j++) if (cv[j].h >= zh2){ fl2 = true; break; }
+      if (!fl2 && zh2 - zl2 >= atr * 0.15){ if (side === 'SELL') addM((zl2 + zh2) / 2, 'GAP', 'FVG bearish belum terisi — ekspansi cenderung mengisi gap', KNT.w.GAP);
+        else addB(zh2, 'ZONE', 'FVG bearish di jalur BUY — resistance gap melawan', KNT.w.ZONE - 6); } }
+  }
+  /* 3) zona SND lawan arah yang menutup jalur = dinding */
+  ((s && s.zones) || []).forEach(function(z){
+    if (side === 'BUY' && z.side === 'SELL' && z.hi >= entry - atr && z.lo <= far + atr * 2){
+      var ov = Math.min(z.hi, far) - Math.max(z.lo, entry); if (ov >= atr * 0.25) addB(Math.min(Math.max(z.lo, entry), far), 'ZONE', 'zona Supply SND (skor ' + Math.round(z.score) + ') menutup jalur', KNT.w.ZONE); }
+    else if (side === 'SELL' && z.side === 'BUY' && z.lo <= entry + atr && z.hi >= far - atr * 2){
+      var ov2 = Math.min(z.hi, entry) - Math.max(z.lo, far); if (ov2 >= atr * 0.25) addB(Math.min(Math.max(z.hi, far), entry), 'ZONE', 'zona Demand SND (skor ' + Math.round(z.score) + ') menutup jalur', KNT.w.ZONE); }
+  });
+  /* 4) angka bulat di jalur TP */
+  var big = Math.pow(10, Math.floor(Math.log(Math.max(entry, 1e-9)) / Math.LN10) - 1), span = Math.abs(far - entry), steps = span >= big ? [big] : [];
+  if (span >= big / 10 * 0.5) steps = steps.length ? steps.concat([big / 10]) : [big / 10];
+  steps.forEach(function(step, kk){
+    for (var k = Math.ceil(Math.min(entry, far) / step); k <= Math.floor(Math.max(entry, far) / step); k++){
+      var rp = k * step; if (Math.abs(rp - entry) < step * 0.2) continue;
+      (kk ? addM : addM)(rp, kk ? 'ROUNDX' : 'ROUND', 'angka bulat ' + rp, kk ? KNT.w.ROUNDX : KNT.w.ROUND);
+    }
+  });
+  /* 5) benchmark: ekstrem lookback & EMA20 */
+  var ehi = -Infinity, elo = Infinity, sum20 = 0, c20 = 0;
+  cv.forEach(function(c){ if (c.h > ehi) ehi = c.h; if (c.l < elo) elo = c.l; });
+  cv.slice(-20).forEach(function(c){ sum20 += c.c; c20++; });
+  var ema20 = c20 ? sum20 / c20 : null, ext = side === 'BUY' ? ehi : elo,
+      beyond = (far - ext) * d > 0, notes = [];
+  notes.push((side === 'BUY' ? 'high' : 'low') + ' ' + lb + '-bar terakhir ' + f2(ext) + ' — TP' + (tp2 ? '2' : '1') + ' ' + (beyond ? 'MELEWATI' : 'belum melewati') + ' ekstrem itu');
+  if (ema20 != null) notes.push('EMA20 ' + f2(ema20) + ' ' + ((entry - ema20) * d > 0 ? 'di bawah harga — trend searah' : 'di atas harga — trend melawan'));
+  notes.push('jarak TP' + (tp2 ? '2' : '1') + ' = ' + (Math.abs(far - entry) / atr).toFixed(1) + '×ATR');
+  /* rating: magnet terjauh memberi ruang, blocker sebelum TP memotong */
+  magnets.sort(function(a, b){ return b.w - a.w; }); blockers.sort(function(a, b){ return b.w - a.w; });
+  var mTP = null, lim = null;
+  magnets.forEach(function(m){ if (!mTP && (m.px - tp) * d > atr * 0.5) mTP = m; });
+  blockers.forEach(function(b){ if (!lim && (b.px - entry) * d > 0 && (b.px - tp) * d < 0) lim = b; });
+  var score = 50;
+  if (mTP) score += 12;
+  if (beyond) score += 10;
+  if (lim) score -= 18;
+  if (tp2 && (tp2 - tp) * d > risk * 0.5) score += 6;
+  var rr1 = Math.abs(tp - entry) / risk, rr2 = tp2 ? Math.abs(tp2 - entry) / risk : 0;
+  if (rr1 >= 2) score += 8; else if (rr1 < 1.3) score -= 15;
+  score = Math.max(0, Math.min(100, score));
+  var rating = score >= 68 ? 'STRONG' : score >= 45 ? 'OK' : 'WEAK',
+      verdict = lim ? 'CAPPED — dinding ' + f2(lim.px) + ' (' + lim.kind + ') menghalangi sebelum TP1; realistis ' + f2(lim.px)
+        : mTP ? 'REACHABLE+ — potensi melewati TP1 menuju magnet ' + f2(mTP.px) + ' (' + mTP.kind + ')'
+        : 'REACHABLE — jalur menuju TP relatif bersih';
+  return { rating: rating, score: score, verdict: verdict, magnets: magnets.slice(0, 4), blockers: blockers.slice(0, 3),
+    notes: notes, tpRec: mTP ? mTP.px : tp, beyond: beyond, clean: !lim,
+    rr1: rr1, rr2: rr2, rrInv: Math.abs(tp - entry) < risk,   /* jarak TP < SL = terbalik */
+    rrWhy: 'SL Konsensus = SL paling protektif (terjauh) sedangkan TP1 = median target engine (terkecil) → jarak SL bisa melebihi TP',
+    tpFix: entry + d * risk * 2 };
+}
+
+
+/* ── skor voter: RR 2.0→75, RR 3→85, RR 4→95 (cap 95); tanpa RR → 75 ── */
+function dtsKnScore(rr) {
+  if (rr == null || !isFinite(rr)) return 75;
+  return Math.max(0, Math.min(100, 75 + Math.min(20, (rr - 2) * 10)));
+}
+function dtsKnRow(name, pass, dir, entry, sl, tp, rr) {
+  if (!pass) return { name: name, usable: false, confirmed: false, side: null, entry: null, sl: null, tp: null, score: 0 };
+  return { name: name, usable: true, confirmed: true, side: dir > 0 ? 'BUY' : 'SELL', entry: entry, sl: sl, tp: tp, score: dtsKnScore(rr) };
+}
+/* ── 4 voter Pakem dari analyze(): satu baris per keluarga; yang lolos = usable ── */
+function dtsKnPakemVoters(gBuy, gSell, rBuy, rSell, sw, bBuy, bSell) {
+  var rows = [];
+  rows.push(gBuy.pass ? dtsKnRow('Gate 6', true, 1, gBuy.entry, gBuy.sl, gBuy.tp1, gBuy.rr)
+    : gSell.pass ? dtsKnRow('Gate 6', true, -1, gSell.entry, gSell.sl, gSell.tp1, gSell.rr)
+    : dtsKnRow('Gate 6', false, 0));
+  rows.push(rBuy.pass ? dtsKnRow('Reversal', true, 1, rBuy.entry, rBuy.sl, rBuy.tp1, rBuy.rr)
+    : rSell.pass ? dtsKnRow('Reversal', true, -1, rSell.entry, rSell.sl, rSell.tp1, rSell.rr)
+    : dtsKnRow('Reversal', false, 0));
+  rows.push(bBuy.pass ? dtsKnRow('Break', true, 1, bBuy.entry, bBuy.sl, bBuy.tp1, bBuy.rr)
+    : bSell.pass ? dtsKnRow('Break', true, -1, bSell.entry, bSell.sl, bSell.tp1, bSell.rr)
+    : dtsKnRow('Break', false, 0));
+  rows.push(sw.pass ? dtsKnRow('Swing', true, sw.dir, sw.entry, sw.sl, sw.tp1, sw.rr)
+    : dtsKnRow('Swing', false, 0));
+  return rows;
+}
+/* ── 2 voter SMC dari run(): hanya state 'go' + verdict yang usable ── */
+function dtsKnSmcRow(name, R) {
+  if (!R || R.st !== 'go' || !R.v) return { name: name, usable: false, confirmed: false, side: null, entry: null, sl: null, tp: null, score: 0 };
+  var v = R.v;
+  return { name: name, usable: true, confirmed: true, side: v.dir > 0 ? 'BUY' : 'SELL', entry: v.entry, sl: v.sl, tp: v.tp1, score: dtsKnScore(v.rr) };
+}
+/* ── render kartu konsensus (dipanggil dari run() setelah card(res)) ── */
+function dtsKnRender(A, R, X) {
+  if (!A) return;
+  var box = document.getElementById('knBox');
+  if (!box) {
+    box = document.createElement('section');
+    box.id = 'knBox'; box.className = 'mapcard';
+    var sc = document.getElementById('sigCard');
+    if (sc && sc.parentNode) sc.parentNode.insertBefore(box, sc.nextSibling);
+    else { var sb = document.getElementById('sigBox'); if (sb && sb.parentNode) sb.parentNode.insertBefore(box, sb.nextSibling); else return; }
+  }
+  var voters = ((A.knVoters) || []).slice();
+  voters.push(dtsKnSmcRow('SMC Struktur', R));
+  voters.push(dtsKnSmcRow('SMC Sweep', X));
+  var px = (typeof S !== 'undefined' && S.live != null) ? S.live : A.price;
+  var res = knBuild(px, A.atrQ, voters, 2.0);
+  var tm = null;
+  if (res.setup && A.bt && S.candles && S.candles[A.bt.base] && S.candles[A.bt.base].asc && S.candles[A.bt.base].asc.length >= 30) {
+    try { tm = knTpScan(S.candles[A.bt.base].asc, A.atrQ, null, res.setup); } catch (e) { tm = null; }
+  }
+  box.innerHTML = dtsKnCardHtml(res, tm, A);
+}
+function dtsKnCardHtml(res, tm, A) {
+  var tf = (A && A.bt) ? (A.bt.label || A.bt.base) : '';
+  var h = '<div class="pn-h"><span class="pn-tag">KONSENSUS &middot; DTS</span><span class="pn-time">' + esc(PC.tag) + ' &middot; ' + esc(tf) + ' &middot; ' + wibHM(Date.now()) + ' WIB &middot; ' + res.nAgree + '/' + res.nUsable + ' setuju</span></div>';
+  if (!res.nUsable) {
+    h += '<div class="sm-why">Belum ada voter &mdash; semua sumber NO TRADE / menunggu (butuh verdict GO dari Gate 6, Reversal, Break, Swing, SMC Struktur, atau SMC Sweep).</div>';
+    return h;
+  }
+  var st = res.setup ? res.setup.status : 'Seri &mdash; bobot BUY = SELL, belum ada arah mayoritas';
+  var dir = res.side;
+  var col = dir === 'BUY' ? 'g' : dir === 'SELL' ? 'r' : 'y';
+  var arrow = dir === 'BUY' ? '&#8599;' : dir === 'SELL' ? '&#8600;' : '&bull;';
+  var share = Math.round(res.share * 100);
+  h += '<div class="sm-top"><div class="sm-ar ' + col + '">' + arrow + '</div><div><div class="sm-dir ' + col + '">' + (dir || '&mdash;') + ' <small>' + share + '% bobot &middot; skor ' + (res.setup ? res.setup.score : '&mdash;') + '</small></div><div class="sm-st">' + esc(st) + '</div></div></div>';
+  if (res.setup) {
+    var s = res.setup;
+    h += '<div class="sm-g"><div><span>ENTRY IDEAL</span><b>' + f2(s.entry) + '</b></div><div><span>STOP LOSS</span><b class="r">' + f2(s.sl) + '</b></div><div><span>TARGET 1</span><b class="g">' + f2(s.tp) + '</b></div></div>';
+    h += '<div class="sm-sub">Koridor ' + f2(s.eLo) + '&ndash;' + f2(s.eHi) + ' &middot; TP2 ' + f2(s.tp2) + ' &middot; RR 1:' + s.rr.toFixed(2) + '</div>';
+    if (s.aksi) h += '<div class="sm-why">' + esc(s.aksi) + '</div>';
+  }
+  var chips = res.rows.map(function (r) {
+    if (!r.usable) return '<i>' + esc(r.name) + ' &mdash;</i>';
+    var cls = (res.side && r.side === res.side) ? 'ok' : 'bad';
+    var wPct = res.votes.total > 0 ? Math.round((r.w / res.votes.total) * 100) : 0;
+    return '<i class="' + cls + '">' + esc(r.name) + ' ' + r.side + ' &middot; ' + wPct + '%</i>';
+  }).join('');
+  h += '<div class="sm-c">' + chips + '</div>';
+  var against = res.rows.filter(function (r) { return r.usable && res.side && r.side !== res.side; });
+  if (against.length) h += '<div class="sm-why">Melawan: ' + against.map(function (r) { return esc(r.name) + ' ' + r.side; }).join(', ') + ' &mdash; konsensus penguat arah, bukan jaminan.</div>';
+  if (tm) {
+    h += '<div class="sm-why">&#129522; ' + esc(tm.verdict) + ' &middot; rating ' + tm.rating + ' (' + tm.score + ')</div>';
+    if (tm.magnets.length) h += '<div class="sm-why">&#129522; Magnet TP: ' + tm.magnets.slice(0, 3).map(function (m) { return f2(m.px) + ' (' + knKindShort(m.kind) + ')'; }).join(', ') + '.</div>';
+    if (tm.blockers.length) h += '<div class="sm-why">&#9940; Dinding: ' + tm.blockers.slice(0, 3).map(function (b) { return f2(b.px) + ' (' + knKindShort(b.kind) + ')'; }).join(', ') + '.</div>';
+    if (tm.notes && tm.notes.length) h += '<div class="sm-why">' + esc(tm.notes.join(' &middot; ')) + '</div>';
+    if (tm.rrInv) h += '<div class="sm-why">&#9888;&#65039; RR terbalik (TP1 lebih dekat dari SL): ' + esc(tm.rrWhy) + '</div>';
+  }
+  return h;
+}
+
 /* ── PING LOG ── */
 var pingKeys = {};
 try { pingKeys = JSON.parse(localStorage.getItem('dts_pingkeys') || '{}'); } catch (e) { pingKeys = {}; }
@@ -2911,7 +3159,7 @@ function lockX(A,res){
 function run(A){var R=runCH(A),X=null;try{X=runSW(A,R)}catch(e){console.error(e)}
  if(X&&X.hold){if(!R.plan)R.msg=(R.msg?R.msg+' · ':'')+X.hold;X=null}
  var res=(X&&R.st!=='go')?X:R;try{res=lockX(A,res)}catch(e){console.error(e)}
- card(res);window.SMCX.R=res;return res}
+ card(res);try{dtsKnRender(A,R,X)}catch(e){console.error(e)}window.SMCX.R=res;return res}
 window.SMCX={run:run,R:null,reset:function(){ck='';CS=null;HS=null;TQ=0;XL=null;XD=null;XN=null;xlSave();this.R=null;var b=document.getElementById('smcxBox');if(b)b.innerHTML=''}};
 })();
 </script>
