@@ -1848,19 +1848,32 @@ function dtsKnRender(A, R, X) {
   }
   box.innerHTML = dtsKnCardHtml(res, tm, A);
 }
+function dtsKnShortStatus(res) {
+  /* Label status pendek untuk kartu (tampilan saja): knBuild tetap memakai
+     string panjangnya verbatim dari snd.html; di sini hanya dipendekkan.
+     GAGAL/TERLEWAT tidak dipetakan — ditampilkan mentah (peringatan penting). */
+  if (!res.setup) return 'Seri &mdash; bobot BUY = SELL, belum ada arah mayoritas';
+  var s = res.setup.status || '', share = Math.round(res.share * 100);
+  if (s.indexOf('VALID') === 0) return '✅ VALID &mdash; ' + res.nAgree + '/' + res.nUsable + ' setuju &middot; bobot ' + share + '%';
+  if (s.indexOf('SIAP') === 0) return '✅ SIAP &mdash; ' + res.nAgree + '/' + res.nUsable + ' setuju &middot; tunggu harga masuk koridor';
+  if (s.indexOf('MENUNGGU') === 0) return '⏳ Menunggu &mdash; ' + res.nAgree + '/' + res.nUsable + ' setuju (butuh &ge;3)';
+  if (s.indexOf('WAIT') === 0) return '⏳ Tunggu &mdash; RR 1:' + (res.setup.rr != null ? res.setup.rr.toFixed(2) : '&mdash;') + ' < 1:2';
+  return esc(s);
+}
 function dtsKnCardHtml(res, tm, A) {
   var tf = (A && A.bt) ? (A.bt.label || A.bt.base) : '';
-  var h = '<div class="pn-h"><span class="pn-tag">KONSENSUS &middot; DTS</span><span class="pn-time">' + esc(PC.tag) + ' &middot; ' + esc(tf) + ' &middot; ' + wibHM(Date.now()) + ' WIB &middot; ' + res.nAgree + '/' + res.nUsable + ' setuju</span></div>';
-  if (!res.nUsable) {
-    h += '<div class="sm-why">Belum ada voter &mdash; semua sumber NO TRADE / menunggu (butuh setup GO atau menunggu entry dari Gate 6, Reversal, Break, Swing, SMC Struktur, atau SMC Sweep).</div>';
-    return h;
-  }
-  var st = res.setup ? res.setup.status : 'Seri &mdash; bobot BUY = SELL, belum ada arah mayoritas';
   var dir = res.side;
+  var smCls = dir === 'BUY' ? 'sm-b' : dir === 'SELL' ? 'sm-s' : 'sm-w';
+  var h = '<div class="sm ' + smCls + '"><div class="pn-h"><span class="pn-tag">KONSENSUS &middot; DTS</span><span class="pn-time">' + esc(PC.tag) + ' &middot; ' + esc(tf) + ' &middot; ' + wibHM(Date.now()) + ' WIB &middot; ' + res.nAgree + '/' + res.nUsable + ' setuju</span></div>';
+  if (!res.nUsable) {
+    h += '<div class="sm-why">Belum ada voter &mdash; semua sumber masih NO TRADE / menunggu.</div>';
+    return h + '</div>';
+  }
+  var st = dtsKnShortStatus(res);
   var col = dir === 'BUY' ? 'g' : dir === 'SELL' ? 'r' : 'y';
   var arrow = dir === 'BUY' ? '&#8599;' : dir === 'SELL' ? '&#8600;' : '&bull;';
   var share = Math.round(res.share * 100);
-  h += '<div class="sm-top"><div class="sm-ar ' + col + '">' + arrow + '</div><div><div class="sm-dir ' + col + '">' + (dir || '&mdash;') + ' <small>' + share + '% bobot &middot; skor ' + (res.setup ? res.setup.score : '&mdash;') + '</small></div><div class="sm-st">' + esc(st) + '</div></div></div>';
+  h += '<div class="sm-top"><div class="sm-ar ' + col + '">' + arrow + '</div><div><div class="sm-dir ' + col + '">' + (dir || '&mdash;') + ' <small>' + share + '% bobot &middot; skor ' + (res.setup ? res.setup.score : '&mdash;') + '</small></div><div class="sm-st">' + st + '</div></div></div>';
   if (res.setup) {
     var s = res.setup;
     h += '<div class="sm-g"><div><span>ENTRY IDEAL</span><b>' + f2(s.entry) + '</b></div><div><span>STOP LOSS</span><b class="r">' + f2(s.sl) + '</b></div><div><span>TARGET 1</span><b class="g">' + f2(s.tp) + '</b></div></div>';
@@ -1883,7 +1896,165 @@ function dtsKnCardHtml(res, tm, A) {
     if (tm.notes && tm.notes.length) h += '<div class="sm-why">' + esc(tm.notes.join(' &middot; ')) + '</div>';
     if (tm.rrInv) h += '<div class="sm-why">&#9888;&#65039; RR terbalik (TP1 lebih dekat dari SL): ' + esc(tm.rrWhy) + '</div>';
   }
+  return h + '</div>';
+}
+
+/* ═══ PANEL LEVEL & ZONA — SND / FVG / IFVG / S/R (tampilan saja, advisory) ═══
+   Mesin SND/FVG/IFVG TIDAK di-port ulang dari snd.html: dts.html SUDAH punya
+   mesin yang sama (malah lebih ketat) di modul SMC — fvgs() + snds() di SMC.eng,
+   dihitung per TF ke SMC.z[tf]={f,i,s,atr}. Tab "🧩 SMC" sudah menampilkan
+   hasil yang sama, tapi tersembunyi di balik tab — panel ini hanya menampilkan
+   hasil mesin itu di alur utama, di bawah kartu Konsensus.
+   Perbandingan dengan snd.html (jujur): scanZones() snd.html LEBIH sederhana
+   (zona dari body candle > 0.8 ATR, tanpa base/leg-in, skor 55 + body/ATR*12)
+   dibanding snds() dts.html (leg-out >= 1.5 ATR + base 1-3 candle + leg-in,
+   tipe RBR/DBR/DBD/RBD, skor body/ATR +1 bila bikin FVG, fresh/dead) — jadi
+   scanZones TIDAK di-port (duplikasi yang lebih lemah). fvgZones() snd.html
+   juga lebih sederhana (gap >= 0.3 ATR, mit/partial, TANPA IFVG) dibanding
+   fvgs() dts.html (gap >= 0.1 ATR + body tengah >= 0.5 ATR, fill%, inversi
+   jadi IFVG + touch/dead) — dipakai fvgs() yang sudah ada.
+   Yang BARU di sini (glue kecil, bukan port): (a) level S/R horizontal dari
+   swing fractal — snd.html tidak punya daftar S/R horizontal mandiri (S/R-nya
+   berasal dari zona/swing/MSNR); (b) pemilihan zona/FVG/IFVG terdekat dari
+   harga live; (c) status jebol/reject per level.
+   Aturan status level (S/R): jebol = CLOSE candle terakhir menembus level
+   (resisten: close > L + 0.1 ATR; support: close < L - 0.1 ATR). reject =
+   salah satu dari 3 candle terakhir menyentuh level dengan wick (resisten:
+   high >= L; support: low <= L) tapi close kembali ke sisi asal (resisten:
+   close < L; support: close > L). belum disentuh = tidak ada sentuhan/
+   tembusan pada 3 candle terakhir. Prioritas: jebol > reject > belum disentuh.
+   Aturan status zona SND: aktif = belum pernah menyentuh proximal (touch 0);
+   terisi = pernah menyentuh proximal (touch > 0). 'mati' TIDAK pernah tampil:
+   snds() sudah membuang zona yang close-nya menembus distal, jadi zona mati
+   tidak pernah sampai ke panel. Status FVG: belum terisi (fill 0) / terisi X%
+   (0 < fill < 1; FVG yang terisi penuh tidak disimpan mesin). Status IFVG:
+   terbalik (sudah berbalik arah) + jumlah sentuhan.
+   Panel HANYA pakai class CSS yang sudah ada (pn-h/pn-tag/pn-time/sm-why),
+   nol CSS baru; murni tampilan, tidak mengubah logika call/lockX/broadcast. */
+function dtsSrLevels(bc, atr, px) {
+  var N = bc.length, k = 3, mrg = 0.25 * atr, i, j;
+  var highs = [], lows = [];
+  var start = Math.max(k, N - 120);
+  for (i = start; i < N - k; i++) {
+    var hOk = true, lOk = true;
+    for (j = i - k; j <= i + k; j++) {
+      if (j === i) continue;
+      if (bc[j].h > bc[i].h || (j < i && bc[j].h === bc[i].h)) hOk = false;
+      if (bc[j].l < bc[i].l || (j < i && bc[j].l === bc[i].l)) lOk = false;
+    }
+    if (hOk) highs.push({ px: bc[i].h, i: i });
+    if (lOk) lows.push({ px: bc[i].l, i: i });
+  }
+  function merge(arr) {
+    var out = [];
+    arr.forEach(function (lv) {
+      var ex = null;
+      for (var q = 0; q < out.length; q++) if (Math.abs(out[q].px - lv.px) <= mrg) { ex = out[q]; break; }
+      if (ex) { if (lv.i > ex.i) { ex.px = lv.px; ex.i = lv.i; } }
+      else out.push({ px: lv.px, i: lv.i });
+    });
+    return out;
+  }
+  var res = merge(highs).filter(function (lv) { return lv.px > px; })
+    .sort(function (a, b) { return a.px - b.px; }).slice(0, 2);
+  var sup = merge(lows).filter(function (lv) { return lv.px < px; })
+    .sort(function (a, b) { return b.px - a.px; }).slice(0, 2);
+  return { sup: sup, res: res };
+}
+function dtsSrStatus(L, bc, atr, isRes) {
+  if (!bc || !bc.length) return 'belum disentuh';
+  var last = bc[bc.length - 1], buf = 0.1 * atr;
+  if (isRes) { if (last.c > L + buf) return 'jebol'; }
+  else { if (last.c < L - buf) return 'jebol'; }
+  var n = Math.min(3, bc.length);
+  for (var k = bc.length - n; k < bc.length; k++) {
+    var c = bc[k];
+    if (isRes) { if (c.h >= L && c.c < L) return 'reject'; }
+    else { if (c.l <= L && c.c > L) return 'reject'; }
+  }
+  return 'belum disentuh';
+}
+function dtsSrCollect(A) {
+  if (!A || !A.bt || !A.atrQ) return null;
+  var base = A.bt.base;
+  if (typeof S === 'undefined' || !S.candles || !S.candles[base] || !S.candles[base].asc || S.candles[base].asc.length < 30) return null;
+  var bc = S.candles[base].asc, atr = A.atrQ;
+  var px = (S.live != null) ? S.live : A.price;
+  if (px == null || !isFinite(px) || !(atr > 0)) return null;
+  var lv = dtsSrLevels(bc, atr, px);
+  function withSt(list, isRes) {
+    return list.map(function (x) {
+      return { px: x.px, dist: x.px - px, st: dtsSrStatus(x.px, bc, atr, isRes) };
+    });
+  }
+  var d = { px: px, atr: atr, tf: A.bt.label || base, sup: withSt(lv.sup, false), res: withSt(lv.res, true), sndSup: [], sndDem: [], fvgBull: null, fvgBear: null, ifvgBull: null, ifvgBear: null };
+  try {
+    var eng = (typeof window !== 'undefined' && window.SMC && window.SMC.eng) ? window.SMC.eng : null;
+    if (eng && eng.fvgs && eng.snds && eng.atrA) {
+      var c = bc.slice(-150), aArr = eng.atrA(c), f = eng.fvgs(c, aArr), s = eng.snds(c, aArr);
+      var sup = [], dem = [];
+      s.forEach(function (z) {
+        var lo = Math.min(z.prox, z.dist), hi = Math.max(z.prox, z.dist);
+        var item = { type: z.type, lo: lo, hi: hi, sc: z.sc, touch: z.touch, st: z.touch > 0 ? 'terisi' : 'aktif', d: z.d };
+        if (z.d < 0 && lo > px) sup.push(item);
+        else if (z.d > 0 && hi < px) dem.push(item);
+      });
+      sup.sort(function (x, y) { return x.lo - y.lo; });
+      dem.sort(function (x, y) { return y.hi - x.hi; });
+      d.sndSup = sup.slice(0, 2); d.sndDem = dem.slice(0, 2);
+      f.f.forEach(function (z) {
+        var it = { lo: z.lo, hi: z.hi, ce: z.ce, fill: z.fill, st: z.fill > 0 ? ('terisi ' + Math.round(z.fill * 100) + '%') : 'belum terisi' };
+        if (z.d > 0 && (!d.fvgBull || Math.abs(z.ce - px) < Math.abs(d.fvgBull.ce - px))) d.fvgBull = it;
+        if (z.d < 0 && (!d.fvgBear || Math.abs(z.ce - px) < Math.abs(d.fvgBear.ce - px))) d.fvgBear = it;
+      });
+      f.i.forEach(function (z) {
+        var it2 = { lo: z.lo, hi: z.hi, ce: z.ce, touch: z.touch, st: 'terbalik' + (z.touch > 0 ? (' · sentuh ' + z.touch + '×') : ' · belum disentuh') };
+        if (z.d > 0 && (!d.ifvgBull || Math.abs(z.ce - px) < Math.abs(d.ifvgBull.ce - px))) d.ifvgBull = it2;
+        if (z.d < 0 && (!d.ifvgBear || Math.abs(z.ce - px) < Math.abs(d.ifvgBear.ce - px))) d.ifvgBear = it2;
+      });
+    }
+  } catch (e) { /* mesin SMC belum siap: panel tetap tampil dengan S/R saja */ }
+  return d;
+}
+function dtsSrPanelHtml(d, A) {
+  var tf = (A && A.bt) ? (A.bt.label || A.bt.base) : (d ? d.tf : '');
+  var h = '<div class="pn-h"><span class="pn-tag">LEVEL &amp; ZONA</span><span class="pn-time">' + esc(PC.tag) + ' &middot; ' + esc(tf) + ' &middot; ' + wibHM(Date.now()) + ' WIB</span></div>';
+  if (!d) {
+    h += '<div class="sm-why">Data level &amp; zona belum tersedia &mdash; menunggu candle cukup.</div>';
+    return h;
+  }
+  function dist(x) { return (x >= 0 ? '+' : '') + f2(x); }
+  var sr = [];
+  d.res.forEach(function (r, i) { sr.push('R' + (i + 1) + ' ' + f2(r.px) + ' (' + dist(r.dist) + ') · ' + r.st); });
+  d.sup.forEach(function (s, i) { sr.push('S' + (i + 1) + ' ' + f2(s.px) + ' (' + dist(s.dist) + ') · ' + s.st); });
+  h += '<div class="sm-why">S/R: ' + (sr.length ? sr.join(' | ') : '&mdash;') + '</div>';
+  var snd = [];
+  d.sndSup.forEach(function (z) { snd.push('Supply ' + z.type + ' ' + f2(z.lo) + '&ndash;' + f2(z.hi) + ' · skor ' + z.sc.toFixed(1) + ' · ' + z.st); });
+  d.sndDem.forEach(function (z) { snd.push('Demand ' + z.type + ' ' + f2(z.lo) + '&ndash;' + f2(z.hi) + ' · skor ' + z.sc.toFixed(1) + ' · ' + z.st); });
+  h += '<div class="sm-why">SND: ' + (snd.length ? snd.join(' | ') : 'tidak ada zona aktif di dekat harga') + '</div>';
+  var fv = [];
+  if (d.fvgBull) fv.push('bull ' + f2(d.fvgBull.lo) + '&ndash;' + f2(d.fvgBull.hi) + ' · ' + d.fvgBull.st);
+  if (d.fvgBear) fv.push('bear ' + f2(d.fvgBear.lo) + '&ndash;' + f2(d.fvgBear.hi) + ' · ' + d.fvgBear.st);
+  h += '<div class="sm-why">FVG: ' + (fv.length ? fv.join(' | ') : '&mdash;') + '</div>';
+  var iv = [];
+  if (d.ifvgBull) iv.push('bull ' + f2(d.ifvgBull.lo) + '&ndash;' + f2(d.ifvgBull.hi) + ' · ' + d.ifvgBull.st);
+  if (d.ifvgBear) iv.push('bear ' + f2(d.ifvgBear.lo) + '&ndash;' + f2(d.ifvgBear.hi) + ' · ' + d.ifvgBear.st);
+  h += '<div class="sm-why">IFVG: ' + (iv.length ? iv.join(' | ') : '&mdash;') + '</div>';
   return h;
+}
+function dtsSrRender(A) {
+  if (!A) return;
+  var box = document.getElementById('srBox');
+  if (!box) {
+    box = document.createElement('section');
+    box.id = 'srBox'; box.className = 'mapcard';
+    var kn = document.getElementById('knBox');
+    if (kn && kn.parentNode) kn.parentNode.insertBefore(box, kn.nextSibling);
+    else { var sc = document.getElementById('sigCard'); if (sc && sc.parentNode) sc.parentNode.insertBefore(box, sc.nextSibling); else return; }
+  }
+  var d = null;
+  try { d = dtsSrCollect(A); } catch (e) { d = null; }
+  box.innerHTML = dtsSrPanelHtml(d, A);
 }
 
 /* ── PING LOG ── */
@@ -3169,7 +3340,7 @@ function lockX(A,res){
 function run(A){var R=runCH(A),X=null;try{X=runSW(A,R)}catch(e){console.error(e)}
  if(X&&X.hold){if(!R.plan)R.msg=(R.msg?R.msg+' · ':'')+X.hold;X=null}
  var res=(X&&R.st!=='go')?X:R;try{res=lockX(A,res)}catch(e){console.error(e)}
- card(res);try{dtsKnRender(A,R,X)}catch(e){console.error(e)}window.SMCX.R=res;return res}
+ card(res);try{dtsKnRender(A,R,X)}catch(e){console.error(e)}try{dtsSrRender(A)}catch(e){console.error(e)}window.SMCX.R=res;return res}
 window.SMCX={run:run,R:null,reset:function(){ck='';CS=null;HS=null;TQ=0;XL=null;XD=null;XN=null;xlSave();this.R=null;var b=document.getElementById('smcxBox');if(b)b.innerHTML=''}};
 })();
 </script>
