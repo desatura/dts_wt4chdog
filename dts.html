@@ -659,6 +659,9 @@ async function loadTF(gran, force) {
     src = 'Binance ' + BIN_SYM + (PC.binOnly ? '' : ' (offset ' + sgn(off) + ')');
   }
   if (pk !== INS) return null;
+  /* Offset yang dipakai untuk menggeser bar (khusus Binance) dicatat per TF — dipakai dtsPivotDay
+     untuk mengembalikan bar D ke nilai mentah PAXG sebelum dijangkar ulang (level harian harus diam). */
+  (S._offByGran = S._offByGran || {})[gran] = (src.indexOf('Binance') === 0 && typeof off !== 'undefined') ? off : 0;
   S.candles[gran] = { asc: out, src: src, fetchedAt: Date.now() };
   S.cacheT[gran] = Date.now();
   return S.candles[gran];
@@ -2033,6 +2036,28 @@ function dtsTouchCount(L, bc, atr) {
   for (var q = 0; q < win.length; q++) { var c = win[q]; if (c.l - tol <= L && L <= c.h + tol) n++; }
   return n;
 }
+/* ── Level pivot harian: H/L/C hari tutup yang DIAM seharian ──
+   Dody 1 Des 2026: Camarilla S2 geser 3602→3599 mengikuti harga live. Penyebab: bar D dari
+   Binance PAXG digeser offset = harga live − close kemarin, jadi seluruh grid pivot ikut
+   naik-turun bersama harga live. Perbaikan di sini: (1) kembalikan bar ke nilai mentah PAXG
+   (kurangi offset yang dipakai loadTF, ctx.offLive), (2) jangkar ulang ke selisih OANDA−PAXG
+   yang sebenarnya (harga live − close PAXG M15 terakhir, ctx.live − ctx.paxgLast), (3) kunci
+   H/L/C per hari di localStorage — sekali dihitung, tampilannya tidak bergerak sampai hari
+   berganti, apa pun sumber/offset-nya nanti. Pin hanya ditulis bila jangkar dari spread
+   tersedia (bukan dari offset live yang sudah tercemar gerakan harga). */
+function dtsPivotDay(y, ctx) {
+  if (!y || !isFinite(y.h) || !isFinite(y.l) || !isFinite(y.c)) return null;
+  var dayKey = new Date(y.t).toISOString().slice(0, 10);
+  var pin = null;
+  try { pin = JSON.parse(localStorage.getItem('dts_pivot_' + dayKey) || 'null'); } catch (e) {}
+  if (pin && isFinite(pin.h) && isFinite(pin.l) && isFinite(pin.c) && pin.h >= pin.l) return { h: pin.h, l: pin.l, c: pin.c, pinned: true };
+  var offLive = (ctx && isFinite(ctx.offLive)) ? ctx.offLive : 0;
+  var anchor = offLive, anchored = false;
+  if (ctx && ctx.live != null && isFinite(ctx.live) && ctx.paxgLast != null && isFinite(ctx.paxgLast)) { anchor = ctx.live - ctx.paxgLast; anchored = true; }
+  var out = { h: y.h - offLive + anchor, l: y.l - offLive + anchor, c: y.c - offLive + anchor, pinned: false };
+  if (anchored) { try { localStorage.setItem('dts_pivot_' + dayKey, JSON.stringify({ h: out.h, l: out.l, c: out.c })); } catch (e) {} }
+  return out;
+}
 function dtsSrCollect(A) {
   if (!A || !A.bt || !A.atrQ) return null;
   var base = A.bt.base;
@@ -2086,7 +2111,13 @@ function dtsSrCollect(A) {
       var y = null, nowMs = Date.now();
       for (var di = Dav.length - 1; di >= 0; di--) { if (Dav[di].t + 864e5 <= nowMs) { y = Dav[di]; break; } }
       if (y && isFinite(y.h) && isFinite(y.l) && isFinite(y.c)) {
-        d.piv = pvlFn(y.h, y.l, y.c);
+        /* Level harian DIAM: H/L/C dikunci per hari via dtsPivotDay (lihat atas) — bukan lagi
+           bar D mentah yang ikut harga live lewat offset. */
+        var pxgLast = (typeof S !== 'undefined' && S.paxg && S.paxg.length) ? S.paxg[S.paxg.length - 1].c : null;
+        var pivDay = dtsPivotDay(y, { offLive: (typeof S !== 'undefined' && S._offByGran && isFinite(S._offByGran.D)) ? S._offByGran.D : 0, live: (typeof S !== 'undefined') ? S.live : null, paxgLast: pxgLast });
+        if (pivDay) d.piv = pvlFn(pivDay.h, pivDay.l, pivDay.c);
+      }
+      if (d.piv) {
         /* Hitungan sentuhan tiap level pivot/Camarilla (analisa pelemahan level: makin sering ditabrak
            makin tipis; >=3 sentuhan = melemah). */
         var tk = {};
