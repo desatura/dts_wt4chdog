@@ -1738,14 +1738,29 @@ async function fetchLearnedParams() {
 }
 function learnedMaybeRefresh() { if (Date.now() - LEARNED.fetchedAt > 15 * 60e3) fetchLearnedParams(); }
 function dtsLearnedRender() {
+  /* Belajar pindah ke Pengaturan (Dody 1 Des 2026): tab "📚 Belajar" di dxPanel,
+     bukan kartu di layar utama. Tab dibuat sekali (pola tab SMC); isi di-render tiap run. */
+  var tab = document.getElementById('dx-bl');
+  if (!tab) {
+    var tb = document.createElement('button');
+    tb.type = 'button'; tb.setAttribute('data-t', 'bl'); tb.textContent = '📚 Belajar';
+    var dxt = document.querySelector('.dxt');
+    if (dxt) dxt.appendChild(tb);
+    tab = document.createElement('div');
+    tab.className = 'dxb'; tab.id = 'dx-bl';
+    var pnl = document.getElementById('dxPanel');
+    if (pnl) pnl.appendChild(tab);
+    tb.onclick = function () {
+      Array.prototype.forEach.call(document.querySelectorAll('.dxt button,.dxb'), function (e) { e.classList.remove('on'); });
+      tb.classList.add('on'); tab.classList.add('on');
+    };
+  }
   var box = document.getElementById('learnBox');
   if (!box) {
     box = document.createElement('section');
     box.id = 'learnBox'; box.className = 'mapcard';
-    var kb = document.getElementById('knBox');
-    if (kb && kb.parentNode) kb.parentNode.insertBefore(box, kb.nextSibling);
-    else { var sc = document.getElementById('sigCard'); if (sc && sc.parentNode) sc.parentNode.insertBefore(box, sc.nextSibling); else return; }
   }
+  if (box.parentNode !== tab) tab.appendChild(box);
   var h = '<div class="sm"><div class="pn-h"><span class="pn-tag">BELAJAR &middot; DTS</span><span class="pn-time">' + (LEARNED.generated ? esc(LEARNED.generated) : 'belum termuat') + '</span></div>';
   if (!LEARNED.loaded || !LEARNED.data) {
     h += '<div class="sm-why">Parameter belajar belum termuat — pakai aturan dasar (floor RR 1,0).</div>';
@@ -2151,26 +2166,65 @@ function dtsPivotDay(y, ctx) {
   if (anchored) { try { localStorage.setItem('dts_pivot_' + dayKey, JSON.stringify({ h: out.h, l: out.l, c: out.c })); } catch (e) {} }
   return out;
 }
-/* ── DONCHIAN (Dody 1 Des 2026): info channel sistem VALIDATING ke panel Level & Zona ──
+/* ── DONCHIAN (Dody 1 Des 2026): info channel + ENTRY sistem VALIDATING ke panel ──
    D1-40 = channel 40 bar H4 (paper-test donchian-d1-40, mode C ratchet, bias D1 sticky);
    H1 = channel 40 bar H1 (paper-test donchian-h1, TF trading H1, channel & bias sama).
    Channel = 40 bar TERAKHIR yang sudah tutup (standar Donchian tampil).
    Bias D1 = sticky dari jebol channel D1-40 (walk-back bar D, rumus d1_state paper_forward.py)
    TANPA EMA200 — data D halaman cuma 90 bar, EMA200 butuh 200; ditulis jujur di panel.
-   Bukan sinyal entry — info saja; entry Donchian tetap lewat paper-test. */
+   ENTRY (paper-test run_donchian): sinyal = close bar terakhir jebol channel 40 bar
+   SEBELUMNYA (shift 1); entry HANYA searah bias D1 (bias 0 = tidak ada entry); entry =
+   open bar berikut ≈ close bar sinyal; SL = 2,5x ATR14; keluar = trail Chandelier 22-bar
+   (long: high 22 - 3xATR; short: low 22 + 3xATR). Bila belum ada sinyal: tampilkan
+   trigger (BUY > atas / SELL < bawah) + SL-nya, searah bias. */
 function dtsDonchian(px, atr) {
   if (typeof S === 'undefined' || !S.candles || px == null || !(atr > 0)) return null;
+  function atr14W(bars) {
+    if (!bars || bars.length < 15) return null;
+    var tr = [];
+    for (var i = 0; i < bars.length; i++) {
+      if (i === 0) tr.push(bars[i].h - bars[i].l);
+      else tr.push(Math.max(bars[i].h - bars[i].l, Math.abs(bars[i].h - bars[i - 1].c), Math.abs(bars[i].l - bars[i - 1].c)));
+    }
+    var n = 14, sum = 0, j, a;
+    for (j = 0; j < n; j++) sum += tr[j];
+    a = sum / n;
+    for (j = n; j < tr.length; j++) a = (a * (n - 1) + tr[j]) / n;
+    return a;
+  }
   function channel(tf, n) {
     var a = (S.candles[tf] && S.candles[tf].asc) ? S.candles[tf].asc : null;
     if (!a || a.length < n) return null;
     var b = a.slice(-n), up = -Infinity, lo = Infinity;
     b.forEach(function (c) { if (c.h > up) up = c.h; if (c.l < lo) lo = c.l; });
     if (!isFinite(up) || !isFinite(lo)) return null;
-    return { up: up, mid: (up + lo) / 2, lo: lo, n: n };
+    return { up: up, mid: (up + lo) / 2, lo: lo, n: n, bars: a };
   }
-  var d1 = channel('H4', 40), h1 = channel('H1', 40);
-  if (!d1 && !h1) return null;
-  /* Bias D1 sticky (channel saja): jebol atas 40-bar D -> BUY, jebol bawah -> SELL, else tahan. */
+  function variant(tf, bias) {
+    var ch = channel(tf, 40);
+    if (!ch) return null;
+    var bars = ch.bars, n = bars.length, a14 = atr14W(bars);
+    var hi22 = -Infinity, lo22 = Infinity;
+    for (var k = Math.max(0, n - 22); k < n; k++) { if (bars[k].h > hi22) hi22 = bars[k].h; if (bars[k].l < lo22) lo22 = bars[k].l; }
+    var v = { up: ch.up, mid: ch.mid, lo: ch.lo, n: 40, atr14: a14,
+      trailLong: (a14 != null) ? hi22 - 3 * a14 : null,
+      trailShort: (a14 != null) ? lo22 + 3 * a14 : null,
+      sig: 0, entry: null };
+    if (n > 40 && a14 != null) {
+      var up = -Infinity, lo = Infinity, last = bars[n - 1];
+      for (var j = n - 1 - 40; j < n - 1; j++) { if (bars[j].h > up) up = bars[j].h; if (bars[j].l < lo) lo = bars[j].l; }
+      var sig = 0;
+      if (last.c > up) sig = 1;
+      else if (last.c < lo) sig = -1;
+      v.sig = sig;
+      if (sig !== 0 && bias === sig) {
+        var entry = last.c, risk = 2.5 * a14;
+        v.entry = { dir: sig, price: entry, sl: sig > 0 ? entry - risk : entry + risk,
+          trail: sig > 0 ? v.trailLong : v.trailShort, risk: risk, chLevel: sig > 0 ? up : lo };
+      }
+    }
+    return v;
+  }
   var bias = 0, biasOk = false;
   var Dav = (S.candles.D && S.candles.D.asc) ? S.candles.D.asc : null;
   if (Dav && Dav.length > 40) {
@@ -2182,6 +2236,8 @@ function dtsDonchian(px, atr) {
     }
     biasOk = true;
   }
+  var d1 = variant('H4', bias), h1 = variant('H1', bias);
+  if (!d1 && !h1) return null;
   return { d1: d1, h1: h1, bias: bias, biasOk: biasOk, px: px };
 }
 function dtsSrCollect(A) {
@@ -2286,13 +2342,12 @@ function dtsSrCollect(A) {
   } catch (e) { d.don = null; }
   return d;
 }
-/* ── Verdict zona (Dody 1 Des 2026, koreksi): BUKAN aturan kaku "resistance reject->SELL".
+/* ── Verdict zona (Dody 1 Des 2026, koreksi 2): SIMPEL, satu kata — Lanjut Up /
+   Lanjut Down / Mantul Disini. Tanpa ambigu (tidak ada lagi "bila reject X, bila jebol Y").
    Analisa gabungan — tren (M15 + H1) + momentum (RSI/MACD/divergensi, lapis 2) + volume
-   (CMF/OBV/MFI, lapis 4) + bias Donchian D1 — menentukan apa arti reject di zona itu:
-   "reject -> potensi LANJUT BUY / LANJUT SELL / MANTUL" + arah bila jebol.
-   Logika: kemauan pasar NAIK (skor >= +2) -> support direject = lanjut BUY, resisten
-   direject = mantul (counter-trend), jebol resisten = lanjut BUY. Kemauan pasar TURUN
-   cerminnya. Campur/netral -> reject = mantul, jebol ikut arah jebol. */
+   (CMF/OBV/MFI, lapis 4) + bias Donchian D1 — skor >= +2 = pasar mau NAIK, <= -2 = TURUN.
+   Pasar NAIK: support = Lanjut Up, resisten = Mantul. Pasar TURUN: resisten = Lanjut Down,
+   support = Mantul. Campur/netral: Mantul Disini. */
 function dtsZoneVerdict(isRes, A, d) {
   function leanOf(tf, layer) {
     try { var sm = A && A.sums && A.sums[tf]; if (!sm || !sm.layers || !sm.layers[layer]) return 0; var L = sm.layers[layer].lean; return L === 'BULLISH' ? 1 : L === 'BEARISH' ? -1 : 0; } catch (e) { return 0; }
@@ -2300,12 +2355,9 @@ function dtsZoneVerdict(isRes, A, d) {
   var base = (A && A.bt) ? A.bt.base : 'M5';
   var score = leanOf('M15', 1) + leanOf('H1', 1) + leanOf(base, 2) + leanOf(base, 4);
   if (d && d.don && d.don.biasOk && d.don.bias) score += d.don.bias;
-  if (score >= 2) return isRes ? 'reject \u2192 potensi MANTUL \u00b7 break \u2192 potensi LANJUT BUY'
-                               : 'reject \u2192 potensi LANJUT BUY \u00b7 break \u2192 potensi TURUN';
-  if (score <= -2) return isRes ? 'reject \u2192 potensi LANJUT SELL \u00b7 break \u2192 potensi NAIK'
-                                : 'reject \u2192 potensi MANTUL \u00b7 break \u2192 potensi LANJUT SELL';
-  return isRes ? 'reject \u2192 potensi MANTUL \u00b7 break \u2192 potensi NAIK'
-               : 'reject \u2192 potensi MANTUL \u00b7 break \u2192 potensi TURUN';
+  if (score >= 2) return isRes ? 'Mantul Disini' : 'Lanjut Up';
+  if (score <= -2) return isRes ? 'Lanjut Down' : 'Mantul Disini';
+  return 'Mantul Disini';
 }
 function dtsSrPanelHtml(d, A) {
   var tf = (A && A.bt) ? (A.bt.label || A.bt.base) : (d ? d.tf : '');
@@ -2404,6 +2456,19 @@ function dtsSrPanelHtml(d, A) {
     if (dn.d1) h += '<div class="sm-why">D1-40 (H4): ' + f2(dn.d1.lo) + '&ndash;' + f2(dn.d1.up) + ' &middot; tengah ' + f2(dn.d1.mid) + ' &middot; harga ' + donPos(dn.d1) + '</div>';
     if (dn.h1) h += '<div class="sm-why">H1: ' + f2(dn.h1.lo) + '&ndash;' + f2(dn.h1.up) + ' &middot; tengah ' + f2(dn.h1.mid) + ' &middot; harga ' + donPos(dn.h1) + '</div>';
     h += '<div class="sm-why">Bias D1: ' + (dn.biasOk ? (dn.bias > 0 ? 'BUY' : dn.bias < 0 ? 'SELL' : 'NETRAL') : '&mdash;') + ' (channel saja, tanpa EMA200 &mdash; data D 90 bar)</div>';
+    function donEntryLine(v, label) {
+      if (!v) return '';
+      if (v.entry) {
+        var e = v.entry;
+        return '&#128293; ENTRY ' + label + ' ' + (e.dir > 0 ? 'BUY' : 'SELL') + ' @ ' + f2(e.price) + ' &middot; SL ' + f2(e.sl) + ' &middot; Trail ' + f2(e.trail) + ' (break ' + f2(e.chLevel) + ')';
+      }
+      if (v.atr14 == null) return label + ': data ATR belum cukup.';
+      if (dn.biasOk && dn.bias > 0) return label + ': ENTRY BUY bila close > ' + f2(v.up) + ' &middot; SL ' + f2(v.up - 2.5 * v.atr14);
+      if (dn.biasOk && dn.bias < 0) return label + ': ENTRY SELL bila close < ' + f2(v.lo) + ' &middot; SL ' + f2(v.lo + 2.5 * v.atr14);
+      return label + ': bias NETRAL &mdash; tunggu bias &middot; BUY > ' + f2(v.up) + ' / SELL < ' + f2(v.lo);
+    }
+    if (dn.d1) h += '<div class="sm-why">' + donEntryLine(dn.d1, 'D1-40') + '</div>';
+    if (dn.h1) h += '<div class="sm-why">' + donEntryLine(dn.h1, 'H1') + '</div>';
   }
   return h;
 }
