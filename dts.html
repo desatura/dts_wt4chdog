@@ -49,7 +49,7 @@ footer{color:var(--mut);font-size:11px;text-align:center;padding:6px}
 .jw{overflow-x:auto}table.jt{width:100%;border-collapse:collapse;font-size:11px}.jt th,.jt td{border-bottom:1px solid var(--line);padding:3px 4px;text-align:right;white-space:nowrap}.jt th:first-child,.jt td:first-child{text-align:left}.jt a{cursor:pointer;color:var(--acc);text-decoration:underline;margin-right:4px}
 #ticker{display:flex;gap:6px;overflow-x:auto;margin:6px 0;scrollbar-width:none}#ticker::-webkit-scrollbar{display:none}
 .nw{flex:0 0 auto;border:1px solid var(--line);border-left:3px solid #666;border-radius:6px;padding:4px 8px;background:var(--panel);font-size:11px;max-width:240px}.nw.nh{border-left-color:var(--red)}.nw.nm{border-left-color:var(--acc)}
-.nw .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nw .s{display:flex;justify-content:space-between;gap:8px}
+.nw .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nw .s{display:flex;justify-content:space-between;gap:8px}.nw{cursor:pointer}.nw:hover{border-color:var(--acc)}.npa{margin-top:6px;border-top:1px dashed var(--line);padding-top:6px}.npa .small{margin:2px 0;line-height:1.55}
 #newspop{position:fixed;top:12px;left:50%;transform:translateX(-50%);width:min(420px,94vw);background:var(--panel);border:2px solid var(--red);border-radius:10px;padding:12px;z-index:30;display:none}
 .al{font-size:11px;padding:2px 0;border-bottom:1px dashed var(--line)}
 #dxLog{max-height:260px;overflow-y:auto;margin:6px 0}.cm{margin:4px 0;padding:6px 8px;border-radius:6px;font-size:12px;white-space:pre-wrap;word-break:break-word}.cm.u{background:var(--yelbg)}.cm.a{background:var(--panel2)}
@@ -313,7 +313,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
 <h5>Paper Trade (simulasi)</h5>
 <ul><li>Buka <b>⚙ Menu → 📈 Paper Trade</b>, pilih setup: <b>NY Breakout IG-2</b> (range London + candle NY 13:30/14:30 UTC, entry limit Fib, TP 2R) atau <b>Swing H1</b> (pullback Fib 50–61,8% dari leg H1 terakhir, TP extension 1,272).</li><li>Setup yang terbentuk dicatat otomatis; TP/SL dideteksi dari harga live. Bukan posisi sungguhan — tidak ada uang yang dipertaruhkan. Riwayat tersimpan di HP ini saja.</li></ul>
 <h5>Tips</h5>
-<ul><li><b>Alert berita</b> aktif untuk semua impact (HIGH, MEDIUM, LOW): 5 menit sebelum rilis muncul notif + bunyi + suara. Notif tetap tampil sampai kamu <b>klik</b> notifnya.</li><li>Aktifkan <b>Bunyi alert</b> dan <b>Suara</b> di ⚙ Menu → Berita &amp; Alert supaya tidak ketinggalan sinyal.</li><li>Browser butuh satu klik/ketuk di halaman sebelum bisa memutar suara.</li><li>Biarkan halaman tetap terbuka agar sinyal dan pengingat adzan berjalan.</li></ul>
+<ul><li><b>Alert berita</b> aktif untuk semua impact (HIGH, MEDIUM, LOW): 5 menit sebelum rilis muncul notif + bunyi + suara. Notif tetap tampil sampai kamu <b>klik</b> notifnya.</li><li><b>Analisa berita:</b> klik berita di ticker untuk melihat analisa — apa beritanya, skenario di atas / di bawah ekspektasi → USD → emas, dan level emas yang diwaspadai. Berlaku untuk HIGH &amp; MEDIUM impact.</li><li>Aktifkan <b>Bunyi alert</b> dan <b>Suara</b> di ⚙ Menu → Berita &amp; Alert supaya tidak ketinggalan sinyal.</li><li>Browser butuh satu klik/ketuk di halaman sebelum bisa memutar suara.</li><li>Biarkan halaman tetap terbuka agar sinyal dan pengingat adzan berjalan.</li></ul>
 <div class="small mut" style="margin-top:10px">Ini bukan nasihat keuangan. Trading berisiko — gunakan manajemen risiko.</div>
 </div></div></div>
 <div id="dxPanel" class="dx">
@@ -3068,6 +3068,55 @@ var sys=(c.nxPrompt||'Kamu analis trading disiplin.')+'\nKamu asisten DTS Super 
 st('dxAiSt','AI berpikir…');try{var a=await aiCall(sys,DX.hist.slice(-8),[{k:'t',v:q||'Tolong analisa lampiran ini.'}].concat(fl));DX.hist.push({role:'user',content:(q||'(lampiran)')+nm},{role:'assistant',content:a});logAdd('a',a);st('dxAiSt','OK','g')}catch(e){logAdd('a','⚠ '+e.message);st('dxAiSt','Gagal: '+e.message,'r')}};
 /* ── berita (port DTS) ── */
 function impI(i){return i==='HIGH'?'High impact':i==='MEDIUM'?'Medium impact':'Low impact'}
+/* ── analisa berita High/Mid impact: apa beritanya, skenario vs ekspektasi → USD → emas, level yang diwaspadai ── */
+var NEWS_KIND=[
+{k:['ISM','Manufacturing'],apa:'Survei manajer pembelian pabrik AS; di atas 50 = manufaktur ekspansi.',usd:1,note:'Perhatikan sub-indeks Prices Paid (inflasi) & Employment.'},
+{k:['ISM','Services'],apa:'Survei manajer pembelian sektor jasa AS (bagian terbesar ekonomi); di atas 50 = ekspansi.',usd:1,note:'Jasa lebih besar dari manufaktur — dampak ke USD biasanya lebih kuat.'},
+{k:['Non-Farm'],apa:'Jumlah pekerjaan baru di luar pertanian; rilis paling berpengaruh ke USD & arah Fed.',usd:1,note:'Dibaca bersama Unemployment Rate & upah per jam (Average Hourly Earnings).'},
+{k:['Nonfarm Payrolls'],apa:'Jumlah pekerjaan baru di luar pertanian; rilis paling berpengaruh ke USD & arah Fed.',usd:1,note:'Dibaca bersama Unemployment Rate & upah per jam (Average Hourly Earnings).'},
+{k:['Unemployment Rate'],apa:'Tingkat pengangguran AS; naik = pasar kerja melemah.',usd:-1,note:'Biasanya rilis bersamaan dengan NFP.'},
+{k:['CPI'],apa:'Inflasi harga konsumen AS; penentu utama arah suku bunga Fed.',usd:1,note:'Perhatikan Core CPI (di luar makanan & energi).'},
+{k:['Federal Funds Rate'],apa:'Suku bunga acuan Fed + pernyataan & proyeksi (dot plot).',usd:1,note:'Konferensi pers Powell 30 menit setelah rilis sering menggerakkan lebih besar.'},
+{k:['FOMC'],apa:'Pernyataan / notulen rapat Fed; isyarat arah suku bunga berikutnya.',usd:1,note:'Nada hawkish (keras) → USD menguat; dovish (lunak) → USD melemah.'},
+{k:['JOLTS'],apa:'Jumlah lowongan kerja AS; ukuran ketatnya pasar tenaga kerja.',usd:1,note:'Rilis bersamaan dengan ISM Manufacturing tiap awal bulan.'},
+{k:['ADP'],apa:'Pekerjaan sektor swasta versi ADP; pemanasan sebelum NFP.',usd:1,note:'Sering meleset dari NFP — jangan jadikan patokan tunggal.'},
+{k:['Retail Sales'],apa:'Penjualan ritel AS; ukuran belanja konsumen.',usd:1,note:'Perhatikan Core Retail Sales (di luar otomotif).'},
+{k:['GDP'],apa:'Pertumbuhan ekonomi AS kuartalan.',usd:1,note:'Revisi GDP biasanya lebih kecil dampaknya dari rilis pertama.'},
+{k:['PPI'],apa:'Inflasi di tingkat produsen; pendahulu CPI.',usd:1,note:'Dibaca bersama CPI di minggu yang sama.'},
+{k:['Durable Goods'],apa:'Pesanan barang tahan lama (mesin, pesawat, dll).',usd:1,note:'Perhatikan Core Durable Goods (di luar transportasi).'},
+{k:['Consumer Sentiment'],apa:'Kepercayaan konsumen AS versi Univ. Michigan.',usd:1,note:'Perhatikan juga ekspektasi inflasi 1 tahun di survei yang sama.'},
+{k:['Michigan'],apa:'Survei Univ. Michigan: sentimen & ekspektasi inflasi konsumen AS.',usd:1,note:'Perhatikan ekspektasi inflasi 1 tahun — itu yang sering menggerakkan USD.'},
+{k:['Trade Balance'],apa:'Selisih ekspor-impor AS.',usd:1,note:'Dampak ke emas biasanya kecil.'},
+{k:['Building Permits'],apa:'Izin bangunan baru AS; indikator sektor perumahan.',usd:1,note:'Dampak ke emas biasanya kecil.'},
+{k:['Crude Oil Inventories'],apa:'Stok minyak mentah AS; penggerak harga minyak, bukan emas.',usd:0,note:'Dampak langsung ke emas kecil; hanya relevan bila menggerakkan sentimen risiko.'}
+];
+function newsKind(t){var u=String(t||'').toUpperCase(),i,j,k;for(i=0;i<NEWS_KIND.length;i++){k=NEWS_KIND[i].k;for(j=0;j<k.length;j++){if(u.indexOf(k[j].toUpperCase())<0)break}if(j===k.length)return NEWS_KIND[i]}return null}
+function newsLevels(){var r='',s='',px='';if(DX.A&&DX.A.nl){var ab=DX.A.nl.above||[],bl=DX.A.nl.below||[];if(ab.length)r=ab.slice(0,2).map(function(x){return f2(x.level)}).join(' · ');if(bl.length)s=bl.slice(0,2).map(function(x){return f2(x.level)}).join(' · ')}if(DX.A&&DX.A.price!=null)px=f2(DX.A.price);if(!r&&!s)return'';var an=String(PC.label||'').indexOf('XAU')>=0?'emas':PC.label;return'<div class="small"><b>Level '+an+(px?' ('+px+')':'')+':</b> R '+(r||'-')+' · S '+(s||'-')+'</div>'}
+function newsAnalysis(n){
+ if(n.impact==='LOW')return'<div class="npa"><div class="small mut">Low impact — dampak ke harga biasanya kecil; cukup ketahui saja.</div></div>';
+ var an=String(PC.label||'').indexOf('XAU')>=0?'emas':PC.label;
+ var h='<div class="npa">',us=(String(n.country||'').toUpperCase()==='USD'),kd=us?newsKind(n.title):null;
+ if(!us){h+='<div class="small">🌍 Berita '+esc(n.country)+' — dampak langsung ke '+an+' kecil; yang menggerakkan harga tetap berita USD &amp; sentimen risiko.</div>'}
+ else if(!kd){h+='<div class="small">Berita USD '+esc(n.impact)+' impact — bandingkan hasil rilis dengan forecast di atas: hasil di atas ekspektasi biasanya menguatkan USD ('+an+' tertekan), di bawah ekspektasi melemahkan USD ('+an+' naik).</div>'}
+ else{
+  h+='<div class="small"><b>Apa ini:</b> '+kd.apa+'</div>';
+  if(kd.usd===0){h+='<div class="small"><b>Aturan baca:</b> dampak langsung ke '+an+' kecil — lihat sentimen risiko, bukan arah USD.</div>'}
+  else{
+   var up=kd.usd===1;
+   h+='<div class="small">▲ <b>Di atas ekspektasi</b> → '+(up?'USD menguat → '+an+' tertekan, waspadai S':'USD melemah → '+an+' naik, waspadai R')+'</div>';
+   h+='<div class="small">▼ <b>Di bawah ekspektasi</b> → '+(up?'USD melemah → '+an+' naik, waspadai R':'USD menguat → '+an+' tertekan, waspadai S')+'</div>';
+   h+='<div class="small">● <b>Sesuai ekspektasi</b> → reaksi kecil, harga lanjut teknikal.</div>';
+  }
+  if(kd.note)h+='<div class="small mut">💡 '+kd.note+'</div>';
+ }
+ h+=newsLevels();
+ h+='<div class="small mut">⏳ Jangan entry sebelum rilis — tunggu close M5 pertama setelah rilis, ikut arah jebolnya level pakem. Spread melebar saat rilis.</div></div>';
+ return h;
+}
+function showNewsDetail(ix){var n=DX.TICKUP&&DX.TICKUP[ix];if(!n)return;var hi=n.impact==='HIGH',lo=n.impact==='LOW';
+var el=document.createElement('div');el.className='npcard '+(hi?'h':lo?'l':'m');el.title='Klik untuk menutup';
+el.innerHTML='<div class="nph"><b class="'+(hi?'r':lo?'mut':'y')+'">📰 ANALISA · '+n.impact+' IMPACT · '+esc(n.country)+'</b><span class="npx">klik untuk tutup ✕</span></div><b>'+esc(n.title)+'</b><div class="small"><span class="mut">Forecast:</span> '+esc(n.forecast||'-')+' &nbsp; <span class="mut">Prev:</span> '+esc(n.previous||'-')+' &nbsp; <span class="mut">Rilis:</span> '+wibHM(n.date.getTime())+' WIB</div>'+newsAnalysis(n)+'<div class="npc y"></div>';
+var c={el:el,t:n.date.getTime()};el.onclick=function(){npDrop(c)};NP.cards.push(c);g('newspop').appendChild(el);g('newspop').style.display='flex';npTick();clearInterval(NT.cd);NT.cd=setInterval(npTick,1000)}
 async function fetchNews(){if(!g('dxNews').checked){DX.NEWS=[];renderTicker();return}var all=[],i,r,d,L=['./news.json','./news_next.json'];
 for(i=0;i<L.length;i++){try{r=await tFetch(L[i]+'?t='+Date.now(),6000);if(r.ok){d=await r.json();if(Array.isArray(d))all=all.concat(d)}}catch(e){}}
 if(!all.length){var W=['https://nfs.faireconomy.media/ff_calendar_thisweek.json','https://nfs.faireconomy.media/ff_calendar_nextweek.json'];for(i=0;i<W.length;i++){try{r=await workerFetch(W[i],8000);d=(r&&typeof r.json==='function')?await r.json():r;if(Array.isArray(d))all=all.concat(d)}catch(e){}}}
@@ -3075,7 +3124,7 @@ if(!all.length){g('ticker').innerHTML='<span class="r small">⚠ kalender berita
 DX.NEWS=all.map(function(n){return{title:n.title||'-',country:n.country||'-',date:new Date(n.date),impact:String(n.impact||'Low').toUpperCase(),forecast:n.forecast||'',previous:n.previous||''}}).filter(function(n){return!isNaN(n.date.getTime())&&/^(HIGH|MEDIUM|LOW)$/.test(n.impact)}).sort(function(a,b){return a.date-b.date});checkNews()}
 function renderTicker(){var el=g('ticker'),now=Date.now();if(!g('dxNews').checked){el.innerHTML='';return}var fut=DX.NEWS.filter(function(n){return n.date.getTime()>now-72e5}),up=fut.filter(function(n){return n.impact!=='LOW'}).concat(fut.filter(function(n){return n.impact==='LOW'})).slice(0,4).sort(function(a,b){return a.date-b.date});
 if(!up.length){el.innerHTML='<span class="mut small">📰 Tidak ada berita dalam waktu dekat.</span>';return}var tx=el.scrollLeft;
-el.innerHTML=up.map(function(n){var m=(n.date.getTime()-now)/6e4,lv=m<0,w=lv?'LIVE':m<60?'T-'+Math.round(m)+'m':m<1440?'T-'+(m/60).toFixed(1)+'h':'T-'+(m/1440).toFixed(1)+'d',k=n.impact==='HIGH'?'nh':n.impact==='MEDIUM'?'nm':'nl';return'<div class="nw '+k+'" title="'+impI(n.impact)+'"><div class="t"><b>'+esc(n.country)+'</b> '+esc(n.title)+'</div><div class="s"><span>'+wibHM(n.date.getTime())+'</span><b class="'+(lv?'r':m<60?'y':'')+'">'+w+'</b></div></div>'}).join('');if(tx>0)el.scrollLeft=tx}
+DX.TICKUP=up;el.innerHTML=up.map(function(n,ix){var m=(n.date.getTime()-now)/6e4,lv=m<0,w=lv?'LIVE':m<60?'T-'+Math.round(m)+'m':m<1440?'T-'+(m/60).toFixed(1)+'h':'T-'+(m/1440).toFixed(1)+'d',k=n.impact==='HIGH'?'nh':n.impact==='MEDIUM'?'nm':'nl';return'<div class="nw '+k+'" title="'+impI(n.impact)+' — klik untuk analisa" onclick="showNewsDetail('+ix+')"><div class="t"><b>'+esc(n.country)+'</b> '+esc(n.title)+'</div><div class="s"><span>'+wibHM(n.date.getTime())+'</span><b class="'+(lv?'r':m<60?'y':'')+'">'+w+'</b></div></div>'}).join('');if(tx>0)el.scrollLeft=tx}
 var NP={cards:[]};
 function stopAl(){clearInterval(NT.alarm);clearTimeout(NT.stop)}
 function npTick(){NP.cards.forEach(function(c){var l=(c.t-Date.now())/1e3;c.el.querySelector('.npc').textContent=l<=0?'🔴 SEDANG RILIS':'⏳ rilis dalam '+Math.floor(l/60)+'m '+Math.floor(l%60)+'s'})}
@@ -3083,7 +3132,7 @@ function npDrop(c){if(c.el.parentNode)c.el.parentNode.removeChild(c.el);NP.cards
 function closePop(){NP.cards.slice().forEach(function(c){if(c.el.parentNode)c.el.parentNode.removeChild(c.el)});NP.cards=[];g('newspop').style.display='none';stopAl();clearInterval(NT.cd)}
 function showNews(n){var hi=n.impact==='HIGH',lo=n.impact==='LOW',sq=hi?[[1000,700,1000,700],'square']:lo?[[600],'sine']:[[800,800],'sine'],lv=hi?'TINGGI':lo?'RENDAH':'SEDANG';
 var el=document.createElement('div');el.className='npcard '+(hi?'h':lo?'l':'m');el.title='Klik untuk menutup';
-el.innerHTML='<div class="nph"><b class="'+(hi?'r':lo?'mut':'y')+'">⚠ '+n.impact+' IMPACT · '+esc(n.country)+'</b><span class="npx">klik untuk tutup ✕</span></div><b>'+esc(n.title)+'</b><div class="small"><span class="mut">Forecast:</span> '+esc(n.forecast||'-')+' &nbsp; <span class="mut">Prev:</span> '+esc(n.previous||'-')+' &nbsp; <span class="mut">Rilis:</span> '+wibHM(n.date.getTime())+' WIB</div><div class="npc y"></div>';
+el.innerHTML='<div class="nph"><b class="'+(hi?'r':lo?'mut':'y')+'">⚠ '+n.impact+' IMPACT · '+esc(n.country)+'</b><span class="npx">klik untuk tutup ✕</span></div><b>'+esc(n.title)+'</b><div class="small"><span class="mut">Forecast:</span> '+esc(n.forecast||'-')+' &nbsp; <span class="mut">Prev:</span> '+esc(n.previous||'-')+' &nbsp; <span class="mut">Rilis:</span> '+wibHM(n.date.getTime())+' WIB</div>'+newsAnalysis(n)+'<div class="npc y"></div>';
 var c={el:el,t:n.date.getTime()};el.onclick=function(){npDrop(c)};NP.cards.push(c);g('newspop').appendChild(el);g('newspop').style.display='flex';npTick();clearInterval(NT.cd);NT.cd=setInterval(npTick,1000);
 alertP('📰 '+n.impact+' '+n.country+' · '+n.title+' · '+wibHM(n.date.getTime())+' WIB',hi?'r':'y');
 stopAl();beep(sq[0],sq[1]);NT.alarm=setInterval(function(){beep(sq[0],sq[1])},3000);NT.stop=setTimeout(stopAl,lo?6e3:6e4);
