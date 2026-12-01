@@ -316,7 +316,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
 <div class="small mut" style="margin-top:10px">Ini bukan nasihat keuangan. Trading berisiko — gunakan manajemen risiko.</div>
 </div></div></div>
 <div id="dxPanel" class="dx">
-<div class="dxh"><b>⚙ Menu DTS Pakem</b><span style="flex:1"></span><button id="dxX" class="ghost" type="button">✕</button></div>
+<div class="dxh"><b>⚙ Menu DTS Super Scalping</b><span style="flex:1"></span><button id="dxX" class="ghost" type="button">✕</button></div>
 <div class="dxt"><button data-t="ds" class="on" type="button">🎛 Dasar</button><button data-t="bc" type="button">📣 Broadcast</button><button data-t="jr" type="button">📓 Jurnal</button><button data-t="pt" type="button">📈 Paper Trade</button><button data-t="ai" type="button">🤖 AI</button><button data-t="az" type="button">🕌 Adzan</button><button data-t="nw" type="button">📰 Berita &amp; Alert</button></div>
 <div class="dxb on" id="dx-ds">
 <div class="grp"><div class="grp-h">Instrumen &amp; Timeframe</div>
@@ -442,7 +442,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
 <script>
 'use strict';
 /* ══════════════════════════════════════════════════════════════
-   DTS Pakem Live XAU — port JS dari pakem Python (analisa.py +
+   DTS Super Scalping Live XAU — port JS dari pakem Python (analisa.py +
    ind-calc.py + ind-retail.py + patterns.py + structure.py).
    Cara koneksi disalin persis dari DTS Watchdog (workerFetch,
    pollOanda, workerCandles, loadCandles, binRest, oaDelta).
@@ -2261,7 +2261,7 @@ function marketState(sm) {
 }
 function outHtml(A, line) {
   var v = A.verdict, d = v.dir, col = d > 0 ? 'g' : d < 0 ? 'r' : 'y', sm = A.sums ? A.sums[A.bt.base] : null, ms = marketState(sm), tags = '';
-  var h = '<div class="pn-h"><span class="pn-tag">DTS PAKEM</span><span class="pn-time">' + esc(PC.tag) + ' · ' + esc(A.bt.label || A.bt.base) + ' · ' + wibHM(closeT(A)) + ' WIB</span></div>';
+  var h = '<div class="pn-h"><span class="pn-tag">DTS SUPER SCALPING</span><span class="pn-time">' + esc(PC.tag) + ' · ' + esc(A.bt.label || A.bt.base) + ' · ' + wibHM(closeT(A)) + ' WIB</span></div>';
   if (d !== 0) {
     h += '<div class="sm-top"><div class="sm-ar ' + col + '">' + (d > 0 ? '↗' : '↘') + '</div><div><div class="sm-dir ' + col + '">' + (d > 0 ? 'BUY' : 'SELL') + ' <small>NOW</small></div><div class="sm-st">' + esc(v.style || '') + (v.divOpp ? ' · divergensi lawan' : '') + '</div></div></div>'
       + '<div class="sm-g"><div><span>ENTRY</span><b>' + f2(v.entry) + '</b></div><div><span>STOP LOSS</span><b class="r">' + f2(v.sl) + '</b></div><div><span>TARGET</span><b class="g">' + f2(v.tp1) + '</b></div></div>'
@@ -2710,7 +2710,7 @@ function msg(tr,k,ai){var b=tr.dir>0,rr=Math.abs(tr.tp-tr.entry)/Math.abs(tr.ent
 if(k==='V')s=(b?'🟢':'🔴')+' ENTRY VALID ['+dtsSrcLbl(tr.src)+'] · '+(b?'BUY':'SELL')+' '+(tr.pl||'XAUUSD')+' ('+tr.tf+')\nEntry '+f2(tr.entry,tr.dec||2)+' | SL '+f2(tr.sl,tr.dec||2)+' | TP '+f2(tr.tp,tr.dec||2)+' | RR 1:'+rr.toFixed(1)+'\n'+tr.style;
 else s=(tr.res==='TP'?'🎯 TP HIT':'🛑 SL HIT')+' · '+(b?'BUY':'SELL')+' '+(tr.pl||'XAUUSD')+' ('+tr.tf+')\nEntry '+f2(tr.entry,tr.dec||2)+' | SL '+f2(tr.sl,tr.dec||2)+' | TP '+f2(tr.tp,tr.dec||2)+'\nKeluar '+f2(tr.exit,tr.dec||2)+' | '+(tr.R>=0?'+':'')+tr.R.toFixed(2)+'R\n'+statTxt();
 if(ai)s+='\n🤖 Opini AI: '+ai.aksi+' · '+ai.yakin+'/100 — '+ai.alasan;return s+'\n⚠ Bukan nasihat keuangan. Patuhi SL.'}
-g('dxTest').onclick=async function(){save();st('dxBSt','Mengirim…');try{var ct=kJebol({t:Date.now(),pl:PC.label,tf:'M5',dec:PC.dec,dir:1,level:PC.openMon||100,next:(PC.openMon||100)+PC.step,close:(PC.openMon||100)+PC.slBuf,why:'ini hanya tes'});ct.status='TES — BUKAN SINYAL';ct.info=['Contoh tampilan kartu. Angka di bawah bukan data pasar.'];ct.sub='Contoh angka untuk tes tampilan.';ct.badge='TES';if(S.analysis&&S.analysis.verdict){ct=kAnalisa(S.analysis);ct.tag='TES'}await bsend('✅ Tes broadcast DTS Pakem Live berhasil.',ct);st('dxBSt','Terkirim ✓','g')}catch(e){st('dxBSt','Gagal: '+e.message,'r')}};
+g('dxTest').onclick=async function(){save();st('dxBSt','Mengirim…');try{var ct=kJebol({t:Date.now(),pl:PC.label,tf:'M5',dec:PC.dec,dir:1,level:PC.openMon||100,next:(PC.openMon||100)+PC.step,close:(PC.openMon||100)+PC.slBuf,why:'ini hanya tes'});ct.status='TES — BUKAN SINYAL';ct.info=['Contoh tampilan kartu. Angka di bawah bukan data pasar.'];ct.sub='Contoh angka untuk tes tampilan.';ct.badge='TES';if(S.analysis&&S.analysis.verdict){ct=kAnalisa(S.analysis);ct.tag='TES'}await bsend('✅ Tes broadcast DTS Super Scalping Live berhasil.',ct);st('dxBSt','Terkirim ✓','g')}catch(e){st('dxBSt','Gagal: '+e.message,'r')}};
 /* ── AI ── */
 function uShow(){var u=DX.usage;g('dxUse').textContent=u&&u.calls?'Pemakaian token sesi ini: '+u.total.toLocaleString('id-ID')+' ('+u.calls+' panggilan · terakhir '+u.last.toLocaleString('id-ID')+'). Kuota akun tidak bisa dibaca dari API.':'Pemakaian token: belum ada panggilan AI.'}
 async function aiCall(sys,hist,parts){var c=DX.cfg,url=(c.nxUrl||'').replace(/\/+$/,''),key=c.nxKey;if(!url||!key||!c.nxModel)throw new Error('isi URL, model & key AI dulu');var an=/anthropic\.com/.test(url),res;
@@ -2741,7 +2741,7 @@ else if(ty==='application/pdf'||/\.pdf$/i.test(n)){if(f.size>9e6)throw new Error
 else{var tx=await rd(f,'t');if(tx.slice(0,2000).indexOf('\u0000')>=0)throw new Error('format tidak didukung');DX.files.push({k:'t',name:n,v:'[FILE '+n+']\n'+tx.slice(0,60000)})}}
 g('dxFile').onchange=async function(){var fs=Array.prototype.slice.call(this.files);this.value='';for(var i=0;i<fs.length;i++){try{await addFile(fs[i])}catch(e){alertP('Lampiran '+fs[i].name+': '+e.message,'r')}}chips()};
 g('dxSend').onclick=async function(){var q=g('dxQ').value.trim();if(!q&&!DX.files.length)return;save();var c=DX.cfg,fl=DX.files.slice(),nm=fl.length?' [lampiran: '+fl.map(function(f){return f.name}).join(', ')+']':'';DX.files=[];chips();g('dxQ').value='';logAdd('u',(q||'(lampiran)')+nm);
-var sys=(c.nxPrompt||'Kamu analis trading disiplin.')+'\nKamu asisten DTS Pakem Live '+PC.label+'. Jawab ringkas, bahasa Indonesia, jangan menjamin profit. Data live (JSON): '+JSON.stringify(snap());
+var sys=(c.nxPrompt||'Kamu analis trading disiplin.')+'\nKamu asisten DTS Super Scalping Live '+PC.label+'. Jawab ringkas, bahasa Indonesia, jangan menjamin profit. Data live (JSON): '+JSON.stringify(snap());
 st('dxAiSt','AI berpikir…');try{var a=await aiCall(sys,DX.hist.slice(-8),[{k:'t',v:q||'Tolong analisa lampiran ini.'}].concat(fl));DX.hist.push({role:'user',content:(q||'(lampiran)')+nm},{role:'assistant',content:a});logAdd('a',a);st('dxAiSt','OK','g')}catch(e){logAdd('a','⚠ '+e.message);st('dxAiSt','Gagal: '+e.message,'r')}};
 /* ── berita (port DTS) ── */
 function impI(i){return i==='HIGH'?'High impact':i==='MEDIUM'?'Medium impact':'Low impact'}
@@ -3306,7 +3306,7 @@ function comb(){var box=g('sigBox');if(!box)return;var A=SMC.A||S.analysis,ol=g(
  try{ms=marketState(A.sums?A.sums[A.bt.base]:null)}catch(e){}
  if(A.verdict.dir===0&&S.stDir)tags+='<span class="mst '+(S.stDir>0?'g':'r')+'">'+(S.stDir>0?'↗ LANJUT NAIK':'↘ LANJUT TURUN')+'</span>';
  if(ms)tags+='<span class="mst '+MST[ms.k].c+'">'+ms.k+'</span>';
- var h='<div class="sm '+(dv>0?'sm-b':dv<0?'sm-s':'sm-w')+'"><div class="pn-h"><span class="pn-tag">'+(dv&&/^(smcx|smc|wick)$/.test(v.src||'')?esc(dtsSrcLbl(v.src))+' · bukan Pakem':'DTS PAKEM')+' · '+esc(tf)+'</span><span class="pn-time">'+esc(PC.tag)+' · '+wibHM(closeT(A))+' WIB</span></div>';
+ var h='<div class="sm '+(dv>0?'sm-b':dv<0?'sm-s':'sm-w')+'"><div class="pn-h"><span class="pn-tag">'+(dv&&/^(smcx|smc|wick)$/.test(v.src||'')?esc(dtsSrcLbl(v.src))+' · bukan Pakem':'DTS SUPER SCALPING')+' · '+esc(tf)+'</span><span class="pn-time">'+esc(PC.tag)+' · '+wibHM(closeT(A))+' WIB</span></div>';
  if(dv){h+='<div class="sm-top"><div class="sm-ar '+col+'">'+(dv>0?'↗':'↘')+'</div><div><div class="sm-dir '+col+'">'+nm(dv)+' <small>NOW</small></div><div class="sm-st">'+esc(v.style||'')+(v.src&&!/^(smcx|smc|wick)$/.test(v.src)?' · '+esc(dtsSrcLbl(v.src)):'')+(v.divOpp?' · divergensi lawan':'')+'</div></div></div>'+
   '<div class="sm-g"><div><span>ENTRY</span><b>'+f2(v.entry)+'</b></div><div><span>STOP LOSS</span><b class="r">'+f2(v.sl)+'</b></div><div><span>TARGET</span><b class="g">'+f2(v.tp1)+'</b></div></div>'+
   '<div class="sm-sub">RR 1 : '+(v.rr!=null?v.rr.toFixed(1):'—')+(v.tp2!=null?' · target 2: '+f2(v.tp2):'')+(v.locked?' · 🔒 entry terkunci '+wibHM(v.lockBar)+' WIB':'')+'</div>'+(v.why?'<div class="sm-why">'+esc(String(v.why).slice(0,160))+'</div>':'')}
