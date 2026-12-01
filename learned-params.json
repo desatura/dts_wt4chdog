@@ -1,10 +1,10 @@
 {
  "version": 1,
- "generated": "2026-12-01 11:14 WIB",
+ "generated": "2026-12-01 11:29 WIB",
  "source": "live-call-journal.json",
- "n_trades": 41,
- "n_r_known": 35,
- "win_rate_pct": 36.6,
+ "n_trades": 42,
+ "n_r_known": 36,
+ "win_rate_pct": 35.7,
  "rules": {
   "min_rr": 1.5,
   "min_rr_base": 1.0,
@@ -19,8 +19,8 @@
    "wr_pct": 27.3
   },
   "buy": {
-   "n": 15,
-   "wr_pct": 46.7
+   "n": 16,
+   "wr_pct": 43.8
   },
   "last10": {
    "n": 10,
@@ -28,8 +28,8 @@
    "wr_pct": 30.0
   },
   "sl_overshoot": {
-   "n_sl": 16,
-   "n_over": 10,
+   "n_sl": 17,
+   "n_over": 11,
    "worst_r": -2.78
   },
   "batal": {
@@ -37,8 +37,8 @@
    "pnl_usd": -19.18
   },
   "outliers": {
-   "total_r": 22.74,
-   "total_r_ex_gt5": -2.44,
+   "total_r": 21.23,
+   "total_r_ex_gt5": -3.95,
    "biggest_r": [
     7.57,
     7.0,
@@ -50,6 +50,6 @@
  "active": [
   "min_rr 1.50 (WR 10 terakhir 30.0% < 40%)",
   "SELL butuh RR>=1.50 (WR SELL 27.3%, n=22)",
-  "SL < 0.35x ATR M15 butuh RR>=2.0 (10/16 SL overshoot)"
+  "SL < 0.35x ATR M15 butuh RR>=2.0 (11/17 SL overshoot)"
  ]
 }
