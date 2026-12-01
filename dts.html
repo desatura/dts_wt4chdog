@@ -1265,9 +1265,14 @@ function volumeProfile(paxgAsc, offset) {
     if (upV >= dnV) { u++; acc += vol[u]; } else { d--; acc += vol[d]; }
   }
   var off = offset || 0;
+  var avgV = tot / bins, hvn = [];
+  for (var hv = 0; hv < bins; hv++) {
+    if (hv === pocI) continue;
+    if (vol[hv] >= 1.5 * avgV && vol[hv] >= (vol[hv - 1] || 0) && vol[hv] >= (vol[hv + 1] || 0)) hvn.push(lo + (hv + 0.5) * bw + off);
+  }
   return {
     poc: lo + (pocI + 0.5) * bw + off, vah: lo + (u + 1) * bw + off, val: lo + d * bw + off,
-    pocRaw: lo + (pocI + 0.5) * bw, vahRaw: lo + (u + 1) * bw, valRaw: lo + d * bw, totVol: tot
+    pocRaw: lo + (pocI + 0.5) * bw, vahRaw: lo + (u + 1) * bw, valRaw: lo + d * bw, totVol: tot, hvn: hvn
   };
 }
 
@@ -1435,9 +1440,11 @@ function evalGate(dir, ctx) {   /* dir: +1 BUY, -1 SELL */
   if (Math.abs(entry - sl) < risk0) sl = entry - dir * risk0;
   if (pk.tp1 != null) { tp1 = pk.tp1; tp2 = pk.tp2 != null ? pk.tp2 : tp1 + dir * Math.abs(tp1 - entry); }
   var rr = Math.abs(tp1 - entry) / Math.abs(entry - sl);
-  L[6] = { ok: rr >= rrMin, note: 'entry ' + f2(entry) + ' SL ' + f2(sl) + ' TP1 ' + f2(tp1) + ' TP2 ' + f2(tp2) + ' RR ' + f2(rr, 2) + ' (min ' + rrMin.toFixed(1) + ')' };
+  var lg = dtsLearnedGate(rr, dir, Math.abs(entry - sl), atrQ);
+  L[6] = { ok: rr >= rrMin && lg.ok, note: 'entry ' + f2(entry) + ' SL ' + f2(sl) + ' TP1 ' + f2(tp1) + ' TP2 ' + f2(tp2) + ' RR ' + f2(rr, 2) + ' (min ' + rrMin.toFixed(1) + ')' + (lg.ok ? '' : ' · ' + lg.reason) };
   var pass = [1, 2, 3, 4, 5, 6].every(function (k) { return L[k].ok; });
-  return { dir: dir, pass: pass, scalpOnly: scalpOnly, L: L, entry: entry, sl: sl, tp1: tp1, tp2: tp2, rr: rr, notes: notes };
+  var learnedBlocked = [1, 2, 3, 4, 5].every(function (k) { return L[k].ok; }) && rr >= rrMin && !lg.ok;
+  return { dir: dir, pass: pass, scalpOnly: scalpOnly, L: L, entry: entry, sl: sl, tp1: tp1, tp2: tp2, rr: rr, notes: notes, lg: lg, learnedBlocked: learnedBlocked };
 }
 /* ── JALUR SCALP REVERSAL (gantikan L1) — dihitung di TF pemicu ── */
 function evalScalpReversal(dir, ctx) {
@@ -1468,6 +1475,11 @@ function evalScalpReversal(dir, ctx) {
     if (Math.abs(tp1 - entry) < PC.minTgt) skip = 'TP1−entry ' + f2(Math.abs(tp1 - entry)) + ' < ' + f2(PC.minTgt) + ' (spread ' + f2(PC.spread) + ' > 15% target)';
     if (rr < 1.5) skip = 'RR ' + f2(rr, 2) + ' < 1,5';
   }
+  var lg = { ok: true, reason: '' }, learnedBlocked = false;
+  if (ok && !skip) {
+    lg = dtsLearnedGate(rr, dir, Math.abs(entry - sl), ctx.atrQ);
+    if (!lg.ok) { skip = lg.reason; learnedBlocked = true; }
+  }
   var reason = [];
   if (!rej) reason.push('tanpa rejection di level pakem (2 bar ' + tl + ' terakhir)');
   if (divSame.length < 2) reason.push('divergensi ' + (dir > 0 ? 'bullish' : 'bearish') + ' ' + tl + ' cuma ' + divSame.length + ' (butuh ≥1)');
@@ -1475,7 +1487,7 @@ function evalScalpReversal(dir, ctx) {
   if (!rsiOk) reason.push('RSI ' + ql + ' ' + f2(rsiQ, 1) + ' sudah ' + (dir > 0 ? 'overbought' : 'oversold'));
   return {
     dir: dir, pass: ok && !skip, rej: rej, divSame: divSame, patSame: patSame, rsiOk: rsiOk,
-    entry: entry, sl: sl, tp1: tp1, tp2: tp2, rr: rr, skip: skip, reason: reason.join('; ')
+    entry: entry, sl: sl, tp1: tp1, tp2: tp2, rr: rr, skip: skip, reason: reason.join('; '), lg: lg, learnedBlocked: learnedBlocked
   };
 }
 /* ── JALUR BREAK (Dody 25 Nov 10:31 + 10:57: "lanjut" = arah trade) ──
@@ -1515,10 +1527,14 @@ function evalBreak(dir, ctx) {
   res.style = (trendOk && !res.divOpp) ? 'Intraday' : 'Scalp';
   var tgt = Math.abs(tp1 - price);
   var rrMinB = res.style === 'Scalp' ? 1.5 : 2.0;
+  var lg = dtsLearnedGate(res.rr, dir, Math.abs(price - res.sl), atrQ);
   if (res.rr < rrMinB) res.reason = 'RR ' + f2(res.rr, 2) + ' < ' + rrMinB.toFixed(1);
   else if (tgt < PC.minTgt) res.reason = 'target terlalu dekat';
   else if (!res.rsiOk) res.reason = 'RSI ' + ql + (dir < 0 ? ' oversold' : ' overbought');
-  res.pass = res.rr >= rrMinB && tgt >= PC.minTgt && res.rsiOk;
+  else if (!lg.ok) res.reason = lg.reason;
+  res.learnedBlocked = res.rr >= rrMinB && tgt >= PC.minTgt && res.rsiOk && !lg.ok;
+  res.pass = res.rr >= rrMinB && tgt >= PC.minTgt && res.rsiOk && lg.ok;
+  res.lg = lg;
   return res;
 }
 /* ── SWING: pullback Fib 50–61,8% di TF swing (H1 untuk M5–M30; H4 untuk H1; D1 untuk H4; W untuk D1) ── */
@@ -1537,13 +1553,16 @@ function evalSwing(ctx) {
   var tsW = sW.ts, trendOk = dir > 0 ? tsW >= 3 : tsW <= -3;
   var rsiW2 = sW.rsi, rsiOk = dir > 0 ? !(rsiW2 > 70) : !(rsiW2 < 30);
   var rr = Math.abs(tp1 - price) / Math.abs(price - sl);
-  var ok = inZone && trendOk && rsiOk && rr >= 2.0;
+  var lg = dtsLearnedGate(rr, dir, Math.abs(price - sl), ctx.atrQ);
+  var ok = inZone && trendOk && rsiOk && rr >= 2.0 && lg.ok;
   var reason = [];
   if (!inZone) reason.push('harga ' + f2(price) + ' di luar zona pullback Fib 50–61,8% (' + f2(Math.min(zoneLo, zoneHi)) + '–' + f2(Math.max(zoneLo, zoneHi)) + ')');
   if (!trendOk) reason.push('skor tren ' + tfLbl(wl) + ' ' + sgn(tsW, 0) + ' (butuh ' + (dir > 0 ? '≥+3' : '≤−3') + ')');
   if (!rsiOk) reason.push('RSI ' + tfLbl(wl) + ' ' + f2(rsiW2, 1));
   if (rr < 2.0) reason.push('RR ' + f2(rr, 2) + ' < 2,0');
-  return { dir: dir, pass: ok, entry: price, sl: sl, tp1: tp1, tp2: tp2, rr: rr, fib: fl, reason: reason.join('; ') };
+  if (!lg.ok) reason.push(lg.reason);
+  var learnedBlocked = inZone && trendOk && rsiOk && rr >= 2.0 && !lg.ok;
+  return { dir: dir, pass: ok, entry: price, sl: sl, tp1: tp1, tp2: tp2, rr: rr, fib: fl, reason: reason.join('; '), lg: lg, learnedBlocked: learnedBlocked };
 }
 
 /* ── KUNCI ENTRY (Dody 1 Des 2026) ──
@@ -1591,6 +1610,7 @@ function dtsEntryLock(v, tKey, price, barT) {
 
 /* ── ORKESTRATOR ────────────────────────────────────────── */
 function analyze() {
+  learnedMaybeRefresh();  /* refresh parameter belajar maks 1x/15 mnt */
   var bt = baseTF(), tKey = bt.base, prof = TF_PROFILE[tKey] || TF_PROFILE.M5, qKey = prof.trend;
   var need = [tKey, qKey];
   for (var i = 0; i < need.length; i++) if (!S.candles[need[i]] || !S.candles[need[i]].asc || S.candles[need[i]].asc.length < 40) return null;
@@ -1682,6 +1702,63 @@ function analyze() {
   render(A);
   return A;
 }
+/* ═══ ATURAN BELAJAR (learned params, 1 Des 2026) ═══
+   learned-params.json ditulis learn-params.py dari live-call-journal.json
+   (n=39, WR 35,9%; SELL 28,6% vs BUY 42,9%; 10/16 SL overshoot) dan
+   dipublish di direktori yang sama dengan dts.html.
+   Gate TAMBAHAN di atas floor RR halaman (1,5/2,0) — TIDAK mengubah
+   komputasi pakemnya sendiri. Floor efektif = max(1,0, min_rr,
+   sell/buy_min_rr); SL < sl_min_atr_m15 x ATR M15 butuh RR >=
+   sl_tight_requires_rr. Fail-open: fetch gagal / JSON rusak -> aturan
+   dasar (floor 1,0, tanpa aturan SL-ketat). */
+var LEARNED_BASE = { min_rr: 1.0, sell_min_rr: 1.0, buy_min_rr: 1.0, sl_min_atr_m15: 0, sl_tight_requires_rr: 2.0 };
+var LEARNED = { loaded: false, generated: null, rules: LEARNED_BASE, data: null, fetchedAt: 0 };
+function dtsLearnedGate(rr, dir, slDist, atr15) {
+  function num(v, def) { var n = parseFloat(v); return isFinite(n) ? n : def; }
+  var r = (typeof LEARNED !== 'undefined' && LEARNED && LEARNED.rules) || LEARNED_BASE;
+  var floor = Math.max(1.0, num(r.min_rr, 1.0), num(dir > 0 ? r.buy_min_rr : r.sell_min_rr, 1.0));
+  var side = dir > 0 ? 'BUY' : 'SELL';
+  var fl = Math.round(floor * 100) / 100;
+  if (!(rr > floor)) return { ok: false, reason: 'learned: ' + side + ' butuh RR>=' + fl + ' (RR ' + f2(rr, 2) + ')' };
+  var mult = num(r.sl_min_atr_m15, 0), req = num(r.sl_tight_requires_rr, 2.0);
+  if (mult > 0 && atr15 > 0 && slDist != null && slDist < mult * atr15 && rr < req)
+    return { ok: false, reason: 'learned: SL ketat $' + f2(slDist) + ' < ' + mult + 'x ATR M15 butuh RR>=' + (Math.round(req * 100) / 100) + ' (RR ' + f2(rr, 2) + ')' };
+  return { ok: true, reason: '' };
+}
+async function fetchLearnedParams() {
+  try {
+    var r = await tFetch('learned-params.json', 5000);
+    if (!r || !r.ok) throw new Error('HTTP ' + (r && r.status));
+    var d = await r.json();
+    var ru = (d && d.rules) || {};
+    function num(v, def) { var n = parseFloat(v); return isFinite(n) ? n : def; }
+    LEARNED.rules = { min_rr: num(ru.min_rr, 1.0), sell_min_rr: num(ru.sell_min_rr, 1.0), buy_min_rr: num(ru.buy_min_rr, 1.0), sl_min_atr_m15: num(ru.sl_min_atr_m15, 0), sl_tight_requires_rr: num(ru.sl_tight_requires_rr, 2.0) };
+    LEARNED.data = d; LEARNED.generated = d.generated || null; LEARNED.loaded = true; LEARNED.fetchedAt = Date.now();
+  } catch (e) { /* fail-open: aturan dasar tetap berlaku */ }
+}
+function learnedMaybeRefresh() { if (Date.now() - LEARNED.fetchedAt > 15 * 60e3) fetchLearnedParams(); }
+function dtsLearnedRender() {
+  var box = document.getElementById('learnBox');
+  if (!box) {
+    box = document.createElement('section');
+    box.id = 'learnBox'; box.className = 'mapcard';
+    var kb = document.getElementById('knBox');
+    if (kb && kb.parentNode) kb.parentNode.insertBefore(box, kb.nextSibling);
+    else { var sc = document.getElementById('sigCard'); if (sc && sc.parentNode) sc.parentNode.insertBefore(box, sc.nextSibling); else return; }
+  }
+  var h = '<div class="sm"><div class="pn-h"><span class="pn-tag">BELAJAR &middot; DTS</span><span class="pn-time">' + (LEARNED.generated ? esc(LEARNED.generated) : 'belum termuat') + '</span></div>';
+  if (!LEARNED.loaded || !LEARNED.data) {
+    h += '<div class="sm-why">Parameter belajar belum termuat — pakai aturan dasar (floor RR 1,0).</div>';
+  } else {
+    var d = LEARNED.data, ev = d.evidence || {}, l10 = ev.last10 || {}, sb = ev.buy || {}, ss = ev.sell || {}, so = ev.sl_overshoot || {};
+    h += '<div class="sm-g"><div><span>TRADE</span><b>' + d.n_trades + '</b></div><div><span>WINRATE</span><b>' + d.win_rate_pct + '%</b></div><div><span>WR 10 TERAKHIR</span><b>' + (l10.wr_pct != null ? l10.wr_pct : '&mdash;') + '%</b></div></div>';
+    h += '<div class="sm-sub">BUY ' + sb.wr_pct + '% (n=' + sb.n + ') &middot; SELL ' + ss.wr_pct + '% (n=' + ss.n + ') &middot; SL overshoot ' + so.n_over + '/' + so.n_sl + ' (terburuk ' + so.worst_r + 'R)</div>';
+    if (d.active && d.active.length) h += '<div class="sm-why">Aturan aktif: ' + d.active.map(function (a) { return esc(a); }).join(' &middot; ') + '</div>';
+  }
+  box.innerHTML = h + '</div>';
+}
+fetchLearnedParams();
+
 /* ═══ KONSENSUS DTS (ringan) + MAGNET TP — port dari snd.html (repo sama) ═══
    knBuild + knTpScan + KNC + KNT + knKindShort: disalin verbatim dari snd.html
    (knBuild ~l.6413-6462, knTpScan ~l.6578-6670), hanya fx() → f2() (formatter dts.html).
@@ -1847,19 +1924,30 @@ function dtsKnRow(name, pass, dir, entry, sl, tp, rr) {
   if (!pass) return { name: name, usable: false, confirmed: false, side: null, entry: null, sl: null, tp: null, score: 0 };
   return { name: name, usable: true, confirmed: true, side: dir > 0 ? 'BUY' : 'SELL', entry: entry, sl: sl, tp: tp, score: dtsKnScore(rr) };
 }
-/* ── 4 voter Pakem dari analyze(): satu baris per keluarga; yang lolos = usable ── */
+function dtsKnRowBlocked(name, dir, entry, sl, tp, rr, reason) {
+  return { name: name, usable: false, confirmed: false, side: dir > 0 ? 'BUY' : 'SELL', entry: entry, sl: sl, tp: tp, score: 0, blocked: true, blockedReason: reason };
+}
+/* ── 4 voter Pakem dari analyze(): satu baris per keluarga; yang lolos = usable ──
+   yang gagal HANYA karena aturan belajar = blocked (tampil + alasannya). */
 function dtsKnPakemVoters(gBuy, gSell, rBuy, rSell, sw, bBuy, bSell) {
   var rows = [];
   rows.push(gBuy.pass ? dtsKnRow('Gate 6', true, 1, gBuy.entry, gBuy.sl, gBuy.tp1, gBuy.rr)
     : gSell.pass ? dtsKnRow('Gate 6', true, -1, gSell.entry, gSell.sl, gSell.tp1, gSell.rr)
+    : gBuy.learnedBlocked ? dtsKnRowBlocked('Gate 6', 1, gBuy.entry, gBuy.sl, gBuy.tp1, gBuy.rr, (gBuy.lg || {}).reason || '')
+    : gSell.learnedBlocked ? dtsKnRowBlocked('Gate 6', -1, gSell.entry, gSell.sl, gSell.tp1, gSell.rr, (gSell.lg || {}).reason || '')
     : dtsKnRow('Gate 6', false, 0));
   rows.push(rBuy.pass ? dtsKnRow('Reversal', true, 1, rBuy.entry, rBuy.sl, rBuy.tp1, rBuy.rr)
     : rSell.pass ? dtsKnRow('Reversal', true, -1, rSell.entry, rSell.sl, rSell.tp1, rSell.rr)
+    : rBuy.learnedBlocked ? dtsKnRowBlocked('Reversal', 1, rBuy.entry, rBuy.sl, rBuy.tp1, rBuy.rr, (rBuy.lg || {}).reason || '')
+    : rSell.learnedBlocked ? dtsKnRowBlocked('Reversal', -1, rSell.entry, rSell.sl, rSell.tp1, rSell.rr, (rSell.lg || {}).reason || '')
     : dtsKnRow('Reversal', false, 0));
   rows.push(bBuy.pass ? dtsKnRow('Break', true, 1, bBuy.entry, bBuy.sl, bBuy.tp1, bBuy.rr)
     : bSell.pass ? dtsKnRow('Break', true, -1, bSell.entry, bSell.sl, bSell.tp1, bSell.rr)
+    : bBuy.learnedBlocked ? dtsKnRowBlocked('Break', 1, bBuy.entry, bBuy.sl, bBuy.tp1, bBuy.rr, (bBuy.lg || {}).reason || '')
+    : bSell.learnedBlocked ? dtsKnRowBlocked('Break', -1, bSell.entry, bSell.sl, bSell.tp1, bSell.rr, (bSell.lg || {}).reason || '')
     : dtsKnRow('Break', false, 0));
   rows.push(sw.pass ? dtsKnRow('Swing', true, sw.dir, sw.entry, sw.sl, sw.tp1, sw.rr)
+    : sw.learnedBlocked ? dtsKnRowBlocked('Swing', sw.dir, sw.entry, sw.sl, sw.tp1, sw.rr, (sw.lg || {}).reason || '')
     : dtsKnRow('Swing', false, 0));
   return rows;
 }
@@ -1934,7 +2022,7 @@ function dtsKnCardHtml(res, tm, A) {
     if (s.aksi) h += '<div class="sm-why">' + esc(s.aksi) + '</div>';
   }
   var chips = res.rows.map(function (r) {
-    if (!r.usable) return '<i>' + esc(r.name) + ' &mdash;</i>';
+    if (!r.usable) return r.blocked ? '<i class="bad">' + esc(r.name) + ' diblokir &middot; ' + esc(r.blockedReason || '') + '</i>' : '<i>' + esc(r.name) + ' &mdash;</i>';
     var cls = (res.side && r.side === res.side) ? 'ok' : 'bad';
     var wPct = res.votes.total > 0 ? Math.round((r.w / res.votes.total) * 100) : 0;
     return '<i class="' + cls + '">' + esc(r.name) + ' ' + r.side + ' &middot; ' + wPct + '%' + (r.confirmed ? '' : ' (tunggu)') + '</i>';
@@ -2071,7 +2159,7 @@ function dtsSrCollect(A) {
       return { px: x.px, dist: x.px - px, st: dtsSrStatus(x.px, bc, atr, isRes), touch: dtsTouchCount(x.px, bc, atr) };
     });
   }
-  var d = { px: px, atr: atr, tf: A.bt.label || base, sup: withSt(lv.sup, false), res: withSt(lv.res, true), sndSup: [], sndDem: [], fvgBull: null, fvgBear: null, ifvgBull: null, ifvgBear: null, piv: null };
+  var d = { px: px, atr: atr, tf: A.bt.label || base, sup: withSt(lv.sup, false), res: withSt(lv.res, true), sndSup: [], sndDem: [], fvgBull: null, fvgBear: null, ifvgBull: null, ifvgBear: null, piv: null, pdh: null, pdl: null, vp: null };
   try {
     var eng = (typeof window !== 'undefined' && window.SMC && window.SMC.eng) ? window.SMC.eng : null;
     if (eng && eng.fvgs && eng.snds && eng.atrA) {
@@ -2122,10 +2210,26 @@ function dtsSrCollect(A) {
            makin tipis; >=3 sentuhan = melemah). */
         var tk = {};
         ['P', 'R1', 'R2', 'R3', 'S1', 'S2', 'S3', 'CR1', 'CR2', 'CR3', 'CR4', 'CS1', 'CS2', 'CS3', 'CS4'].forEach(function (k) { if (d.piv[k] != null && isFinite(d.piv[k])) tk[k] = dtsTouchCount(d.piv[k], bc, atr); });
+        if (pivDay) { d.pdh = pivDay.h; d.pdl = pivDay.l; tk.PDH = dtsTouchCount(pivDay.h, bc, atr); tk.PDL = dtsTouchCount(pivDay.l, bc, atr); }
         d.pivTouch = tk;
       }
     }
   } catch (e) { d.piv = null; }
+  /* Volume Profile (PAXG mentah + jangkar OANDA): POC/VAH/VAL/HVN untuk panel. */
+  try {
+    var pxg = (typeof S !== 'undefined' && S.paxg && S.paxg.length >= 30) ? S.paxg : null;
+    if (pxg) {
+      var lastPx = pxg[pxg.length - 1].c;
+      var off = (S.live != null && isFinite(S.live) && isFinite(lastPx)) ? S.live - lastPx : 0;
+      var vp = volumeProfile(pxg, off);
+      if (vp) {
+        var hvnNear = (vp.hvn || []).slice().sort(function (a, b) { return Math.abs(a - px) - Math.abs(b - px); }).slice(0, 2);
+        d.vp = { poc: vp.poc, vah: vp.vah, val: vp.val, hvn: hvnNear,
+          touch: { poc: dtsTouchCount(vp.poc, bc, atr), vah: dtsTouchCount(vp.vah, bc, atr), val: dtsTouchCount(vp.val, bc, atr),
+            hvn: hvnNear.map(function (hv) { return dtsTouchCount(hv, bc, atr); }) } };
+      }
+    }
+  } catch (e) { d.vp = null; }
   return d;
 }
 function dtsSrPanelHtml(d, A) {
@@ -2148,12 +2252,15 @@ function dtsSrPanelHtml(d, A) {
   function lvlTable(label, rows) {
     var above = rows.filter(function (r) { return r.px > d.px; }).sort(function (a, b) { return a.px - b.px; }).slice(0, 2);
     var below = rows.filter(function (r) { return r.px < d.px; }).sort(function (a, b) { return b.px - a.px; }).slice(0, 2);
-    var list = above.concat(below);
+    /* Susun harga tertinggi di atas, terendah di bawah (Dody 1 Des 2026). */
+    var list = above.concat(below).sort(function (a, b) { return b.px - a.px; });
     if (!list.length) { group(label, []); return; }
     var t = '<div class="sm-why"><b>' + esc(label) + '</b></div><table class="lv-tbl">';
     list.forEach(function (r) {
       var n = r.touch || 0;
-      t += '<tr><td' + (r.cls ? ' class="' + r.cls + '"' : '') + '><b>' + esc(r.name) + '</b></td><td class="num">' + f2(r.px) + '</td><td class="num mut">' + dist(r.px - d.px) + '</td><td class="num' + (n >= 3 ? ' warn' : '') + '">' + (n > 0 ? n + '×' + (n >= 3 ? ' ⚠' : '') : '—') + '</td></tr>';
+      /* Harga di zona level (±0,1 ATR, sama dengan toleransi sentuhan): beri warna mencolok. */
+      var inZ = Math.abs(r.px - d.px) <= 0.1 * d.atr;
+      t += '<tr' + (inZ ? ' class="inzone"' : '') + '><td' + (r.cls ? ' class="' + r.cls + '"' : '') + '><b>' + esc(r.name) + (inZ ? ' ● DI ZONA' : '') + '</b></td><td class="num">' + f2(r.px) + '</td><td class="num mut">' + dist(r.px - d.px) + '</td><td class="num' + (n >= 3 ? ' warn' : '') + '">' + (n > 0 ? n + '×' + (n >= 3 ? ' ⚠' : '') : '—') + '</td></tr>';
     });
     h += t + '</table>';
   }
@@ -2161,24 +2268,26 @@ function dtsSrPanelHtml(d, A) {
   /* S/R: warna ikut status — reject hijau (ok), jebol merah (bad), belum disentuh polos.
      Suffix sentuhan = analisa pelemahan level (makin sering ditabrak makin tipis; >=3x = melemah). */
   function tchN(n) { return n > 0 ? ' · ' + n + '×' + (n >= 3 ? ' ⚠' : '') : ''; }
+  function inZonePx(px) { return Math.abs(px - d.px) <= 0.1 * d.atr; }
   var sr = [];
-  d.res.forEach(function (r, i) { sr.push(chip('R' + (i + 1) + ' ' + f2(r.px) + ' (' + dist(r.dist) + ') · ' + r.st + tchN(r.touch), stCls(r.st))); });
-  d.sup.forEach(function (s, i) { sr.push(chip('S' + (i + 1) + ' ' + f2(s.px) + ' (' + dist(s.dist) + ') · ' + s.st + tchN(s.touch), stCls(s.st))); });
+  d.res.forEach(function (r, i) { var z = inZonePx(r.px); sr.push(chip('R' + (i + 1) + ' ' + f2(r.px) + ' (' + dist(r.dist) + ') · ' + r.st + tchN(r.touch) + (z ? ' ● DI ZONA' : ''), stCls(r.st) + (z ? ' inzone' : ''))); });
+  d.sup.forEach(function (s, i) { var z = inZonePx(s.px); sr.push(chip('S' + (i + 1) + ' ' + f2(s.px) + ' (' + dist(s.dist) + ') · ' + s.st + tchN(s.touch) + (z ? ' ● DI ZONA' : ''), stCls(s.st) + (z ? ' inzone' : ''))); });
   group('S/R', sr);
-  /* SND */
+  /* SND (= POI / point of interest): zona supply-demand; harga di dalam zona diberi warna. */
+  function inZoneRg(lo, hi) { return d.px >= lo && d.px <= hi; }
   var snd = [];
-  d.sndSup.forEach(function (z) { snd.push(chip('Supply ' + z.type + ' ' + f2(z.lo) + '&ndash;' + f2(z.hi) + ' · skor ' + z.sc.toFixed(1) + ' · ' + z.st)); });
-  d.sndDem.forEach(function (z) { snd.push(chip('Demand ' + z.type + ' ' + f2(z.lo) + '&ndash;' + f2(z.hi) + ' · skor ' + z.sc.toFixed(1) + ' · ' + z.st)); });
-  group('SND', snd);
+  d.sndSup.forEach(function (z) { var zn = inZoneRg(z.lo, z.hi); snd.push(chip('Supply ' + z.type + ' ' + f2(z.lo) + '&ndash;' + f2(z.hi) + ' · skor ' + z.sc.toFixed(1) + ' · ' + z.st + (zn ? ' ● DI ZONA' : ''), zn ? 'inzone' : '')); });
+  d.sndDem.forEach(function (z) { var zn = inZoneRg(z.lo, z.hi); snd.push(chip('Demand ' + z.type + ' ' + f2(z.lo) + '&ndash;' + f2(z.hi) + ' · skor ' + z.sc.toFixed(1) + ' · ' + z.st + (zn ? ' ● DI ZONA' : ''), zn ? 'inzone' : '')); });
+  group('SND / POI', snd);
   /* FVG */
   var fv = [];
-  if (d.fvgBull) fv.push(chip('bull ' + f2(d.fvgBull.lo) + '&ndash;' + f2(d.fvgBull.hi) + ' · ' + d.fvgBull.st));
-  if (d.fvgBear) fv.push(chip('bear ' + f2(d.fvgBear.lo) + '&ndash;' + f2(d.fvgBear.hi) + ' · ' + d.fvgBear.st));
+  if (d.fvgBull) { var zb = inZoneRg(d.fvgBull.lo, d.fvgBull.hi); fv.push(chip('bull ' + f2(d.fvgBull.lo) + '&ndash;' + f2(d.fvgBull.hi) + ' · ' + d.fvgBull.st + (zb ? ' ● DI ZONA' : ''), zb ? 'inzone' : '')); }
+  if (d.fvgBear) { var zr = inZoneRg(d.fvgBear.lo, d.fvgBear.hi); fv.push(chip('bear ' + f2(d.fvgBear.lo) + '&ndash;' + f2(d.fvgBear.hi) + ' · ' + d.fvgBear.st + (zr ? ' ● DI ZONA' : ''), zr ? 'inzone' : '')); }
   group('FVG', fv);
   /* IFVG */
   var iv = [];
-  if (d.ifvgBull) iv.push(chip('bull ' + f2(d.ifvgBull.lo) + '&ndash;' + f2(d.ifvgBull.hi) + ' · ' + d.ifvgBull.st));
-  if (d.ifvgBear) iv.push(chip('bear ' + f2(d.ifvgBear.lo) + '&ndash;' + f2(d.ifvgBear.hi) + ' · ' + d.ifvgBear.st));
+  if (d.ifvgBull) { var zb2 = inZoneRg(d.ifvgBull.lo, d.ifvgBull.hi); iv.push(chip('bull ' + f2(d.ifvgBull.lo) + '&ndash;' + f2(d.ifvgBull.hi) + ' · ' + d.ifvgBull.st + (zb2 ? ' ● DI ZONA' : ''), zb2 ? 'inzone' : '')); }
+  if (d.ifvgBear) { var zr2 = inZoneRg(d.ifvgBear.lo, d.ifvgBear.hi); iv.push(chip('bear ' + f2(d.ifvgBear.lo) + '&ndash;' + f2(d.ifvgBear.hi) + ' · ' + d.ifvgBear.st + (zr2 ? ' ● DI ZONA' : ''), zr2 ? 'inzone' : '')); }
   group('IFVG', iv);
   /* Pivot harian (D1 kemarin) + Camarilla — dari d.piv (pvl(): klasik + Camarilla 1.1) */
   if (!d.piv) {
@@ -2191,11 +2300,20 @@ function dtsSrPanelHtml(d, A) {
     var pvRows = [{ name: 'P', px: p.P, touch: tchK('P'), cls: px > p.P ? 'ok' : px < p.P ? 'bad' : '' }];
     [['R1', p.R1], ['R2', p.R2], ['R3', p.R3]].forEach(function (kv) { pvRows.push({ name: kv[0], px: kv[1], touch: tchK(kv[0]) }); });
     [['S1', p.S1], ['S2', p.S2], ['S3', p.S3]].forEach(function (kv) { pvRows.push({ name: kv[0], px: kv[1], touch: tchK(kv[0]) }); });
+    if (d.pdh != null && isFinite(d.pdh)) pvRows.push({ name: 'PDH', px: d.pdh, touch: tchK('PDH') });
+    if (d.pdl != null && isFinite(d.pdl)) pvRows.push({ name: 'PDL', px: d.pdl, touch: tchK('PDL') });
     lvlTable('Pivot harian', pvRows);
     var cmRows = [];
     [['R4', p.CR4], ['R3', p.CR3], ['R2', p.CR2], ['R1', p.CR1]].forEach(function (kv) { cmRows.push({ name: kv[0], px: kv[1], touch: tchK('C' + kv[0]) }); });
     [['S1', p.CS1], ['S2', p.CS2], ['S3', p.CS3], ['S4', p.CS4]].forEach(function (kv) { cmRows.push({ name: kv[0], px: kv[1], touch: tchK('C' + kv[0]) }); });
     lvlTable('Camarilla', cmRows);
+  }
+  /* Volume Profile: POC/VAH/VAL/HVN (PAXG + jangkar OANDA). */
+  if (d.vp) {
+    var vpT = d.vp.touch || {};
+    var vpRows = [{ name: 'POC', px: d.vp.poc, touch: vpT.poc || 0 }, { name: 'VAH', px: d.vp.vah, touch: vpT.vah || 0 }, { name: 'VAL', px: d.vp.val, touch: vpT.val || 0 }];
+    (d.vp.hvn || []).forEach(function (hv, i) { vpRows.push({ name: 'HVN' + (i + 1), px: hv, touch: (vpT.hvn || [])[i] || 0 }); });
+    lvlTable('Volume Profile', vpRows);
   }
   return h;
 }
@@ -3343,7 +3461,7 @@ function pvHtml(){var D=SMC.pv,h='<h4>Pivot & Camarilla (hari 17:00 NY)</h4>';if
  h+=row('Pivot',['R3','R2','R1','P','S1','S2','S3'])+row('Cam atas',['CR6','CR5','CR4','CR3','CR2','CR1'])+row('Cam bawah',['CS1','CS2','CS3','CS4','CS5','CS6']);
  if(SMC.pw)h+='<div class="small"><span class="mut">Weekly</span> P '+fx(SMC.pw.P)+' · R3 '+fx(SMC.pw.CR3)+' · S3 '+fx(SMC.pw.CS3)+' · R4 '+fx(SMC.pw.CR4)+' · S4 '+fx(SMC.pw.CS4)+'</div>';return h}
 var _d=draw;draw=function(){_d();if(bd.classList.contains('on')){var e=g('smcTxt');e.innerHTML=vHtml(SMC.V)+det('dOpen','Detail perhitungan (untuk yang paham)',e.innerHTML+pvHtml())}};
-var st0=document.createElement('style');st0.textContent='.sm{border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:12px;background:var(--panel);padding:12px 14px;margin:6px 0 14px}.sm-b{border-left-color:var(--grn);background:linear-gradient(90deg,var(--grnbg),transparent 65%),var(--panel)}.sm-s{border-left-color:var(--red);background:linear-gradient(90deg,var(--redbg),transparent 65%),var(--panel)}.sm-w{border-left-color:var(--acc);background:linear-gradient(90deg,var(--yelbg),transparent 65%),var(--panel)}.sm-top{display:flex;align-items:center;gap:12px}.sm-ar{font-size:36px;line-height:1;font-weight:800}.sm-dir{font-size:clamp(20px,5vw,28px);font-weight:800;letter-spacing:.5px;line-height:1.1}.sm-dir small{font-size:11px;opacity:.7;letter-spacing:1px}.sm-st{font-size:13px;font-weight:700;margin-top:3px}.sm-m{margin-left:auto;text-align:right;font-size:9px;letter-spacing:1px;white-space:nowrap}.sm-m i{display:inline-block;width:14px;height:6px;border-radius:2px;background:var(--line);margin-left:3px}.sm-m i.on{background:currentColor}.sm-g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 8px}.sm-g div{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 4px;text-align:center}.sm-g span{display:block;font-size:9px;letter-spacing:1px;color:var(--mut)}.sm-g b{font-size:clamp(14px,3.8vw,19px)}.sm-sub{font-size:11px;color:var(--mut)}.sm-c{margin-top:8px;display:flex;flex-wrap:wrap;gap:5px}.sm-c i{font-style:normal;font-size:11px;border-radius:10px;padding:2px 8px;border:1px solid var(--line);background:var(--panel2)}.sm-c i.ok{color:var(--grn);border-color:var(--grn)}.sm-c i.bad{color:var(--red);border-color:var(--red)}.lv-tbl{width:100%;border-collapse:collapse;font-size:12px;margin:2px 0 10px}.lv-tbl td{padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}.lv-tbl td.num{text-align:right;font-variant-numeric:tabular-nums}.lv-tbl td.mut{color:var(--mut)}.lv-tbl td.warn{color:var(--red);font-weight:700}.lv-tbl td.ok{color:var(--grn)}.lv-tbl td.bad{color:var(--red)}';document.head.appendChild(st0);
+var st0=document.createElement('style');st0.textContent='.sm{border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:12px;background:var(--panel);padding:12px 14px;margin:6px 0 14px}.sm-b{border-left-color:var(--grn);background:linear-gradient(90deg,var(--grnbg),transparent 65%),var(--panel)}.sm-s{border-left-color:var(--red);background:linear-gradient(90deg,var(--redbg),transparent 65%),var(--panel)}.sm-w{border-left-color:var(--acc);background:linear-gradient(90deg,var(--yelbg),transparent 65%),var(--panel)}.sm-top{display:flex;align-items:center;gap:12px}.sm-ar{font-size:36px;line-height:1;font-weight:800}.sm-dir{font-size:clamp(20px,5vw,28px);font-weight:800;letter-spacing:.5px;line-height:1.1}.sm-dir small{font-size:11px;opacity:.7;letter-spacing:1px}.sm-st{font-size:13px;font-weight:700;margin-top:3px}.sm-m{margin-left:auto;text-align:right;font-size:9px;letter-spacing:1px;white-space:nowrap}.sm-m i{display:inline-block;width:14px;height:6px;border-radius:2px;background:var(--line);margin-left:3px}.sm-m i.on{background:currentColor}.sm-g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 8px}.sm-g div{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 4px;text-align:center}.sm-g span{display:block;font-size:9px;letter-spacing:1px;color:var(--mut)}.sm-g b{font-size:clamp(14px,3.8vw,19px)}.sm-sub{font-size:11px;color:var(--mut)}.sm-c{margin-top:8px;display:flex;flex-wrap:wrap;gap:5px}.sm-c i{font-style:normal;font-size:11px;border-radius:10px;padding:2px 8px;border:1px solid var(--line);background:var(--panel2)}.sm-c i.ok{color:var(--grn);border-color:var(--grn)}.sm-c i.bad{color:var(--red);border-color:var(--red)}.lv-tbl{width:100%;border-collapse:collapse;font-size:12px;margin:2px 0 10px}.lv-tbl td{padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}.lv-tbl td.num{text-align:right;font-variant-numeric:tabular-nums}.lv-tbl td.mut{color:var(--mut)}.lv-tbl td.warn{color:var(--red);font-weight:700}.lv-tbl td.ok{color:var(--grn)}.lv-tbl td.bad{color:var(--red)}.lv-tbl tr.inzone td{background:var(--yelbg);font-weight:700}.lv-tbl tr.inzone td:first-child{border-left:3px solid var(--acc)}.sm-c i.inzone{background:var(--yelbg);border-color:var(--acc);font-weight:700}';document.head.appendChild(st0);
 var ol=g('outLine'),bn=document.createElement('div');bn.id='smcBn';if(ol)ol.parentNode.insertBefore(bn,ol.nextSibling);
 function comb(){var box=g('sigBox');if(!box)return;var A=SMC.A||S.analysis,ol=g('outLine');
  if(!A||!A.verdict){box.innerHTML='<div class="sm sm-w"><div class="sm-st">'+esc((ol&&ol.textContent)||'Menunggu data…')+'</div></div>';return}
@@ -3497,7 +3615,7 @@ function lockX(A,res){
 function run(A){var R=runCH(A),X=null;try{X=runSW(A,R)}catch(e){console.error(e)}
  if(X&&X.hold){if(!R.plan)R.msg=(R.msg?R.msg+' · ':'')+X.hold;X=null}
  var res=(X&&R.st!=='go')?X:R;try{res=lockX(A,res)}catch(e){console.error(e)}
- card(res);try{dtsKnRender(A,R,X)}catch(e){console.error(e)}try{dtsSrRender(A)}catch(e){console.error(e)}window.SMCX.R=res;return res}
+ card(res);try{dtsKnRender(A,R,X)}catch(e){console.error(e)}try{dtsLearnedRender()}catch(e){console.error(e)}try{dtsSrRender(A)}catch(e){console.error(e)}window.SMCX.R=res;return res}
 window.SMCX={run:run,R:null,reset:function(){ck='';CS=null;HS=null;TQ=0;XL=null;XD=null;XN=null;xlSave();this.R=null;var b=document.getElementById('smcxBox');if(b)b.innerHTML=''}};
 })();
 </script>
