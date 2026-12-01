@@ -2342,12 +2342,15 @@ function dtsSrCollect(A) {
   } catch (e) { d.don = null; }
   return d;
 }
-/* ── Verdict zona (Dody 1 Des 2026, koreksi 2): SIMPEL, satu kata — Lanjut Up /
-   Lanjut Down / Mantul Disini. Tanpa ambigu (tidak ada lagi "bila reject X, bila jebol Y").
+/* ── Verdict zona (Dody 1 Des 2026, koreksi 2 + 3): SIMPEL, satu vonis — Lanjut Up /
+   Lanjut Down / Mantul Disini Naik / Mantul Disini Turun. Tanpa ambigu (tidak ada lagi
+   "bila reject X, bila jebol Y"). Mantul selalu berarah: mantul di resisten = harga
+   mantul TURUN, mantul di support = harga mantul NAIK.
    Analisa gabungan — tren (M15 + H1) + momentum (RSI/MACD/divergensi, lapis 2) + volume
    (CMF/OBV/MFI, lapis 4) + bias Donchian D1 — skor >= +2 = pasar mau NAIK, <= -2 = TURUN.
-   Pasar NAIK: support = Lanjut Up, resisten = Mantul. Pasar TURUN: resisten = Lanjut Down,
-   support = Mantul. Campur/netral: Mantul Disini. */
+   Pasar NAIK: support = Lanjut Up, resisten = Mantul Disini Turun. Pasar TURUN:
+   resisten = Lanjut Down, support = Mantul Disini Naik. Campur/netral: Mantul Disini
+   + arah (Turun di resisten, Naik di support). */
 function dtsZoneVerdict(isRes, A, d) {
   function leanOf(tf, layer) {
     try { var sm = A && A.sums && A.sums[tf]; if (!sm || !sm.layers || !sm.layers[layer]) return 0; var L = sm.layers[layer].lean; return L === 'BULLISH' ? 1 : L === 'BEARISH' ? -1 : 0; } catch (e) { return 0; }
@@ -2355,9 +2358,9 @@ function dtsZoneVerdict(isRes, A, d) {
   var base = (A && A.bt) ? A.bt.base : 'M5';
   var score = leanOf('M15', 1) + leanOf('H1', 1) + leanOf(base, 2) + leanOf(base, 4);
   if (d && d.don && d.don.biasOk && d.don.bias) score += d.don.bias;
-  if (score >= 2) return isRes ? 'Mantul Disini' : 'Lanjut Up';
-  if (score <= -2) return isRes ? 'Lanjut Down' : 'Mantul Disini';
-  return 'Mantul Disini';
+  if (score >= 2) return isRes ? 'Mantul Disini Turun' : 'Lanjut Up';
+  if (score <= -2) return isRes ? 'Lanjut Down' : 'Mantul Disini Naik';
+  return 'Mantul Disini ' + (isRes ? 'Turun' : 'Naik');
 }
 function dtsSrPanelHtml(d, A) {
   var tf = (A && A.bt) ? (A.bt.label || A.bt.base) : (d ? d.tf : '');
