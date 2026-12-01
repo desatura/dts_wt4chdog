@@ -1174,11 +1174,14 @@ function pivots(dailyAsc) {   /* pivot klasik dari bar harian terakhir yang TUTU
   return { P: p, R1: r1, S1: s1, R2: r2, S2: s2, R3: r3, S3: s3, Camarilla: cam };
 }
 function roundStep(price) { return PC.step; }
-function prevHighsLows(dailyAsc) {   /* bar terakhir = hari kemarin (bar hari ini belum tutup & sudah dibuang) */
+function prevHighsLows(dailyAsc) {   /* hanya hari yang SUDAH TUTUP (t+24 jam <= sekarang); bar hari berjalan dibuang.
+     Dulu: PDH/PDL pakai bar terakhir apa adanya (bergerak seharian bila feed ikut mengirim bar berjalan),
+     PWH/PMH pakai slice(-7,-1)/slice(-30,-1) yang malah membuang kemarin — keduanya dibetulkan di sini. */
   var out = {};
-  if (dailyAsc.length >= 1) { var y = dailyAsc[dailyAsc.length - 1]; out.PDH = y.h; out.PDL = y.l; }
-  if (dailyAsc.length >= 7) { var w = dailyAsc.slice(-7, -1); out.PWH = maxA(w.map(function (c) { return c.h; })); out.PWL = minA(w.map(function (c) { return c.l; })); }
-  if (dailyAsc.length >= 30) { var m = dailyAsc.slice(-30, -1); out.PMH = maxA(m.map(function (c) { return c.h; })); out.PML = minA(m.map(function (c) { return c.l; })); }
+  var comp = (dailyAsc || []).filter(function (c) { return c.t + 864e5 <= Date.now(); });
+  if (comp.length >= 1) { var y = comp[comp.length - 1]; out.PDH = y.h; out.PDL = y.l; }
+  if (comp.length >= 7) { var w = comp.slice(-7); out.PWH = maxA(w.map(function (c) { return c.h; })); out.PWL = minA(w.map(function (c) { return c.l; })); }
+  if (comp.length >= 30) { var m = comp.slice(-30); out.PMH = maxA(m.map(function (c) { return c.h; })); out.PML = minA(m.map(function (c) { return c.l; })); }
   return out;
 }
 function monthlyFromDaily(dailyAsc) {   /* agregasi D → bulanan untuk PMH/PML bila data W kurang */
@@ -1974,6 +1977,15 @@ function dtsSrStatus(L, bc, atr, isRes) {
   }
   return 'belum disentuh';
 }
+/* Hitungan sentuhan satu level harga: berapa bar (dari 120 bar terakhir TF dasar) yang range-nya
+   menyentuh level ±0,1 ATR. Dipakai panel Level & Zona untuk analisa pelemahan level: level yang
+   sering ditabrak makin tipis (order di sana terkikis); >=3 sentuhan = melemah. */
+function dtsTouchCount(L, bc, atr) {
+  if (!bc || !bc.length || !(atr > 0)) return 0;
+  var tol = 0.1 * atr, win = bc.slice(-120), n = 0;
+  for (var q = 0; q < win.length; q++) { var c = win[q]; if (c.l - tol <= L && L <= c.h + tol) n++; }
+  return n;
+}
 function dtsSrCollect(A) {
   if (!A || !A.bt || !A.atrQ) return null;
   var base = A.bt.base;
@@ -1984,7 +1996,7 @@ function dtsSrCollect(A) {
   var lv = dtsSrLevels(bc, atr, px);
   function withSt(list, isRes) {
     return list.map(function (x) {
-      return { px: x.px, dist: x.px - px, st: dtsSrStatus(x.px, bc, atr, isRes) };
+      return { px: x.px, dist: x.px - px, st: dtsSrStatus(x.px, bc, atr, isRes), touch: dtsTouchCount(x.px, bc, atr) };
     });
   }
   var d = { px: px, atr: atr, tf: A.bt.label || base, sup: withSt(lv.sup, false), res: withSt(lv.res, true), sndSup: [], sndDem: [], fvgBull: null, fvgBear: null, ifvgBull: null, ifvgBear: null, piv: null };
@@ -2014,16 +2026,26 @@ function dtsSrCollect(A) {
       });
     }
   } catch (e) { /* mesin SMC belum siap: panel tetap tampil dengan S/R saja */ }
-  /* Pivot harian + Camarilla (D1 kemarin): pakai pvl() yang sudah ada di file (rumus klasik + Camarilla
-     standar 1.1 — sama dengan pivotLevels() snd.html; pivots() di file ini memakai varian Camarilla 1.0,
-     jadi TIDAK dipakai di sini). Bar D1 terakhir = hari berjalan (belum tutup) → ambil asc[len-2];
-     len<2 → piv null (panel tampil "data D1 belum tersedia"). */
+  /* Pivot harian + Camarilla (D1 kemarin = hari terakhir yang SUDAH TUTUP): pakai pvl() yang sudah ada
+     di file (rumus klasik + Camarilla standar 1.1 — sama dengan pivotLevels() snd.html; pivots() di file
+     ini memakai varian Camarilla 1.0, jadi TIDAK dipakai di sini). Pilih bar terakhir yang harinya sudah
+     berakhir (t+24 jam <= sekarang) — tahan terhadap bar hari berjalan yang kadang ikut terkirim feed.
+     Dulu: asc[len-2] dengan asumsi bar terakhir = hari berjalan; asumsi itu salah bila loader sudah
+     membuang bar belum tutup (normCandles) → pivot yang tampil basi sehari. */
   try {
     var Dav = (typeof S !== 'undefined' && S.candles && S.candles.D && S.candles.D.asc) ? S.candles.D.asc : null;
     var pvlFn = (typeof window !== 'undefined' && window.SMC && window.SMC.eng && window.SMC.eng.pvl) ? window.SMC.eng.pvl : null;
-    if (Dav && Dav.length >= 2 && pvlFn) {
-      var y = Dav[Dav.length - 2];
-      if (y && isFinite(y.h) && isFinite(y.l) && isFinite(y.c)) d.piv = pvlFn(y.h, y.l, y.c);
+    if (Dav && Dav.length && pvlFn) {
+      var y = null, nowMs = Date.now();
+      for (var di = Dav.length - 1; di >= 0; di--) { if (Dav[di].t + 864e5 <= nowMs) { y = Dav[di]; break; } }
+      if (y && isFinite(y.h) && isFinite(y.l) && isFinite(y.c)) {
+        d.piv = pvlFn(y.h, y.l, y.c);
+        /* Hitungan sentuhan tiap level pivot/Camarilla (analisa pelemahan level: makin sering ditabrak
+           makin tipis; >=3 sentuhan = melemah). */
+        var tk = {};
+        ['P', 'R1', 'R2', 'R3', 'S1', 'S2', 'S3', 'CR1', 'CR2', 'CR3', 'CR4', 'CS1', 'CS2', 'CS3', 'CS4'].forEach(function (k) { if (d.piv[k] != null && isFinite(d.piv[k])) tk[k] = dtsTouchCount(d.piv[k], bc, atr); });
+        d.pivTouch = tk;
+      }
     }
   } catch (e) { d.piv = null; }
   return d;
@@ -2043,10 +2065,12 @@ function dtsSrPanelHtml(d, A) {
     h += '<div class="sm-c">' + (chips.length ? chips.join('') : chip('&mdash;')) + '</div>';
   }
   function stCls(st) { return st === 'reject' ? 'ok' : st === 'jebol' ? 'bad' : ''; }
-  /* S/R: warna ikut status — reject hijau (ok), jebol merah (bad), belum disentuh polos */
+  /* S/R: warna ikut status — reject hijau (ok), jebol merah (bad), belum disentuh polos.
+     Suffix sentuhan = analisa pelemahan level (makin sering ditabrak makin tipis; >=3x = melemah). */
+  function tchN(n) { return n > 0 ? ' · sentuh ' + n + '×' + (n >= 3 ? ' · melemah' : '') : ''; }
   var sr = [];
-  d.res.forEach(function (r, i) { sr.push(chip('R' + (i + 1) + ' ' + f2(r.px) + ' (' + dist(r.dist) + ') · ' + r.st, stCls(r.st))); });
-  d.sup.forEach(function (s, i) { sr.push(chip('S' + (i + 1) + ' ' + f2(s.px) + ' (' + dist(s.dist) + ') · ' + s.st, stCls(s.st))); });
+  d.res.forEach(function (r, i) { sr.push(chip('R' + (i + 1) + ' ' + f2(r.px) + ' (' + dist(r.dist) + ') · ' + r.st + tchN(r.touch), stCls(r.st))); });
+  d.sup.forEach(function (s, i) { sr.push(chip('S' + (i + 1) + ' ' + f2(s.px) + ' (' + dist(s.dist) + ') · ' + s.st + tchN(s.touch), stCls(s.st))); });
   group('S/R', sr);
   /* SND */
   var snd = [];
@@ -2069,14 +2093,15 @@ function dtsSrPanelHtml(d, A) {
     h += '<div class="sm-why"><b>Camarilla</b></div><div class="sm-why">data D1 belum tersedia.</div>';
   } else {
     var p = d.piv, px = d.px;
+    function tch(k) { var n = (d.pivTouch && d.pivTouch[k]) || 0; return tchN(n); }
     /* PP diwarnai bias harian: harga di atas PP hijau (ok), di bawah PP merah (bad) */
-    var pv = [chip('P ' + f2(p.P) + ' (' + dist(p.P - px) + ')', px > p.P ? 'ok' : px < p.P ? 'bad' : '')];
-    [['R1', p.R1], ['R2', p.R2], ['R3', p.R3]].forEach(function (kv) { pv.push(chip(kv[0] + ' ' + f2(kv[1]) + ' (' + dist(kv[1] - px) + ')')); });
-    [['S1', p.S1], ['S2', p.S2], ['S3', p.S3]].forEach(function (kv) { pv.push(chip(kv[0] + ' ' + f2(kv[1]) + ' (' + dist(kv[1] - px) + ')')); });
+    var pv = [chip('P ' + f2(p.P) + ' (' + dist(p.P - px) + ')' + tch('P'), px > p.P ? 'ok' : px < p.P ? 'bad' : '')];
+    [['R1', p.R1], ['R2', p.R2], ['R3', p.R3]].forEach(function (kv) { pv.push(chip(kv[0] + ' ' + f2(kv[1]) + ' (' + dist(kv[1] - px) + ')' + tch(kv[0]))); });
+    [['S1', p.S1], ['S2', p.S2], ['S3', p.S3]].forEach(function (kv) { pv.push(chip(kv[0] + ' ' + f2(kv[1]) + ' (' + dist(kv[1] - px) + ')' + tch(kv[0]))); });
     group('Pivot harian', pv);
     var cm = [];
-    [['R4', p.CR4], ['R3', p.CR3], ['R2', p.CR2], ['R1', p.CR1]].forEach(function (kv) { cm.push(chip(kv[0] + ' ' + f2(kv[1]) + ' (' + dist(kv[1] - px) + ')')); });
-    [['S1', p.CS1], ['S2', p.CS2], ['S3', p.CS3], ['S4', p.CS4]].forEach(function (kv) { cm.push(chip(kv[0] + ' ' + f2(kv[1]) + ' (' + dist(kv[1] - px) + ')')); });
+    [['R4', p.CR4], ['R3', p.CR3], ['R2', p.CR2], ['R1', p.CR1]].forEach(function (kv) { cm.push(chip(kv[0] + ' ' + f2(kv[1]) + ' (' + dist(kv[1] - px) + ')' + tch('C' + kv[0]))); });
+    [['S1', p.CS1], ['S2', p.CS2], ['S3', p.CS3], ['S4', p.CS4]].forEach(function (kv) { cm.push(chip(kv[0] + ' ' + f2(kv[1]) + ' (' + dist(kv[1] - px) + ')' + tch('C' + kv[0]))); });
     group('Camarilla', cm);
   }
   return h;
