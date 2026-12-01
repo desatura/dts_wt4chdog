@@ -292,6 +292,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
 <li><b>Analisa range:</b> rectangle (resistance/support + lebar), double top/bottom + target, Fib 38,2% kaki koreksi; tiap analisa sebut 2 skenario yang ditunggu + level yang bila break-and-close membalik kesimpulan.</li>
 <li><b>Jarak dari open pagi:</b> tiap analisa sebut jarak harga dari open pagi dalam pip (1 pip emas = $0,10). Open pagi = open bar M5 pertama hari ini (Senin = bar 05:00 WIB saat market buka).</li>
 <li><b>Jangan akhiri di NO TRADE:</b> bila belum ada entry, beri entry valid terdekat + pemicu + validator + invalidasi — atau katakan terus terang kenapa entry tidak ada.</li>
+<li><b>Kunci entry:</b> begitu satu setup muncul, entry/SL/TP kartu dikunci seperti daemon — angka tidak ikut harga sampai setup berganti, batal (NO TRADE), atau harga menyentuh TP1/SL terkunci. Pindah TF lalu balik memulihkan kunci TF tadi (ditandai “🔒 entry terkunci HH:MM WIB”).</li>
 </ul>
 <h5>Arti “LANJUT” &amp; kondisi pasar</h5>
 <ul>
@@ -1541,6 +1542,49 @@ function evalSwing(ctx) {
   return { dir: dir, pass: ok, entry: price, sl: sl, tp1: tp1, tp2: tp2, rr: rr, fib: fl, reason: reason.join('; ') };
 }
 
+/* ── KUNCI ENTRY (Dody 1 Des 2026) ──
+   Kartu Pakem mengunci entry/SL/TP seperti daemon: begitu satu setup muncul, angka yang tampil
+   tetap sampai setup berganti, batal (NO TRADE), atau harga menyentuh TP1/SL yang terkunci.
+   Tanpa kunci, entry = close bar terakhir sehingga angkanya ikut harga tiap bar baru tutup — dan
+   pindah TF lalu balik membuat entry "berganti" padahal setup-nya sama. Kunci disimpan per setup
+   (TF|sumber|arah|gaya) di localStorage, jadi pindah TF lalu balik memulihkan kunci TF tadi.
+   Batas: kunci kedaluwarsa 4 jam; maksimal 6 kunci tersimpan. */
+var DTS_LOCK_TTL = 4 * 3600e3;
+function dtsEntryLock(v, tKey, price, barT) {
+  if (!v) return v;
+  var store = {};
+  try { store = JSON.parse(localStorage.getItem('dts_entry_locks') || '{}') || {}; } catch (e) { store = {}; }
+  function save() { try { localStorage.setItem('dts_entry_locks', JSON.stringify(store)); } catch (e) {} }
+  var now = Date.now(), changed = false;
+  Object.keys(store).forEach(function (k) { if (!store[k] || now - (store[k].savedAt || 0) > DTS_LOCK_TTL) { delete store[k]; changed = true; } });
+  if (Object.keys(store).length > 6) {
+    var sorted = Object.keys(store).sort(function (a, b) { return (store[a].savedAt || 0) - (store[b].savedAt || 0); });
+    while (Object.keys(store).length > 6) { delete store[sorted.shift()]; changed = true; }
+  }
+  if (changed) save();
+  if (!v.dir) {
+    var drop = false;
+    Object.keys(store).forEach(function (k) { if (k.indexOf(tKey + '|') === 0) { delete store[k]; drop = true; } });
+    if (drop) save();
+    return v;
+  }
+  var key = tKey + '|' + (v.src || '') + '|' + v.dir + '|' + (v.style || '');
+  var old = store[key];
+  var hitEnd = old && old.tp1 != null && old.sl != null &&
+    ((old.dir < 0 && (price <= old.tp1 || price >= old.sl)) ||
+     (old.dir > 0 && (price >= old.tp1 || price <= old.sl)));
+  if (old && !hitEnd) {
+    v.entry = old.entry; v.sl = old.sl; v.tp1 = old.tp1; v.tp2 = old.tp2; v.rr = old.rr;
+    v.locked = true; v.lockBar = old.barT;
+    return v;
+  }
+  if (old && hitEnd) delete store[key];
+  store[key] = { key: key, dir: v.dir, entry: v.entry, sl: v.sl, tp1: v.tp1, tp2: v.tp2, rr: v.rr, barT: barT, savedAt: Date.now() };
+  save();
+  v.locked = false; v.lockBar = barT;
+  return v;
+}
+
 /* ── ORKESTRATOR ────────────────────────────────────────── */
 function analyze() {
   var bt = baseTF(), tKey = bt.base, prof = TF_PROFILE[tKey] || TF_PROFILE.M5, qKey = prof.trend;
@@ -1611,6 +1655,8 @@ function analyze() {
     return { trigger: trig.level, entry: entry, sl: sl, tp1: tp1, rr: rr, valid: valid, kurang: kurang,
       validator: dir > 0 ? 'close ' + tl + ' di atas trigger + candle hijau konfirmasi' : 'close ' + tl + ' di bawah trigger + candle merah konfirmasi' };
   }
+  /* Kunci entry kartu Pakem seperti daemon (Dody 1 Des 2026) — lihat dtsEntryLock. */
+  verdict = dtsEntryLock(verdict, tKey, price, last(baseRec.asc).t);
   var refBuy = refFor(1), refSell = refFor(-1);
   function scenFor(dir) {
     var trig = dir > 0 ? (nl.above[0] || null) : (nl.below[0] || null);
@@ -3263,7 +3309,7 @@ function comb(){var box=g('sigBox');if(!box)return;var A=SMC.A||S.analysis,ol=g(
  var h='<div class="sm '+(dv>0?'sm-b':dv<0?'sm-s':'sm-w')+'"><div class="pn-h"><span class="pn-tag">'+(dv&&/^(smcx|smc|wick)$/.test(v.src||'')?esc(dtsSrcLbl(v.src))+' · bukan Pakem':'DTS PAKEM')+' · '+esc(tf)+'</span><span class="pn-time">'+esc(PC.tag)+' · '+wibHM(closeT(A))+' WIB</span></div>';
  if(dv){h+='<div class="sm-top"><div class="sm-ar '+col+'">'+(dv>0?'↗':'↘')+'</div><div><div class="sm-dir '+col+'">'+nm(dv)+' <small>NOW</small></div><div class="sm-st">'+esc(v.style||'')+(v.src&&!/^(smcx|smc|wick)$/.test(v.src)?' · '+esc(dtsSrcLbl(v.src)):'')+(v.divOpp?' · divergensi lawan':'')+'</div></div></div>'+
   '<div class="sm-g"><div><span>ENTRY</span><b>'+f2(v.entry)+'</b></div><div><span>STOP LOSS</span><b class="r">'+f2(v.sl)+'</b></div><div><span>TARGET</span><b class="g">'+f2(v.tp1)+'</b></div></div>'+
-  '<div class="sm-sub">RR 1 : '+(v.rr!=null?v.rr.toFixed(1):'—')+(v.tp2!=null?' · target 2: '+f2(v.tp2):'')+'</div>'+(v.why?'<div class="sm-why">'+esc(String(v.why).slice(0,160))+'</div>':'')}
+  '<div class="sm-sub">RR 1 : '+(v.rr!=null?v.rr.toFixed(1):'—')+(v.tp2!=null?' · target 2: '+f2(v.tp2):'')+(v.locked?' · 🔒 entry terkunci '+wibHM(v.lockBar)+' WIB':'')+'</div>'+(v.why?'<div class="sm-why">'+esc(String(v.why).slice(0,160))+'</div>':'')}
  else{var m=/NO TRADE(?: \((.*)\))?/.exec(line),k=line.indexOf(': '),body=(k>=0?line.slice(k+2):line).replace(/\s*·\s*NO TRADE(?: \(.*\))?\s*$/,'');
   h+='<div class="nt"><span class="mst y">NO TRADE'+(m&&m[1]?' · '+esc(m[1]):'')+'</span></div><div class="dts-line">'+esc(body)+'</div>'}
  if(tags)h+='<div class="sm-c">'+tags+'</div>';
