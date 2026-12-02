@@ -1333,6 +1333,7 @@ function tfSummary(tf, flowDir) {
   var lvls = hlinesForTF(tf, sw, cs, atr, price, dailyAsc, weeklyAsc);
   return {
     tf: tf, price: price, atr: atr, atrSMA: atrSMA(cs, 14), src: rec.src, fetchedAt: rec.fetchedAt,
+    e50: e50,
     ts: ts.score, drift: dr, align: align, swings: sw,
     rsi: rsiV, macdHist: mhV, macdLine: mlV, stochK: kV, stochD: dV, cci: cciV, wr: wrV,
     divs: divs, bullDiv: bullDiv, bearDiv: bearDiv,
@@ -1612,6 +1613,16 @@ function dtsEntryLock(v, tKey, price, barT) {
 }
 
 /* ── ORKESTRATOR ────────────────────────────────────────── */
+/* ═══ FADE M15 wajib (F6, Dody 2 Des 2026 — sama dengan gate daemon) ═══
+   BUY hanya bila close M15 < EMA50 M15, SELL hanya bila close M15 >
+   EMA50. Berlaku untuk Scalp/Intraday (gate, reversal, break) — BUKAN
+   Swing. Halaman fail-open bila data M15 tak tersedia (daemon-nya yang
+   fail-closed); chip FADE di kartu sinyal menunjukkan sisi yang boleh
+   fire saat ini. Murni — diuji test-fade-gate.js. */
+function dtsFadeState(close, ema50) {
+  if (close == null || ema50 == null || !isFinite(close) || !isFinite(ema50)) return null;
+  return { close: close, ema50: ema50, buyOk: close < ema50, sellOk: close > ema50 };
+}
 function analyze() {
   learnedMaybeRefresh();  /* refresh parameter belajar maks 1x/15 mnt */
   var bt = baseTF(), tKey = bt.base, prof = TF_PROFILE[tKey] || TF_PROFILE.M5, qKey = prof.trend;
@@ -1643,14 +1654,21 @@ function analyze() {
   var rBuy = evalScalpReversal(1, ctx), rSell = evalScalpReversal(-1, ctx);
   var sw = evalSwing(ctx);
   var bBuy = evalBreak(1, ctx), bSell = evalBreak(-1, ctx);
+  /* FADE M15 (F6): kandidat BUY/SELL Scalp+Intraday lolos hanya bila
+     searah fade; Swing tidak difilter (sama dengan daemon). Bila data
+     M15 tak tersedia, fade=null dan halaman fail-open (daemon tetap
+     fail-closed) — chip FADE tidak tampil. */
+  var m15s = sums['M15'] || null;
+  var fade = dtsFadeState(m15s ? m15s.price : null, m15s ? m15s.e50 : null);
+  function fadeOk(dir) { return !fade || (dir > 0 ? fade.buyOk : fade.sellOk); }
   var verdict = { dir: 0, style: 'NO TRADE', entry: null, sl: null, tp1: null, tp2: null, rr: null, why: '', src: null };
   function failLayers(g) { var f = []; [1, 2, 3, 4, 5, 6].forEach(function (k) { if (!g.L[k].ok) f.push('L' + k + ' ' + g.L[k].note); }); return f; }
-  if (gBuy.pass) { verdict = { dir: 1, style: gBuy.scalpOnly ? 'Scalp' : 'Intraday', entry: gBuy.entry, sl: gBuy.sl, tp1: gBuy.tp1, tp2: gBuy.tp2, rr: gBuy.rr, why: '6 lapis lolos' + (gBuy.scalpOnly ? ' (TF atas lawan → scalp saja)' : ''), src: 'gate' }; }
-  else if (gSell.pass) { verdict = { dir: -1, style: gSell.scalpOnly ? 'Scalp' : 'Intraday', entry: gSell.entry, sl: gSell.sl, tp1: gSell.tp1, tp2: gSell.tp2, rr: gSell.rr, why: '6 lapis lolos' + (gSell.scalpOnly ? ' (TF atas lawan → scalp saja)' : ''), src: 'gate' }; }
-  else if (rBuy.pass) { verdict = { dir: 1, style: 'Scalp', entry: rBuy.entry, sl: rBuy.sl, tp1: rBuy.tp1, tp2: rBuy.tp2, rr: rBuy.rr, why: 'SCALP REVERSAL: rejection + ' + rBuy.divSame.length + ' divergensi bullish ' + tl + ' + pola ' + rBuy.patSame[0].name, src: 'reversal' }; }
-  else if (rSell.pass) { verdict = { dir: -1, style: 'Scalp', entry: rSell.entry, sl: rSell.sl, tp1: rSell.tp1, tp2: rSell.tp2, rr: rSell.rr, why: 'SCALP REVERSAL: rejection + ' + rSell.divSame.length + ' divergensi bearish ' + tl + ' + pola ' + rSell.patSame[0].name, src: 'reversal' }; }
-  else if (bBuy.pass) { verdict = { dir: 1, style: bBuy.style, entry: bBuy.entry, sl: bBuy.sl, tp1: bBuy.tp1, tp2: null, rr: bBuy.rr, why: 'JALUR BREAK: close ' + tl + ' jebol ' + f2(bBuy.level) + ' → lanjut ' + f2(bBuy.tp1) + (bBuy.divOpp ? ' (divergensi lawan)' : ''), src: 'break', divOpp: bBuy.divOpp }; }
-  else if (bSell.pass) { verdict = { dir: -1, style: bSell.style, entry: bSell.entry, sl: bSell.sl, tp1: bSell.tp1, tp2: null, rr: bSell.rr, why: 'JALUR BREAK: close ' + tl + ' jebol ' + f2(bSell.level) + ' → lanjut ' + f2(bSell.tp1) + (bSell.divOpp ? ' (divergensi lawan)' : ''), src: 'break', divOpp: bSell.divOpp }; }
+  if (gBuy.pass && fadeOk(1)) { verdict = { dir: 1, style: gBuy.scalpOnly ? 'Scalp' : 'Intraday', entry: gBuy.entry, sl: gBuy.sl, tp1: gBuy.tp1, tp2: gBuy.tp2, rr: gBuy.rr, why: '6 lapis lolos' + (gBuy.scalpOnly ? ' (TF atas lawan → scalp saja)' : ''), src: 'gate' }; }
+  else if (gSell.pass && fadeOk(-1)) { verdict = { dir: -1, style: gSell.scalpOnly ? 'Scalp' : 'Intraday', entry: gSell.entry, sl: gSell.sl, tp1: gSell.tp1, tp2: gSell.tp2, rr: gSell.rr, why: '6 lapis lolos' + (gSell.scalpOnly ? ' (TF atas lawan → scalp saja)' : ''), src: 'gate' }; }
+  else if (rBuy.pass && fadeOk(1)) { verdict = { dir: 1, style: 'Scalp', entry: rBuy.entry, sl: rBuy.sl, tp1: rBuy.tp1, tp2: rBuy.tp2, rr: rBuy.rr, why: 'SCALP REVERSAL: rejection + ' + rBuy.divSame.length + ' divergensi bullish ' + tl + ' + pola ' + rBuy.patSame[0].name, src: 'reversal' }; }
+  else if (rSell.pass && fadeOk(-1)) { verdict = { dir: -1, style: 'Scalp', entry: rSell.entry, sl: rSell.sl, tp1: rSell.tp1, tp2: rSell.tp2, rr: rSell.rr, why: 'SCALP REVERSAL: rejection + ' + rSell.divSame.length + ' divergensi bearish ' + tl + ' + pola ' + rSell.patSame[0].name, src: 'reversal' }; }
+  else if (bBuy.pass && fadeOk(1)) { verdict = { dir: 1, style: bBuy.style, entry: bBuy.entry, sl: bBuy.sl, tp1: bBuy.tp1, tp2: null, rr: bBuy.rr, why: 'JALUR BREAK: close ' + tl + ' jebol ' + f2(bBuy.level) + ' → lanjut ' + f2(bBuy.tp1) + (bBuy.divOpp ? ' (divergensi lawan)' : ''), src: 'break', divOpp: bBuy.divOpp }; }
+  else if (bSell.pass && fadeOk(-1)) { verdict = { dir: -1, style: bSell.style, entry: bSell.entry, sl: bSell.sl, tp1: bSell.tp1, tp2: null, rr: bSell.rr, why: 'JALUR BREAK: close ' + tl + ' jebol ' + f2(bSell.level) + ' → lanjut ' + f2(bSell.tp1) + (bSell.divOpp ? ' (divergensi lawan)' : ''), src: 'break', divOpp: bSell.divOpp }; }
   else if (sw.pass) { verdict = { dir: sw.dir, style: 'Swing', entry: sw.entry, sl: sw.sl, tp1: sw.tp1, tp2: sw.tp2, rr: sw.rr, why: 'pullback Fib 50–61,8% ' + tfLbl(prof.sw) + ' + tren ' + tfLbl(prof.sw) + ' searah', src: 'swing' }; }
   else {
     var whys = [];
@@ -1659,6 +1677,22 @@ function analyze() {
     if (rBuy.skip) whys.push('Reversal BUY: ' + rBuy.skip);
     if (rSell.skip) whys.push('Reversal SELL: ' + rSell.skip);
     if (sw.dir !== 0) whys.push('Swing ' + (sw.dir > 0 ? 'BUY' : 'SELL') + ': ' + sw.reason);
+    if (fade) {
+      if (!fade.buyOk) {
+        var pb = [];
+        if (gBuy.pass) pb.push('gate');
+        if (rBuy.pass) pb.push('reversal');
+        if (bBuy.pass) pb.push('break');
+        if (pb.length) whys.push('BUY ' + pb.join('/') + ' lolos tapi diblokir fade M15 (close ' + f2(fade.close) + ' di atas EMA50 ' + f2(fade.ema50) + ')');
+      }
+      if (!fade.sellOk) {
+        var ps = [];
+        if (gSell.pass) ps.push('gate');
+        if (rSell.pass) ps.push('reversal');
+        if (bSell.pass) ps.push('break');
+        if (ps.length) whys.push('SELL ' + ps.join('/') + ' lolos tapi diblokir fade M15 (close ' + f2(fade.close) + ' di bawah EMA50 ' + f2(fade.ema50) + ')');
+      }
+    }
     verdict.why = whys.join('\n');
   }
   function refFor(dir) {
@@ -1696,7 +1730,7 @@ function analyze() {
     var rr = Math.abs(tp1 - entry) / Math.abs(entry - sl);
     return { dir: dir, trigger: trig.level, entry: entry, sl: sl, tp1: tp1, tp2: tp2, rr: rr };
   }
-  var A = { sums: sums, bt: bt, prof: prof, tKey: tKey, qKey: qKey, tl: tl, ql: ql, price: price, atrQ: atrQ, merged: merged, nl: nl, verdict: verdict,
+  var A = { sums: sums, bt: bt, prof: prof, tKey: tKey, qKey: qKey, tl: tl, ql: ql, price: price, atrQ: atrQ, merged: merged, nl: nl, verdict: verdict, fade: fade,
     gBuy: gBuy, gSell: gSell, rBuy: rBuy, rSell: rSell, sw: sw, refBuy: refBuy, refSell: refSell,
     scenBull: scenFor(1), scenBear: scenFor(-1), flowDir: flowDir, flowTxt: flowTxt, time: Date.now(), bBuy: bBuy, bSell: bSell };
   A.knVoters = dtsKnPakemVoters(gBuy, gSell, rBuy, rSell, sw, bBuy, bSell);
@@ -1716,7 +1750,12 @@ function analyze() {
    komputasi pakemnya sendiri. Floor efektif = max(1,0, min_rr,
    sell/buy_min_rr); SL < sl_min_atr_m15 x ATR M15 butuh RR >=
    sl_tight_requires_rr. Fail-open: fetch gagal / JSON rusak -> aturan
-   dasar (floor 1,0, tanpa aturan SL-ketat). */
+   dasar (floor 1,0, tanpa aturan SL-ketat).
+   + F6/CAP 2 Des 2026: halaman ikut gate fade M15 daemon (dtsFadeState —
+   BUY bila close M15 < EMA50, SELL bila >; chip FADE di kartu sinyal,
+   kandidat yang diblokir tercatat di alasan NO TRADE) + aturan live
+   daemon dicantumkan di tab Belajar; statistik Belajar mencakup trade
+   rezim lama (sebelum 2 Des 20:00 WIB). */
 var LEARNED_BASE = { min_rr: 1.0, sell_min_rr: 1.0, buy_min_rr: 1.0, sl_min_atr_m15: 0, sl_tight_requires_rr: 2.0 };
 var LEARNED = { loaded: false, generated: null, rules: LEARNED_BASE, data: null, fetchedAt: 0 };
 function dtsLearnedGate(rr, dir, slDist, atr15) {
@@ -1797,6 +1836,8 @@ function dtsLearnedRender() {
     var d = LEARNED.data, ev = d.evidence || {}, l10 = ev.last10 || {}, sb = ev.buy || {}, ss = ev.sell || {}, so = ev.sl_overshoot || {};
     h += '<div class="sm-g"><div><span>TRADE</span><b>' + d.n_trades + '</b></div><div><span>WINRATE</span><b>' + d.win_rate_pct + '%</b></div><div><span>WR 10 TERAKHIR</span><b>' + (l10.wr_pct != null ? l10.wr_pct : '&mdash;') + '%</b></div></div>';
     h += '<div class="sm-sub">BUY ' + sb.wr_pct + '% (n=' + sb.n + ') &middot; SELL ' + ss.wr_pct + '% (n=' + ss.n + ') &middot; SL overshoot ' + so.n_over + '/' + so.n_sl + ' (terburuk ' + so.worst_r + 'R)</div>';
+    h += '<div class="sm-why">Aturan live daemon (2 Des 2026): Fade M15 wajib &middot; CAP &minus;1,5R &middot; Swing SL 0,3&times;ATR15 / TP1 RR 2,5.</div>';
+    h += '<div class="sm-why">Statistik di atas mencakup trade sebelum perbaikan itu &mdash; sistem baru dinilai dari call pasca 2 Des 20:00 WIB.</div>';
     if (d.active && d.active.length) h += '<div class="sm-why">Aturan aktif: ' + d.active.map(function (a) { return esc(a); }).join(' &middot; ') + '</div>';
     h += dtsPathTable('JALUR ENTRY — mana yang profit', ev.by_path);
     h += dtsPathTable('PER GAYA', ev.by_style);
@@ -2641,6 +2682,10 @@ function marketState(sm) {
 function outHtml(A, line) {
   var v = A.verdict, d = v.dir, col = d > 0 ? 'g' : d < 0 ? 'r' : 'y', sm = A.sums ? A.sums[A.bt.base] : null, ms = marketState(sm), tags = '';
   var h = '<div class="pn-h"><span class="pn-tag">DTS SUPER SCALPING</span><span class="pn-time">' + esc(PC.tag) + ' · ' + esc(A.bt.label || A.bt.base) + ' · ' + wibHM(closeT(A)) + ' WIB</span></div>';
+  if (A.fade) {
+    var fd = A.fade;
+    h += '<div class="sm-sub">FADE M15 &middot; close ' + f2(fd.close) + ' vs EMA50 ' + f2(fd.ema50) + ' &mdash; ' + (fd.buyOk ? '<b class="g">BUY saja</b> (SELL diblokir daemon)' : fd.sellOk ? '<b class="r">SELL saja</b> (BUY diblokir daemon)' : 'harga nempel EMA50 &mdash; keduanya diblokir') + '</div>';
+  }
   if (d !== 0) {
     h += '<div class="sm-top"><div class="sm-ar ' + col + '">' + (d > 0 ? '↗' : '↘') + '</div><div><div class="sm-dir ' + col + '">' + (d > 0 ? 'BUY' : 'SELL') + ' <small>NOW</small></div><div class="sm-st">' + esc(v.style || '') + (v.divOpp ? ' · divergensi lawan' : '') + '</div></div></div>'
       + '<div class="sm-g"><div><span>ENTRY</span><b>' + f2(v.entry) + '</b></div><div><span>STOP LOSS</span><b class="r">' + f2(v.sl) + '</b></div><div><span>TARGET</span><b class="g">' + f2(v.tp1) + '</b></div></div>'
@@ -2653,7 +2698,7 @@ function outHtml(A, line) {
   if (A.verdict.dir === 0 && S.stDir) tags += '<span class="mst ' + (S.stDir > 0 ? 'g' : 'r') + '">' + (S.stDir > 0 ? '↗ LANJUT NAIK' : '↘ LANJUT TURUN') + '</span>';
   if (ms) tags += '<span class="mst ' + MST[ms.k].c + '">' + ms.k + '</span>';
   if (tags) h += '<div class="sm-c">' + tags + '</div>';
-  return { html: h, key: line + '|' + (ms ? ms.k : '') + '|' + (S.stDir || 0) + '|' + (S.stNxt || '') };
+  return { html: h, key: line + '|' + (ms ? ms.k : '') + '|' + (S.stDir || 0) + '|' + (S.stNxt || '') + '|' + (A.fade ? (A.fade.buyOk ? 'B' : A.fade.sellOk ? 'S' : 'X') : '-') };
 }
 var _lp = null;
 function updOlPx(p) {
