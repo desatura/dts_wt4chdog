@@ -195,6 +195,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
 .pn-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
 .pn-tag{font-size:10px;font-weight:800;letter-spacing:1.5px;color:var(--acc);border:1px solid var(--acc);border-radius:4px;padding:1px 7px}
 .pn-tag.smc{color:#38bdf8;border-color:#38bdf8}
+.pn-tag.rs{color:#c084fc;border-color:#c084fc}
 .pn-time{font-size:10px;color:var(--mut)}
 </style>
 <script>
@@ -471,9 +472,9 @@ var PAIRS = {
 var PC = PAIRS.XAU_USD, INS = 'XAU_USD', BIN_SYM = 'PAXGUSDT', OPEN_MON = 3576.22;   /* open Senin 05:00 WIB 23 Nov 2026 (hanya XAU) */
 function applyPair(k) { if (!PAIRS[k]) k = 'XAU_USD'; PC = PAIRS[k]; INS = k; BIN_SYM = PC.bin; OPEN_MON = PC.openMon; }
 applyPair((function () { try { return localStorage.getItem('dts_pair'); } catch (e) { return null; } })());
-var TFCFG = { M5: 140, M15: 140, M30: 140, H1: 140, H4: 140, D: 90, W: 60 };
-var BIN_INT = { M5: '5m', M15: '15m', M30: '30m', H1: '1h', H4: '4h', D: '1d', W: '1w' };
-var TF_MS = { M5: 300000, M15: 900000, M30: 1800000, H1: 3600000, H4: 14400000, D: 86400000, W: 604800000 };
+var TFCFG = { M1: 1500, M5: 140, M15: 140, M30: 140, H1: 400, H4: 140, D: 90, W: 60 };   /* M1: panel RESEARCH Quant (on-demand via loadTF, BUKAN TFS); H1 400: warmup 250 + 150 bar riwayat sinyal EasyTrendline */
+var BIN_INT = { M1: '1m', M5: '5m', M15: '15m', M30: '30m', H1: '1h', H4: '4h', D: '1d', W: '1w' };
+var TF_MS = { M1: 60000, M5: 300000, M15: 900000, M30: 1800000, H1: 3600000, H4: 14400000, D: 86400000, W: 604800000 };
 var TFS = ['M5', 'M15', 'M30', 'H1', 'H4', 'D', 'W'];
 var TF_KEY = { M5: 'M5', M15: 'M15', M30: 'M30', H1: 'H1', H4: 'H4', D1: 'D' };   /* D1 tampil, candle key 'D' */
 
@@ -3791,9 +3792,739 @@ function comb(){var box=g('sigBox');if(!box)return;var A=SMC.A||S.analysis,ol=g(
   else if(sv){cls='mid';cx='◐ condong '+nm(sv)+' · DTS belum call'}else{cls='idle';cx='⏸ menunggu'}
   h+='<div class="smc-box"><div class="smc-hd"><span class="pn-tag smc">SMC · '+esc(tfLbl(TFS()[0]))+'</span><span class="sig-agree '+cls+'">'+cx+'</span></div>'+
    (sv&&p&&p.ok?'<div class="smc-ln">limit <b>'+fx(p.zp)+'</b> · SL <b class="r">'+fx(p.sl)+'</b> · TP <b class="g">'+fx(p.tp1)+'</b> · RR 1:'+p.rr.toFixed(1)+' · '+esc(p.zone)+'</div>':'')+'</div>'}
+ try{h+=dtsResearchPanelsHtml()}catch(e){console.error(e)}
  box.innerHTML=h+'</div>'}
 function vUpd(){try{SMC.V=commit();bn.innerHTML=SMC.show&&SMC.V?vHtml(SMC.V,true):'';comb();mapDraw()}catch(e){console.error(e)}}
 var _r3=render;render=function(A){_r3(A);SMC.A=A;vUpd();if(window.kirimAnalisa)kirimAnalisa(A)};setInterval(vUpd,5000);
+
+/* ══ PANEL RESEARCH (display-only) — EasyTrendline H1 + Quant M1 C1 ══
+   ATURAN LITERAL dari laporan audit 2 Des 2026 (bukan tuning, jangan ubah):
+   - EasyTrendline H1, varian TERBAIK grid §12: pivot 7 (lookback pivot,
+     slope ATR(7 Wilder)/7, offset upperLive/lowerLive ±slope×7), RSI-SMA
+     threshold 50, trail 2,0×ATR; sisanya literal Pine: EMA50>EMA200,
+     stop 1,5×ATR harian, BE +0,7/+0,3 ATR, exit RSI/OPP, LONGS-ONLY.
+     Hasil: PF IS 2,17 / OOS 2,46, n=145, DD 2,0R/5,5R — RESEARCH
+     (gagal n≥300; jangan paper-test / masuk Tri / dipakai live).
+   - Quant M1, varian C1 (§14-16 follow-up 2): base M1 swing (break level
+     major → pullback 50-61,8% → stop 1,5×ATR14(M15), target 8R) +
+     max-hold 12 jam (720 bar M1) + trailing arm +2R (1,5×ATR14(M1) pada
+     bar fill, tetap, di belakang extreme berjalan). Filter SWING literal
+     (range_pct≥0,75, sesi london/overlap/ny, h4_pullback≥0,4); filter
+     spread DITANGGUHKAN (data OANDA tanpa kolom spread). Hasil C1:
+     PF IS 0,97/OOS 1,25, DD 13,5R/9,1R, n=369 — RESEARCH.
+   DISPLAY-ONLY: tidak memengaruhi verdict live-call, vote konsensus,
+   jurnal, atau learned-params. Dihitung ulang maks tiap 60 dtk atau
+   saat ada bar baru yang tutup. M1 dimuat on-demand via loadTF('M1')
+   (TFCFG.M1=1500; TIDAK masuk TFS supaya fetchAllCandles tidak ikut
+   memuatnya). H1 dimuat 400 bar (TFCFG.H1): warmup 250 + 150 bar
+   riwayat sinyal (~6 hari) supaya posisi yang masih terbuka tertangkap
+   simulasi. Bila M1 gagal dimuat, panel Quant menampilkan pesan
+   menunggu data (fail-open); panel EasyTrendline tetap jalan.
+   Deviasi live vs harness (didokumentasikan): kandidat quant yang
+   extreme_bar-nya SETELAH bar entry (lookahead, lih. laporan §3)
+   dilewat di tampilan live — zona entry harus sudah diketahui saat
+   bar entry tutup. */
+var DRS={key:null,html:null,ts:0,m1Try:0};
+function dtsRsR(x,d){if(x==null||!isFinite(x))return'—';return(+x).toFixed(d==null?2:d)}
+function dtsRsEma(vals,n){var out=new Array(vals.length).fill(null),k=2/(n+1),prev=null;for(var i=0;i<vals.length;i++){var v=vals[i];if(v==null)continue;prev=(prev==null)?v:v*k+prev*(1-k);if(i>=n-1)out[i]=prev}return out}
+function dtsRsSma(vals,n){var out=new Array(vals.length).fill(null);for(var i=n-1;i<vals.length;i++){var ok=true,s=0;for(var j=i-n+1;j<=i;j++){if(vals[j]==null){ok=false;break}s+=vals[j]}if(ok)out[i]=s/n}return out}
+function dtsRsRollMean(x,n){var out=new Array(x.length),s=0;for(var i=0;i<x.length;i++){s+=x[i];if(i>=n)s-=x[i-n];out[i]=s/Math.min(i+1,n)}return out}
+function dtsRsTRs(h,l,c){var tr=[];for(var i=0;i<h.length;i++){tr.push(i===0?h[i]-l[i]:Math.max(h[i]-l[i],Math.abs(h[i]-c[i-1]),Math.abs(l[i]-c[i-1])))}return tr}
+function dtsRsWilderAtrArr(h,l,c,n){var tr=dtsRsTRs(h,l,c),a=new Array(h.length),s=0,i;for(i=0;i<Math.min(n,h.length);i++)s+=tr[i];if(!h.length)return a;a[0]=s/Math.min(n,h.length);for(i=1;i<h.length;i++)a[i]=(a[i-1]*(n-1)+tr[i])/n;return a}
+function dtsRsWilderRsi(c,n){var up=new Array(c.length).fill(0),dn=new Array(c.length).fill(0),i;for(i=1;i<c.length;i++){var d=c[i]-c[i-1];up[i]=d>0?d:0;dn[i]=d<0?-d:0}var au=new Array(c.length),ad=new Array(c.length),s1=0,s2=0,m=Math.min(n,c.length);for(i=0;i<m;i++){s1+=up[i];s2+=dn[i]}if(!c.length)return[];au[0]=s1/m;ad[0]=s2/m;for(i=1;i<c.length;i++){au[i]=(au[i-1]*(n-1)+up[i])/n;ad[i]=(ad[i-1]*(n-1)+dn[i])/n}var out=new Array(c.length);for(i=0;i<c.length;i++)out[i]=ad[i]===0?100:100-100/(1+au[i]/ad[i]);return out}
+function dtsRsSearchsorted(a,x,side){var lo=0,hi=a.length;while(lo<hi){var mid=(lo+hi)>>1;if(side==='right'?(a[mid]<=x):(a[mid]<x))lo=mid+1;else hi=mid}return lo}
+function dtsRsPct(sorted,p){var n=sorted.length;if(!n)return NaN;var idx=(p/100)*(n-1),lo=Math.floor(idx),hi=Math.ceil(idx);if(lo===hi)return sorted[lo];return sorted[lo]+(sorted[hi]-sorted[lo])*(idx-lo)}
+/* ── EasyTrendline H1 (pivot 7 / RSI-SMA 50 / trail 2,0) — port prepare()+run() ── */
+var ET_PIVOT=7,ET_RSI_THR=50,ET_TRAIL=2.0,ET_WARMUP=250,ET_SPREAD=0.32;
+function dtsEtPrepare(h1,d){
+  var n=h1.length,h=[],l=[],c=[],t=[],o=[];
+  for(var i=0;i<n;i++){o.push(h1[i].o);h.push(h1[i].h);l.push(h1[i].l);c.push(h1[i].c);t.push(h1[i].t)}
+  var ph=new Array(n).fill(null),pl=new Array(n).fill(null),j,m;
+  for(j=ET_PIVOT;j<=n-1-ET_PIVOT;j++){
+    var lhm=-Infinity,rhm=-Infinity,llm=Infinity,rlm=Infinity;
+    for(m=j-ET_PIVOT;m<j;m++){if(h[m]>lhm)lhm=h[m];if(l[m]<llm)llm=l[m]}
+    for(m=j+1;m<=j+ET_PIVOT;m++){if(h[m]>rhm)rhm=h[m];if(l[m]<rlm)rlm=l[m]}
+    if(h[j]>lhm&&h[j]>rhm)ph[j+ET_PIVOT]=h[j];
+    if(l[j]<llm&&l[j]<rlm)pl[j+ET_PIVOT]=l[j];
+  }
+  var slope=dtsRsWilderAtrArr(h,l,c,ET_PIVOT).map(function(x){return x/ET_PIVOT});
+  var upperLive=new Array(n).fill(null),lowerLive=new Array(n).fill(null),newUp=new Array(n).fill(false),newDown=new Array(n).fill(false);
+  var upper=0,lower=0,sph=0,spl=0,upos=0,dnos=0,havePh=false,havePl=false;
+  for(var i=0;i<n;i++){
+    if(ph[i]!=null){sph=slope[i];upper=ph[i];upos=0;havePh=true}else upper-=sph;
+    if(pl[i]!=null){spl=slope[i];lower=pl[i];dnos=0;havePl=true}else lower+=spl;
+    if(havePh){var ul=upper-sph*ET_PIVOT;upperLive[i]=ul;if(c[i]>ul){if(upos===0)newUp[i]=true;upos=1}}
+    if(havePl){var ll=lower+spl*ET_PIVOT;lowerLive[i]=ll;if(c[i]<ll){if(dnos===0)newDown[i]=true;dnos=1}}
+  }
+  var e50=dtsRsEma(c,50),e200=dtsRsEma(c,200),e20=dtsRsEma(c,20);
+  var rsi=dtsRsWilderRsi(c,14),rsiSMA=dtsRsSma(rsi,14);
+  var dh=[],dl=[],dc=[],dt=[];
+  for(var k=0;k<d.length;k++){dh.push(d[k].h);dl.push(d[k].l);dc.push(d[k].c);dt.push(d[k].t)}
+  var dAtr5=dtsRsWilderAtrArr(dh,dl,dc,5),atrD=new Array(n).fill(null);
+  for(var i2=0;i2<n;i2++){var idx=dtsRsSearchsorted(dt,t[i2]-86400000,'right')-1;if(idx>=0)atrD[i2]=dAtr5[idx]}
+  return{n:n,t:t,o:o,h:h,l:l,c:c,upperLive:upperLive,lowerLive:lowerLive,newUp:newUp,newDown:newDown,e50:e50,e200:e200,e20:e20,rsi:rsi,rsiSMA:rsiSMA,atrD:atrD};
+}
+function dtsEtState(h1,d){
+  var A=dtsEtPrepare(h1,d),n=A.n;
+  if(n<=ET_WARMUP+2)return{st:'nodata',why:'candle H1 kurang ('+n+' bar, butuh >'+(ET_WARMUP+2)+')'};
+  var o=A.o,h=A.h,l=A.l,c=A.c,dates=new Array(n);
+  for(var di=0;di<n;di++)dates[di]=new Date(A.t[di]).toISOString().slice(0,10);
+  var trades=[],tr=null,pending=null,rsi_cnt=0,last_day=null,i=ET_WARMUP;
+  while(i<n){
+    if(tr){
+      if(l[i]<=tr.stop){trades.push({kind:'TRAIL',exit_i:i,exit_px:tr.stop,R:(tr.stop-tr.fill-ET_SPREAD)/tr.risk});tr=null;i++;continue}
+      var ad=A.atrD[i];
+      if(ad!=null&&ad>0){
+        var pA=(c[i]-tr.fill)/ad;
+        if(pA>=0.7)tr.stop=Math.max(tr.stop,tr.fill+0.3*ad);
+        tr.stop=Math.max(tr.stop,c[i]-ET_TRAIL*ad);
+        if(pA>=0.5&&A.rsi[i]<40&&c[i]<A.e20[i])rsi_cnt++;else rsi_cnt=0;
+        if(rsi_cnt>=3){trades.push({kind:'RSI',exit_i:i,exit_px:c[i],R:(c[i]-tr.fill-ET_SPREAD)/tr.risk});tr=null;i++;continue}
+        if(pA>=0.8&&A.lowerLive[i]!=null&&c[i]<A.lowerLive[i]){trades.push({kind:'OPP',exit_i:i,exit_px:c[i],R:(c[i]-tr.fill-ET_SPREAD)/tr.risk});tr=null;i++;continue}
+      }
+      i++;continue;
+    }
+    if(pending){
+      var S=pending.stop,filled=null;
+      if(o[i]>=S)filled=o[i];else if(h[i]>=S)filled=S;
+      if(filled!=null){
+        if(last_day===dates[i]){pending=null}
+        else{
+          var ad2=A.atrD[i],sl_init=filled-1.5*ad2,risk=filled-sl_init;
+          if(ad2==null||ad2<=0||risk<ET_SPREAD){pending=null}
+          else{last_day=dates[i];tr={fill:filled,sl_init:sl_init,stop:sl_init,risk:risk,entry_i:i,signal_i:pending.signal_i,atrD:ad2};rsi_cnt=0;pending=null}
+        }
+        i++;continue;
+      }
+    }
+    if(A.newUp[i]&&A.upperLive[i]!=null&&A.atrD[i]!=null&&A.atrD[i]>0&&A.e50[i]!=null&&A.e200[i]!=null&&A.e50[i]>A.e200[i]&&A.rsiSMA[i]!=null&&A.rsiSMA[i]>ET_RSI_THR){
+      pending={stop:A.upperLive[i]+0.10*A.atrD[i],atrD:A.atrD[i],signal_i:i};
+    }
+    i++;
+  }
+  var lastClose=c[n-1],lastTrade=trades.length?trades[trades.length-1]:null;
+  var base={nBars:n,lastClose:lastClose,upperLive:A.upperLive[n-1],lowerLive:A.lowerLive[n-1],e50:A.e50[n-1],e200:A.e200[n-1],rsiSMA:A.rsiSMA[n-1],atrD:A.atrD[n-1],lastTrade:lastTrade,trades:trades};
+  if(tr){
+    base.st='open';base.dir=1;base.fill=tr.fill;base.stop=tr.stop;base.risk=tr.risk;base.entry_i=tr.entry_i;base.entry_t=A.t[tr.entry_i];base.curR=(lastClose-tr.fill)/tr.risk;base.signal_i=tr.signal_i;
+    return base;
+  }
+  if(pending){
+    base.st='armed';base.stop=pending.stop;base.slEst=pending.stop-1.5*pending.atrD;base.risk=1.5*pending.atrD;base.atrD=pending.atrD;base.signal_i=pending.signal_i;base.signal_t=A.t[pending.signal_i];
+    return base;
+  }
+  var lastUp=-1;
+  for(var k=n-1;k>=ET_WARMUP;k--){if(A.newUp[k]){lastUp=k;break}}
+  base.st='wait';
+  if(lastUp<0){base.reason='belum ada breakout trendline (newUp) di '+(n-ET_WARMUP)+' bar terakhir';}
+  else{
+    var why=[];
+    if(!(A.e50[lastUp]>A.e200[lastUp]))why.push('EMA50 ≤ EMA200');
+    if(!(A.rsiSMA[lastUp]>ET_RSI_THR))why.push('RSI-SMA '+dtsRsR(A.rsiSMA[lastUp],1)+' ≤ 50');
+    if(!(A.atrD[lastUp]>0))why.push('ATR harian 0');
+    if(why.length)base.reason='sinyal terakhir '+wibHM(new Date(A.t[lastUp]))+' WIB ditolak: '+why.join(' · ');
+    else if(lastTrade)base.reason='sinyal terakhir terisi lalu exit '+lastTrade.kind+' ('+(lastTrade.R>=0?'+':'')+dtsRsR(lastTrade.R,2)+'R)';
+    else base.reason='sinyal terakhir belum terisi/diganti';
+  }
+  return base;
+}
+/* ── Quant M1 C1 — port literal pipeline xauusd-quant (levels/cluster/discover/majors/structure/session/bias) ── */
+var DRS_TF_RANK={M1:0,M5:1,M15:2,M30:3,H1:4,H4:5,D1:6,W1:7};
+var DRS_SRC_CLASS={'swing_h':'decision','swing_l':'decision','eqh':'magnet','eql':'magnet','round':'decision','half_round':'decision','pdh':'magnet','pdl':'magnet','pwh':'magnet','pwl':'magnet'};
+var DRS_SESSIONS=[['rollover',21,23],['asia',23,7],['london',7,12],['overlap',12,16],['ny',16,21]];
+var DRS_SESSION_NAMES=['rollover','asia','london','overlap','ny'];
+function dtsQBars(asc,bsMin,tfname){var b={t:[],o:[],h:[],l:[],c:[],bar_seconds:bsMin*60*1000,_tf:tfname};for(var i=0;i<asc.length;i++){b.t.push(asc[i].t);b.o.push(asc[i].o);b.h.push(asc[i].h);b.l.push(asc[i].l);b.c.push(asc[i].c)}return b}
+function dtsQFindSwings(h,l,k){
+  var n=h.length,hi=[],lo=[];
+  for(var j=k;j<n-k;j++){
+    var isH=true,isL=true;
+    for(var m=j-k;m<=j+k;m++){if(m===j)continue;if(h[m]>=h[j])isH=false;if(l[m]<=l[j])isL=false;if(!isH&&!isL)break}
+    if(isH)hi.push(j);if(isL)lo.push(j);
+  }
+  return{hi:hi,lo:lo};
+}
+function dtsQDeathByBreak(close,price,born,above,buffer){
+  var n=close.length,out=new Array(price.length).fill(n);
+  var sufMax=new Array(n),sufMin=new Array(n);
+  for(var i=n-1;i>=0;i--){sufMax[i]=i===n-1?close[i]:Math.max(close[i],sufMax[i+1]);sufMin[i]=i===n-1?close[i]:Math.min(close[i],sufMin[i+1])}
+  for(var j=0;j<price.length;j++){
+    var b=born[j]+1;if(b>=n)continue;
+    var thr=price[j]+(above[j]?buffer[j]:-buffer[j]);
+    if(above[j]){if(sufMax[b]<=thr)continue;for(var k=b;k<n;k++){if(close[k]>thr){out[j]=k;break}}}
+    else{if(sufMin[b]>=thr)continue;for(var k2=b;k2<n;k2++){if(close[k2]<thr){out[j]=k2;break}}}
+  }
+  return out;
+}
+function dtsQPointsEmpty(){return{price:[],born:[],dead:[],source:[],tf:[],ref:[]}}
+function dtsQPointsAdd(P,Q){var R=dtsQPointsEmpty();['price','born','dead','source','tf','ref'].forEach(function(k){R[k]=P[k].concat(Q[k])});return R}
+function dtsQPointsSort(P){var o=P.born.map(function(_,i){return i}).sort(function(a,b){return P.born[a]-P.born[b]});var R=dtsQPointsEmpty();o.forEach(function(i){R.price.push(P.price[i]);R.born.push(P.born[i]);R.dead.push(P.dead[i]);R.source.push(P.source[i]);R.tf.push(P.tf[i]);R.ref.push(P.ref[i])});return R}
+function dtsQPointsNear(P,i,price,within){var R=dtsQPointsEmpty();for(var j=0;j<P.price.length;j++){if(Math.abs(P.price[j]-price)<=within&&P.born[j]<=i&&P.dead[j]>i){R.price.push(P.price[j]);R.born.push(P.born[j]);R.dead.push(P.dead[j]);R.source.push(P.source[j]);R.tf.push(P.tf[j]);R.ref.push(P.ref[j])}}return R}
+function dtsQSwingPoints(b,tfname,k){
+  var sw=dtsQFindSwings(b.h,b.l,k),n=b.h.length;
+  if(!sw.hi.length&&!sw.lo.length)return dtsQPointsEmpty();
+  var atr=dtsRsRollMean(dtsRsTRs(b.h,b.l,b.c),14);
+  var price=sw.hi.map(function(i){return b.h[i]}).concat(sw.lo.map(function(i){return b.l[i]}));
+  var ref=sw.hi.concat(sw.lo);
+  var above=sw.hi.map(function(){return true}).concat(sw.lo.map(function(){return false}));
+  var src=sw.hi.map(function(){return 'swing_h'}).concat(sw.lo.map(function(){return 'swing_l'}));
+  var born=ref.map(function(i){return i+k});
+  var buf=born.map(function(bb){return atr[Math.max(0,Math.min(bb,n-1))]*0.10});
+  var dead=dtsQDeathByBreak(b.c,price,born,above,buf);
+  var P={price:price,born:born,dead:dead,source:src,tf:ref.map(function(){return tfname}),ref:ref};
+  return dtsQPointsSort(P);
+}
+function dtsQEqualLevels(b,tfname,tol,k){
+  k=k||3;var min_sep=3,max_sep=60;
+  var sw=dtsQFindSwings(b.h,b.l,k),out=dtsQPointsEmpty();
+  var sides=[[sw.hi,b.h,'eqh',function(a,b){return a>b?a:b}],[sw.lo,b.l,'eql',function(a,b){return a<b?a:b}]];
+  sides.forEach(function(sd){
+    var idx=sd[0],col=sd[1],name=sd[2],take=sd[3];
+    if(idx.length<2)return;
+    var prices=idx.map(function(i){return col[i]});
+    var pr=[],bo=[],rf=[];
+    for(var a=0;a<idx.length-1;a++){
+      for(var bb=a+1;bb<idx.length;bb++){
+        var sep=idx[bb]-idx[a];
+        if(sep<min_sep)continue;
+        if(sep>max_sep)break;
+        var t=tol[Math.min(idx[bb],tol.length-1)];
+        if(Math.abs(prices[a]-prices[bb])<=t){pr.push(take(prices[a],prices[bb]));bo.push(idx[bb]+k);rf.push(idx[bb]);break}
+      }
+    }
+    if(pr.length){
+      var above=pr.map(function(){return name==='eqh'});
+      var buf=bo.map(function(x){return tol[Math.max(0,Math.min(x,tol.length-1))]});
+      var dead=dtsQDeathByBreak(b.c,pr,bo,above,buf);
+      var P={price:pr,born:bo,dead:dead,source:pr.map(function(){return name}),tf:pr.map(function(){return tfname}),ref:rf};
+      out=dtsQPointsAdd(out,P);
+    }
+  });
+  return dtsQPointsSort(out);
+}
+function dtsQRoundPoints(b,tfname){
+  var step=25.0,n=b.c.length;
+  var mn=Math.min.apply(null,b.c),mx=Math.max.apply(null,b.c);
+  var g0=Math.floor(mn/step)*step,g1=Math.ceil(mx/step)*step;
+  var pr=[],bo=[],src=[];
+  for(var k=0;k<=Math.round((g1-g0)/step);k++){
+    var g=g0+k*step,w=-1;
+    for(var i=0;i<n;i++){if(b.l[i]<=g&&b.h[i]>=g){w=i;break}}
+    var isBig=Math.abs(g/(step*2)-Math.round(g/(step*2)))<1e-9;
+    pr.push(g);bo.push(w>=0?w:0);src.push(isBig?'round':'half_round');
+  }
+  var P={price:pr,born:bo,dead:pr.map(function(){return n}),source:src,tf:pr.map(function(){return tfname}),ref:bo.slice()};
+  return dtsQPointsSort(P);
+}
+function dtsQPeriodPoints(b,tfname,period){
+  var live_periods=2,span=(period==='D'?86400000:7*86400000),n=b.t.length;
+  var bucket=b.t.map(function(t){return Math.floor(t/span)});
+  var edges=[0];for(var i=1;i<n;i++){if(bucket[i]!==bucket[i-1])edges.push(i)}
+  if(edges.length<2)return dtsQPointsEmpty();
+  var pr=[],bo=[],rf=[],src=[],expire=[],above=[];
+  for(var j=1;j<edges.length;j++){
+    var s=edges[j-1],e=edges[j];
+    var born=e;
+    var stop=(j+live_periods<edges.length)?edges[Math.min(j+live_periods,edges.length-1)]:n;
+    var hi_i=s,lo_i=s;
+    for(var k=s;k<e;k++){if(b.h[k]>b.h[hi_i])hi_i=k;if(b.l[k]<b.l[lo_i])lo_i=k}
+    pr.push(b.h[hi_i]);pr.push(b.l[lo_i]);
+    bo.push(born);bo.push(born);
+    rf.push(hi_i);rf.push(lo_i);
+    expire.push(stop);expire.push(stop);
+    above.push(true);above.push(false);
+    src.push(period==='D'?'pdh':'pwh');src.push(period==='D'?'pdl':'pwl');
+  }
+  var buf=pr.map(function(){return 0.5});
+  var broken=dtsQDeathByBreak(b.c,pr,bo,above,buf);
+  var dead=broken.map(function(x,i){return Math.min(x,expire[i])});
+  return{price:pr,born:bo,dead:dead,source:src,tf:pr.map(function(){return tfname}),ref:rf};
+}
+function dtsQBuildCluster(P,member_idx,dedup){
+  var pr=member_idx.map(function(i){return P.price[i]}),src=member_idx.map(function(i){return P.source[i]}),tfs=member_idx.map(function(i){return P.tf[i]}),born=member_idx.map(function(i){return P.born[i]});
+  if(dedup>0&&pr.length>1){
+    var keep=new Array(pr.length).fill(true),seen={};
+    var order=pr.map(function(_,i){return i}).sort(function(a,b){return pr[a]-pr[b]});
+    order.forEach(function(j){
+      var s=src[j],list=seen[s]||[],dup=false;
+      for(var q=0;q<list.length;q++){if(Math.abs(pr[j]-list[q])<=dedup){dup=true;break}}
+      if(dup)keep[j]=false;else{list.push(pr[j]);seen[s]=list}
+    });
+    if(keep.some(function(x){return x})){member_idx=member_idx.filter(function(_,i){return keep[i]});pr=pr.filter(function(_,i){return keep[i]});src=src.filter(function(_,i){return keep[i]});tfs=tfs.filter(function(_,i){return keep[i]});born=born.filter(function(_,i){return keep[i]})}
+  }
+  var best=0;
+  for(var j=1;j<pr.length;j++){
+    var rj=DRS_TF_RANK[tfs[j]]||0,rb=DRS_TF_RANK[tfs[best]]||0;
+    if(rj>rb||(rj===rb&&born[j]>=born[best]))best=j;
+  }
+  var nd=0,nm=0;
+  src.forEach(function(s){var cc=DRS_SRC_CLASS[s]||'decision';if(cc==='decision')nd++;else if(cc==='magnet')nm++});
+  return{price:pr[best],lo:Math.min.apply(null,pr),hi:Math.max.apply(null,pr),members:member_idx,weight:pr.length,n_decision:nd,n_magnet:nm,width:Math.max.apply(null,pr)-Math.min.apply(null,pr)};
+}
+function dtsQClusterPoints(P,cap,dedup){
+  var n=P.price.length;if(!n)return[];
+  var order=P.price.map(function(_,i){return i}).sort(function(a,b){return P.price[a]-P.price[b]});
+  var price=order.map(function(i){return P.price[i]});
+  var out=[],start=0;
+  for(var i=1;i<=n;i++){
+    if(i===n||(price[i]-price[start])>cap){out.push(dtsQBuildCluster(P,order.slice(start,i),dedup));start=i}
+  }
+  return out;
+}
+function dtsQRemapPoints(P,tfname,base,tfs){
+  if(tfname===base._tf)return P;
+  var src=tfs[tfname],n=base.t.length;
+  var dstClose=base.t.map(function(x){return x+base.bar_seconds});
+  function toBase(idx){
+    var past=idx>=src.t.length;
+    var t=src.t[Math.max(0,Math.min(idx,src.t.length-1))]+src.bar_seconds;
+    var m=dtsRsSearchsorted(dstClose,t,'left');
+    return past?n:m;
+  }
+  var nb=P.born.map(toBase),nd=P.dead.map(toBase);
+  var R=dtsQPointsEmpty();
+  for(var j=0;j<P.price.length;j++){if(nb[j]<n){R.price.push(P.price[j]);R.born.push(nb[j]);R.dead.push(nd[j]);R.source.push(P.source[j]);R.tf.push(P.tf[j]);R.ref.push(nb[j])}}
+  return R;
+}
+function dtsQBuildPoints(base,tfs){
+  var PLAN=[['H4','swing',{k:3}],['H1','swing',{k:3}],['M15','swing',{k:4}],['H1','equal',{k:3}],['M15','equal',{k:4}],['H1','round',{}],['M15','period',{period:'D'}],['H1','period',{period:'W'}]];
+  var out=dtsQPointsEmpty();
+  PLAN.forEach(function(pl){
+    var tfname=pl[0],kind=pl[1],kw=pl[2],b=tfs[tfname],p=null;
+    if(!b)return;
+    if(kind==='swing')p=dtsQSwingPoints(b,tfname,kw.k);
+    else if(kind==='equal')p=dtsQEqualLevels(b,tfname,dtsRsRollMean(dtsRsTRs(b.h,b.l,b.c),14).map(function(x){return x*0.15}),kw.k);
+    else if(kind==='round')p=dtsQRoundPoints(b,tfname);
+    else if(kind==='period')p=dtsQPeriodPoints(b,tfname,kw.period);
+    if(p&&p.price.length)out=dtsQPointsAdd(out,dtsQRemapPoints(p,tfname,base,tfs));
+  });
+  return dtsQPointsSort(out);
+}
+function dtsQLevelTracks(P,base,cap,tol,prox){
+  var close=base.c,n=close.length,live={},done=[];
+  for(var i=0;i<n;i+=12){
+    var act=dtsQPointsNear(P,i,close[i],prox[i]*6);
+    var seen={};
+    if(act.price.length){
+      dtsQClusterPoints(act,cap[i],tol[i]*0.25).forEach(function(cl){
+        var key=cl.price.toFixed(6);seen[key]=true;
+        var cur=live[key];
+        if(!cur)live[key]={price:cl.price,born:i,last:i,weight:cl.weight,n_members:cl.members.length,n_decision:cl.n_decision,n_magnet:cl.n_magnet,width:cl.width};
+        else cur.last=i;
+      });
+    }
+    Object.keys(live).forEach(function(k){
+      if(!seen[k]){var t=live[k];delete live[k];t.dead=Math.min(t.last+12,n);done.push(t)}
+    });
+  }
+  Object.keys(live).forEach(function(k){var t=live[k];t.dead=n;done.push(t)});
+  return done;
+}
+function dtsQMeasureMajors(bars,tracks,atr){
+  var n=bars.t.length,m=tracks.length;
+  var touches=new Array(m).fill(0),respects=new Array(m).fill(0),first_touch=new Array(m).fill(-1);
+  for(var j=0;j<m;j++){
+    var p=tracks[j].price,lo=tracks[j].born,hi=Math.min(tracks[j].dead,n);
+    if(hi-lo<2)continue;
+    var tol=atr[Math.min(lo,n-1)]*0.20;
+    if(tol<=0)continue;
+    var inband=[],outside=[];
+    for(var i=lo;i<hi;i++){inband.push(bars.l[i]<=p+tol&&bars.h[i]>=p-tol);outside.push(bars.l[i]>p+tol*1.5||bars.h[i]<p-tol*1.5)}
+    var anyIn=false;inband.forEach(function(x){if(x)anyIn=true});
+    if(!anyIn)continue;
+    var starts=[],ends=[];
+    if(inband[0])starts.push(0);
+    for(var k=0;k<inband.length-1;k++){if(!inband[k]&&inband[k+1])starts.push(k+1);if(inband[k]&&!inband[k+1])ends.push(k)}
+    if(inband[inband.length-1])ends.push(inband.length-1);
+    var out_idx=[];outside.forEach(function(x,i){if(x)out_idx.push(i)});
+    var cnt=0,first=-1,last_end=-1;
+    for(var s=0;s<starts.length;s++){
+      var st=starts[s],en=ends[s],armed;
+      if(cnt===0)armed=true;
+      else{var kk=dtsRsSearchsorted(out_idx,last_end+1,'left');armed=kk<out_idx.length&&out_idx[kk]<st}
+      if(armed){cnt++;if(first<0)first=lo+st}
+      last_end=en;
+    }
+    touches[j]=cnt;first_touch[j]=first;
+    respects[j]=tracks[j].dead<n?Math.max(0,cnt-1):cnt;
+  }
+  return{price:tracks.map(function(t){return t.price}),born:tracks.map(function(t){return t.born}),dead:tracks.map(function(t){return Math.min(t.dead,n)}),touches:touches,respects:respects,first_touch:first_touch,age:tracks.map(function(t){return Math.min(t.dead,n)-t.born}),n_members:tracks.map(function(t){return t.n_members})};
+}
+function dtsQIsMajor(mj){
+  var out=[];
+  for(var j=0;j<mj.price.length;j++){
+    var rr=mj.touches[j]>0?mj.respects[j]/mj.touches[j]:0.5;
+    out.push(mj.touches[j]>=1&&rr>=0.5&&mj.age[j]>=0);
+  }
+  return out;
+}
+function dtsQMajorBreaks(brk,mj,atr,mask){
+  var idx=[];for(var j=0;j<mask.length;j++)if(mask[j])idx.push(j);
+  var empty={bar:[],level:[],direction:[],kind:[],origin:[],origin_bar:[],extreme:[],extreme_bar:[]};
+  if(!idx.length||!brk.bar.length)return{sel:empty,lvl:[]};
+  var prices=idx.map(function(i){return mj.price[i]});
+  var order=prices.map(function(_,i){return i}).sort(function(a,b){return prices[a]-prices[b]});
+  var sp=order.map(function(i){return prices[i]}),sidx=order.map(function(i){return idx[i]});
+  var keep=[],lvl=[];
+  for(var j=0;j<brk.bar.length;j++){
+    var b=brk.bar[j],tol=atr[Math.min(b,atr.length-1)]*0.30,p=brk.level[j];
+    var a=dtsRsSearchsorted(sp,p-tol,'left'),z=dtsRsSearchsorted(sp,p+tol,'right');
+    if(z<=a)continue;
+    var best=-1,bd=Infinity;
+    for(var k=a;k<z;k++){
+      var ci=sidx[k];
+      if(mj.born[ci]<=b&&mj.dead[ci]>=b){var dd=Math.abs(mj.price[ci]-p);if(dd<bd){bd=dd;best=ci}}
+    }
+    if(best<0)continue;
+    keep.push(j);lvl.push(best);
+  }
+  var sel={bar:[],level:[],direction:[],kind:[],origin:[],origin_bar:[],extreme:[],extreme_bar:[]};
+  keep.forEach(function(j){sel.bar.push(brk.bar[j]);sel.level.push(brk.level[j]);sel.direction.push(brk.direction[j]);sel.kind.push(brk.kind[j]);sel.origin.push(brk.origin[j]);sel.origin_bar.push(brk.origin_bar[j]);sel.extreme.push(brk.extreme[j]);sel.extreme_bar.push(brk.extreme_bar[j])});
+  return{sel:sel,lvl:lvl};
+}
+function dtsQFindBreaks(bars,k,atr){
+  k=k||3;
+  var n=bars.t.length,sw=dtsQFindSwings(bars.h,bars.l,k);
+  var empty={bar:[],level:[],direction:[],kind:[],origin:[],origin_bar:[],extreme:[],extreme_bar:[]};
+  if(!sw.hi.length||!sw.lo.length)return empty;
+  var high=bars.h,low=bars.l,close=bars.c;
+  var buf=atr.map(function(a){return a*0.05});
+  var hp=sw.hi.map(function(i){return high[i]}),lp=sw.lo.map(function(i){return low[i]});
+  var h_born=sw.hi.map(function(i){return i+k}),l_born=sw.lo.map(function(i){return i+k});
+  var h_break=dtsQDeathByBreak(close,hp,h_born,sw.hi.map(function(){return true}),h_born.map(function(b){return buf[Math.max(0,Math.min(b,n-1))]}));
+  var l_break=dtsQDeathByBreak(close,lp,l_born,sw.lo.map(function(){return false}),l_born.map(function(b){return buf[Math.max(0,Math.min(b,n-1))]}));
+  var ev_bar=h_break.concat(l_break),ev_lvl=hp.concat(lp),ev_dir=sw.hi.map(function(){return 'up'}).concat(sw.lo.map(function(){return 'down'})),ev_swing=sw.hi.concat(sw.lo);
+  var alive=[];for(var j=0;j<ev_bar.length;j++)if(ev_bar[j]<n)alive.push(j);
+  ev_bar=alive.map(function(j){return ev_bar[j]});ev_lvl=alive.map(function(j){return ev_lvl[j]});ev_dir=alive.map(function(j){return ev_dir[j]});ev_swing=alive.map(function(j){return ev_swing[j]});
+  if(!ev_bar.length)return empty;
+  var order=ev_bar.map(function(_,i){return i}).sort(function(a,b){return ev_bar[a]-ev_bar[b]});
+  ev_bar=order.map(function(i){return ev_bar[i]});ev_lvl=order.map(function(i){return ev_lvl[i]});ev_dir=order.map(function(i){return ev_dir[i]});ev_swing=order.map(function(i){return ev_swing[i]});
+  var keep=new Array(ev_bar.length).fill(true);
+  for(var j2=1;j2<ev_bar.length;j2++){
+    if(ev_bar[j2]===ev_bar[j2-1]&&ev_dir[j2]===ev_dir[j2-1]){
+      var prev=j2-1;while(prev>=0&&!keep[prev])prev--;
+      if(prev>=0){
+        var better=ev_dir[j2]==='up'?ev_lvl[j2]>ev_lvl[prev]:ev_lvl[j2]<ev_lvl[prev];
+        if(better)keep[prev]=false;else keep[j2]=false;
+      }
+    }
+  }
+  ev_bar=ev_bar.filter(function(_,i){return keep[i]});ev_lvl=ev_lvl.filter(function(_,i){return keep[i]});ev_dir=ev_dir.filter(function(_,i){return keep[i]});ev_swing=ev_swing.filter(function(_,i){return keep[i]});
+  var kinds=[],trend=null;
+  for(var j3=0;j3<ev_bar.length;j3++){var dd=ev_dir[j3];kinds.push(trend!==null&&trend!==dd?'choch':'bos');trend=dd}
+  var origin=new Array(ev_bar.length),origin_bar=new Array(ev_bar.length),extreme=new Array(ev_bar.length),extreme_bar=new Array(ev_bar.length);
+  var max_leg=400,lo_conf=sw.lo.map(function(i){return i+k}),hi_conf=sw.hi.map(function(i){return i+k});
+  for(var j4=0;j4<ev_bar.length;j4++){
+    var b=ev_bar[j4],e_hi=Math.min(b+max_leg,n);
+    if(ev_dir[j4]==='up'){
+      var p=dtsRsSearchsorted(sw.lo,ev_swing[j4],'left')-1;
+      while(p>=0&&lo_conf[p]>b)p--;
+      var o_bar=p>=0?sw.lo[p]:Math.max(0,b-50);
+      origin[j4]=low[o_bar];origin_bar[j4]=o_bar;
+      var run=high.slice(b,e_hi),endi=run.length-1,pk=-Infinity;
+      for(var q=0;q<run.length;q++){if(run[q]>pk)pk=run[q];var tr2=pk-(pk-origin[j4])*0.5;if(low[b+q]<=tr2){endi=q;break}}
+      var e2=0;for(var q2=0;q2<=endi;q2++){if(run[q2]>run[e2])e2=q2}
+      extreme[j4]=run[e2];extreme_bar[j4]=b+e2;
+    }else{
+      var p2=dtsRsSearchsorted(sw.hi,ev_swing[j4],'left')-1;
+      while(p2>=0&&hi_conf[p2]>b)p2--;
+      var o_bar2=p2>=0?sw.hi[p2]:Math.max(0,b-50);
+      origin[j4]=high[o_bar2];origin_bar[j4]=o_bar2;
+      var run2=low.slice(b,e_hi),endi2=run2.length-1,tr3=Infinity;
+      for(var q3=0;q3<run2.length;q3++){if(run2[q3]<tr3)tr3=run2[q3];var tg=tr3+(origin[j4]-tr3)*0.5;if(high[b+q3]>=tg){endi2=q3;break}}
+      var e3=0;for(var q4=0;q4<=endi2;q4++){if(run2[q4]<run2[e3])e3=q4}
+      extreme[j4]=run2[e3];extreme_bar[j4]=b+e3;
+    }
+  }
+  return{bar:ev_bar,level:ev_lvl,direction:ev_dir,kind:kinds,origin:origin,origin_bar:origin_bar,extreme:extreme,extreme_bar:extreme_bar};
+}
+function dtsQTrendState(n,brkBar,brkDir){
+  var out=new Array(n).fill(0);
+  if(!brkBar.length)return out;
+  var vals=brkDir.map(function(d){return d==='up'?1:-1});
+  for(var i=0;i<n;i++){var idx=dtsRsSearchsorted(brkBar,i,'right')-1;out[i]=idx>=0?vals[Math.min(idx,vals.length-1)]:0}
+  return out;
+}
+function dtsQPctRank(x,window){
+  var n=x.length,out=new Array(n).fill(0.5);
+  if(n<50)return out;
+  var fin=x.filter(function(v){return isFinite(v)}).sort(function(a,b){return a-b});
+  var lo=dtsRsPct(fin,0.5),hi=dtsRsPct(fin,99.5);
+  if(!isFinite(lo)||hi<=lo)return out;
+  var step=Math.max(1,Math.floor(n/4000));
+  var grid=[];for(var g=0;g<n;g+=step)grid.push(g);
+  var exact=grid.map(function(i){var s=Math.max(0,i-window),cnt=0,ln=0;for(var k=s;k<=i;k++){ln++;if(x[k]<x[i])cnt++}return ln>1?cnt/ln:0.5});
+  for(var i2=0;i2<n;i2++){
+    if(i2<=grid[0])out[i2]=exact[0];
+    else if(i2>=grid[grid.length-1])out[i2]=exact[exact.length-1];
+    else{
+      var gi=Math.floor(i2/step),x0=grid[gi],x1=grid[gi+1],y0=exact[gi],y1=exact[gi+1];
+      out[i2]=y0+(y1-y0)*(i2-x0)/(x1-x0);
+    }
+  }
+  return out;
+}
+function dtsQSessionFeatures(base){
+  var t=base.t,n=t.length;
+  var hour=new Array(n),session_name=new Array(n);
+  for(var i=0;i<n;i++){
+    var h=new Date(t[i]).getUTCHours();hour[i]=h;
+    var s=1;
+    DRS_SESSIONS.forEach(function(sn,idx){var a=sn[1],b=sn[2];var m=a<b?(h>=a&&h<b):(h>=a||h<b);if(m)s=idx});
+    session_name[i]=DRS_SESSION_NAMES[s];
+  }
+  var high=base.h,low=base.l,day=new Array(n),day_rng=new Array(n).fill(0);
+  for(var i2=0;i2<n;i2++)day[i2]=Math.floor(t[i2]/86400000);
+  var edges=[0];for(var k=1;k<n;k++)if(day[k]!==day[k-1])edges.push(k);
+  edges.forEach(function(s,kk){
+    var e=kk+1<edges.length?edges[kk+1]:n;
+    var mx=-Infinity,mn=Infinity;
+    for(var j=s;j<e;j++){if(high[j]>mx)mx=high[j];if(low[j]<mn)mn=low[j];day_rng[j]=mx-mn}
+  });
+  var bars_per_day=Math.max(1,Math.floor(86400/(base.bar_seconds/1000)));
+  var range_pct=dtsQPctRank(day_rng,bars_per_day*60);
+  return{hour:hour,session:session_name,range_pct:range_pct};
+}
+function dtsQAlignMap(base,tf){
+  var bc=base.t.map(function(x){return x+base.bar_seconds});
+  var oc=tf.t.map(function(x){return x+tf.bar_seconds});
+  var out=new Array(base.t.length);
+  for(var i=0;i<base.t.length;i++)out[i]=dtsRsSearchsorted(oc,bc[i],'right')-1;
+  return out;
+}
+function dtsQThreshold(base,tfs,tfSrc,mult,srcAtr,baseAtr){
+  var m=dtsQAlignMap(base,tfs[tfSrc]);
+  var out=new Array(base.t.length).fill(NaN);
+  var ratio=tfs[tfSrc].bar_seconds/base.bar_seconds;
+  for(var i=0;i<base.t.length;i++){
+    if(m[i]>=0)out[i]=srcAtr[m[i]]*mult;
+    else{var fb=baseAtr!=null?baseAtr:srcAtr;out[i]=fb[i]*Math.sqrt(ratio)*mult}
+  }
+  return out;
+}
+function dtsQBiasBuild(base,tfs){
+  var n=base.t.length,out={};
+  ['H4','H1'].forEach(function(tfname){
+    var b=tfs[tfname];
+    var atr_tf=dtsRsRollMean(dtsRsTRs(b.h,b.l,b.c),14);
+    var brk=dtsQFindBreaks(b,3,atr_tf);
+    var tr=dtsQTrendState(b.t.length,brk.bar,brk.direction);
+    var origin=new Array(b.t.length).fill(NaN),extreme=new Array(b.t.length).fill(NaN);
+    for(var j=0;j<brk.bar.length;j++){
+      var s=brk.bar[j],e=j+1<brk.bar.length?brk.bar[j+1]:b.t.length;
+      for(var k=s;k<e;k++){origin[k]=brk.origin[j];extreme[k]=brk.extreme[j]}
+    }
+    var pos=new Array(b.t.length),leg=new Array(b.t.length);
+    for(var i=0;i<b.t.length;i++){
+      var sp=extreme[i]-origin[i],p;
+      if(Math.abs(sp)>1e-12)p=(b.c[i]-origin[i])/sp;else p=0.5;
+      if(!isFinite(p))p=0.5;
+      pos[i]=Math.max(-0.5,Math.min(1.5,p));
+      leg[i]=Math.abs(isFinite(sp)?sp:0);
+    }
+    var m=dtsQAlignMap(base,b);
+    var dir_b=new Array(n).fill(0),pos_b=new Array(n).fill(0.5),leg_b=new Array(n).fill(0);
+    for(var i2=0;i2<n;i2++){if(m[i2]>=0){dir_b[i2]=tr[m[i2]];pos_b[i2]=pos[m[i2]];leg_b[i2]=leg[m[i2]]}}
+    out[tfname]={dir:dir_b,pos:pos_b,leg:leg_b};
+  });
+  var h4_pullback=new Array(n);
+  for(var i3=0;i3<n;i3++)h4_pullback[i3]=Math.max(0,Math.min(1.5,1.0-out.H4.pos[i3]));
+  return{h4_dir:out.H4.dir,h1_dir:out.H1.dir,h4_pos:out.H4.pos,h1_pos:out.H1.pos,h4_pullback:h4_pullback};
+}
+function dtsQBuildCandidates(m1,tfs){
+  var base=m1;
+  var m15=tfs.M15,h1=tfs.H1,h4=tfs.H4;
+  var atr_m15=dtsRsRollMean(dtsRsTRs(m15.h,m15.l,m15.c),14);
+  var atr_base=dtsRsRollMean(dtsRsTRs(base.h,base.l,base.c),14);
+  var atr=dtsQThreshold(base,tfs,'M15',1.50,atr_m15,atr_base).map(function(x){return x/1.50});
+  var cap=dtsQThreshold(base,tfs,'M15',0.375,atr_m15,atr_base);
+  var tol=dtsQThreshold(base,tfs,'M15',0.15,atr_m15,atr_base);
+  var prox=dtsQThreshold(base,tfs,'H1',0.50,dtsRsRollMean(dtsRsTRs(h1.h,h1.l,h1.c),14),atr_base);
+  var pts=dtsQBuildPoints(base,tfs);
+  var tracks=dtsQLevelTracks(pts,base,cap,tol,prox);
+  var mj=dtsQMeasureMajors(base,tracks,atr);
+  var brk=dtsQFindBreaks(base,3,atr);
+  var mb=dtsQMajorBreaks(brk,mj,atr,dtsQIsMajor(mj));
+  var st=dtsQSessionFeatures(base);
+  var bi=dtsQBiasBuild(base,tfs);
+  var n=base.t.length,rows=[],armed=[];
+  var lastBreak=null;
+  for(var j=0;j<mb.sel.bar.length;j++){if(!lastBreak||mb.sel.bar[j]>lastBreak.bar)lastBreak={bar:mb.sel.bar[j],level:mb.sel.level[j],direction:mb.sel.direction[j],kind:mb.sel.kind[j],extreme_bar:mb.sel.extreme_bar[j],origin:mb.sel.origin[j]}}
+  for(var j2=0;j2<mb.sel.bar.length;j2++){
+    var up=mb.sel.direction[j2]==='up',d=up?'buy':'sell';
+    var e_bar=mb.sel.extreme_bar[j2],ext=mb.sel.extreme[j2];
+    var leg=Math.abs(ext-mb.sel.origin[j2]);
+    if(leg<=0)continue;
+    var near=up?ext-leg*0.50:ext+leg*0.50;
+    var far=up?ext-leg*0.618:ext+leg*0.618;
+    var s=e_bar+1,e=Math.min(e_bar+1+48,n);
+    if(e<=s)continue;
+    var i=-1;
+    for(var k=s;k<e;k++){
+      if(up?((base.l[k]<=near)&&(base.h[k]>=far)):((base.h[k]>=near)&&(base.l[k]<=far))){i=k;break}
+    }
+    if(i<0)continue;
+    if(e_bar>i)continue;
+    var a=atr[i];
+    if(!isFinite(a)||a<=0)continue;
+    if(i+1>=n){
+      var fillEst=base.c[n-1],riskA=1.5*a;
+      armed.push({bar:i,fill_bar:i+1,direction:d,fillEst:fillEst,risk:riskA,stop:d==='buy'?fillEst-riskA:fillEst+riskA,target:d==='buy'?fillEst+8*riskA:fillEst-8*riskA,near:near,far:far,level:mb.sel.level[j2],extreme_bar:e_bar,range_pct:st.range_pct[i],session:st.session[i],h4_pullback:bi.h4_pullback[i],htf_stack:0,touches:mj.touches[mb.lvl[j2]]});
+      continue;
+    }
+    var fill=base.o[i+1],fill_t=base.t[i+1];
+    var risk=1.5*a;
+    var stop=d==='buy'?fill-risk:fill+risk;
+    var target=d==='buy'?fill+8*risk:fill-8*risk;
+    var p1=dtsRsSearchsorted(base.t,fill_t,'left');
+    var p2=Math.min(p1+1440,base.t.length);
+    if(p2-p1<2)continue;
+    var want=d==='buy'?1:-1;
+    rows.push({bar:i,fill_bar:i+1,fill_t:fill_t,direction:d,fill:fill,risk:risk,stop:stop,target:target,p1:p1,p2:p2,extreme_bar:e_bar,range_pct:st.range_pct[i],session:st.session[i],h4_pullback:bi.h4_pullback[i],htf_stack:(bi.h4_dir[i]===want?1:0)+(bi.h1_dir[i]===want?1:0),touches:mj.touches[mb.lvl[j2]],level:mb.sel.level[j2]});
+  }
+  return{rows:rows,armed:armed,lastBreak:lastBreak,sessionNow:st.session[n-1],n_points:pts.price.length,n_tracks:tracks.length,n_breaks:brk.bar.length,n_major:mb.sel.bar.length};
+}
+function dtsQSimTrail(direction,entry,stop,target,risk,m1,p1,p2,atr_m1_fill){
+  var fill=entry;
+  var risk2=Math.abs(fill-stop);
+  var trail_dist=1.5*atr_m1_fill;
+  var h=m1.h.slice(p1,p2),l=m1.l.slice(p1,p2),c=m1.c.slice(p1,p2);
+  var m=h.length,buy=direction==='buy';
+  var arm_px=buy?fill+2.0*risk2:fill-2.0*risk2;
+  var armed=false,ext=buy?-Infinity:Infinity,ei=m-1,kind='TIME',px=c[m-1];
+  for(var i=0;i<m;i++){
+    if(buy){
+      if(h[i]>ext)ext=h[i];
+      if(!armed&&h[i]>=arm_px)armed=true;
+      var eff=armed?Math.max(stop,ext-trail_dist):stop;
+      if(l[i]<=eff){ei=i;kind=(armed&&eff>stop)?'TRAIL':'SL';px=eff;break}
+      if(h[i]>=target){ei=i;kind='TP';px=target;break}
+    }else{
+      if(l[i]<ext)ext=l[i];
+      if(!armed&&l[i]<=arm_px)armed=true;
+      var eff2=armed?Math.min(stop,ext+trail_dist):stop;
+      if(h[i]>=eff2){ei=i;kind=(armed&&eff2<stop)?'TRAIL':'SL';px=eff2;break}
+      if(l[i]<=target){ei=i;kind='TP';px=target;break}
+    }
+  }
+  var gross=buy?(px-fill):(fill-px);
+  var effStop=buy?(armed?Math.max(stop,ext-trail_dist):stop):(armed?Math.min(stop,ext+trail_dist):stop);
+  return{exit_i:p1+ei,kind:kind,exit_px:px,gross:gross,R:(gross-0.32)/risk2,risk_used:risk2,bars:ei+1,armed:armed,eff_stop:effStop,ext:ext};
+}
+function dtsQState(m1,tfs){
+  var pipe=dtsQBuildCandidates(m1,tfs);
+  var allRows=pipe.rows.slice().sort(function(a,b){return a.fill_t-b.fill_t});
+  var rows=allRows.filter(function(r){return r.range_pct>=0.75&&(r.session==='london'||r.session==='ny'||r.session==='overlap')&&r.h4_pullback>=0.4});
+  var atr_m1=dtsRsRollMean(dtsRsTRs(m1.h,m1.l,m1.c),14);
+  var n1=m1.t.length;
+  var sims=[],n_floor=0;
+  rows.forEach(function(r){
+    if(r.risk<0.32){n_floor++;sims.push(null);return}
+    var p2=Math.min(r.p1+720,n1);
+    sims.push(dtsQSimTrail(r.direction,r.fill,r.stop,r.target,r.risk,m1,r.p1,p2,atr_m1[r.p1]));
+  });
+  var last_day=null,last_exit=-1,trades=[];
+  for(var k=0;k<rows.length;k++){
+    var r=rows[k],s=sims[k];
+    if(!s)continue;
+    var day=Math.floor(r.fill_t/86400000);
+    if(day===last_day)continue;
+    if(r.p1<=last_exit)continue;
+    last_day=day;last_exit=s.exit_i;
+    trades.push({row:r,sim:s,exit_t:m1.t[s.exit_i]});
+  }
+  var lastTrade=trades.length?trades[trades.length-1]:null;
+  var diag={n_points:pipe.n_points,n_tracks:pipe.n_tracks,n_breaks:pipe.n_breaks,n_major:pipe.n_major,n_rows:allRows.length,n_filtered:rows.length,n_floor:n_floor,n_trades:trades.length,trades:trades.map(function(t){return{fill_t:t.row.fill_t,direction:t.row.direction,fill:t.row.fill,kind:t.sim.kind,R:t.sim.R,exit_i:t.sim.exit_i}}),lastBreak:pipe.lastBreak,lastRow:allRows.length?allRows[allRows.length-1]:null,lastTrade:lastTrade?{kind:lastTrade.sim.kind,R:lastTrade.sim.R,exit_t:lastTrade.exit_t,direction:lastTrade.row.direction,fill:lastTrade.row.fill}:null};
+  for(var k2=trades.length-1;k2>=0;k2--){
+    var tr2=trades[k2],rr=tr2.row,ss=tr2.sim;
+    var p2x=Math.min(rr.p1+720,n1);
+    if(ss.kind==='TIME'&&p2x>=n1){
+      var lastClose=m1.c[n1-1];
+      var curR=rr.direction==='buy'?(lastClose-rr.fill)/rr.risk:(rr.fill-lastClose)/rr.risk;
+      return{st:'open',dir:rr.direction==='buy'?1:-1,fill:rr.fill,stop:ss.eff_stop,risk:rr.risk,target:rr.target,entry_t:rr.fill_t,entry_bar:rr.fill_bar,armed:ss.armed,curR:curR,lastClose:lastClose,bars:n1-rr.p1,remain:Math.max(0,720-(n1-rr.p1)),diag:diag};
+    }
+  }
+  var fillDay=Math.floor((m1.t[n1-1]+60000)/86400000);
+  var armedOk=null;
+  for(var a=0;a<pipe.armed.length;a++){
+    var ac=pipe.armed[a];
+    if(!(ac.range_pct>=0.75&&(ac.session==='london'||ac.session==='ny'||ac.session==='overlap')&&ac.h4_pullback>=0.4))continue;
+    if(ac.risk<0.32)continue;
+    if(fillDay===last_day)continue;
+    armedOk=ac;
+  }
+  if(armedOk){
+    return{st:'armed',dir:armedOk.direction==='buy'?1:-1,fillEst:armedOk.fillEst,stop:armedOk.stop,target:armedOk.target,risk:armedOk.risk,near:armedOk.near,far:armedOk.far,level:armedOk.level,session:armedOk.session,diag:diag};
+  }
+  return{st:'wait',lastClose:m1.c[n1-1],sessionNow:pipe.sessionNow,diag:diag};
+}
+/* ── Render panel (HTML, pola .smc-box seperti panel SMC) ── */
+function dtsEtPanelHtml(){
+  var tag='<span class="pn-tag rs">RESEARCH · EASYTRENDLINE H1</span>';
+  var ref='<div class="smc-ln">H1 · pivot 7 · RSI-SMA 50 · trail 2,0×ATR · PF 2,17/2,46 · n=145 · RESEARCH</div>';
+  var h1=S.candles.H1,hD=S.candles.D;
+  if(!h1||!h1.asc.length||!hD||!hD.asc.length){
+    return '<div class="smc-box"><div class="smc-hd">'+tag+'<span class="sig-agree idle">⏸ menunggu data</span></div><div class="smc-ln">candle H1/D belum dimuat</div>'+ref+'</div>';
+  }
+  var st;
+  try{st=dtsEtState(h1.asc,hD.asc)}catch(e){return '<div class="smc-box"><div class="smc-hd">'+tag+'<span class="sig-agree bad">⚠ error hitung</span></div><div class="smc-ln">'+esc(String(e&&e.message||e))+'</div>'+ref+'</div>'}
+  if(st.st==='nodata'){
+    return '<div class="smc-box"><div class="smc-hd">'+tag+'<span class="sig-agree idle">⏸ menunggu data</span></div><div class="smc-ln">'+esc(st.why)+'</div>'+ref+'</div>';
+  }
+  if(st.st==='open'){
+    return '<div class="smc-box"><div class="smc-hd">'+tag+'<span class="sig-agree ok">LONG · posisi terbuka</span></div>'+
+    '<div class="smc-ln">entry <b>'+f2(st.fill)+'</b> · SL <b class="r">'+f2(st.stop)+'</b> · TP <b class="g">trailing 2,0×ATR</b> · R kini <b>'+(st.curR>=0?'+':'')+dtsRsR(st.curR,2)+'R</b> · sejak '+wibHM(new Date(st.entry_t))+' WIB</div>'+ref+'</div>';
+  }
+  if(st.st==='armed'){
+    return '<div class="smc-box"><div class="smc-hd">'+tag+'<span class="sig-agree mid">LONG · stop order armed</span></div>'+
+    '<div class="smc-ln">stop order <b>'+f2(st.stop)+'</b> · SL (est) <b class="r">'+f2(st.slEst)+'</b> · TP <b class="g">trailing 2,0×ATR</b> · sinyal '+wibHM(new Date(st.signal_t))+' WIB</div>'+ref+'</div>';
+  }
+  var lastT=st.lastTrade?(' · trade terakhir: '+st.lastTrade.kind+' '+(st.lastTrade.R>=0?'+':'')+dtsRsR(st.lastTrade.R,2)+'R'):'';
+  return '<div class="smc-box"><div class="smc-hd">'+tag+'<span class="sig-agree idle">⏸ menunggu pullback</span></div>'+
+  '<div class="smc-ln">'+esc(st.reason)+' · close <b>'+f2(st.lastClose)+'</b> · upperLive <b>'+f2(st.upperLive)+'</b>'+lastT+'</div>'+ref+'</div>';
+}
+function dtsQPanelHtml(){
+  var tag='<span class="pn-tag rs">RESEARCH · QUANT M1 · C1</span>';
+  var ref='<div class="smc-ln">M1 · C1: hold 12j + trail +2R (1,5×ATR) · PF IS 0,97/OOS 1,25 · DD 13,5R/9,1R · RESEARCH</div>';
+  var m1=S.candles.M1,m15=S.candles.M15,h1=S.candles.H1,h4=S.candles.H4;
+  if(!m1||!m1.asc.length||!m15||!m15.asc.length||!h1||!h1.asc.length||!h4||!h4.asc.length){
+    return '<div class="smc-box"><div class="smc-hd">'+tag+'<span class="sig-agree idle">⏸ menunggu data</span></div><div class="smc-ln">M1/M15/H1/H4 belum lengkap — M1 dimuat on-demand, tunggu sebentar</div>'+ref+'</div>';
+  }
+  var st;
+  try{st=dtsQState(dtsQBars(m1.asc,1,'M1'),{M15:dtsQBars(m15.asc,15,'M15'),H1:dtsQBars(h1.asc,60,'H1'),H4:dtsQBars(h4.asc,240,'H4')})}catch(e){return '<div class="smc-box"><div class="smc-hd">'+tag+'<span class="sig-agree bad">⚠ error hitung</span></div><div class="smc-ln">'+esc(String(e&&e.message||e))+'</div>'+ref+'</div>'}
+  var dg=st.diag,lastT=dg.lastTrade?(' · trade terakhir: '+dg.lastTrade.kind+' '+(dg.lastTrade.R>=0?'+':'')+dtsRsR(dg.lastTrade.R,2)+'R'):'';
+  if(st.st==='open'){
+    var dn=st.dir>0?'LONG':'SHORT';
+    return '<div class="smc-box"><div class="smc-hd">'+tag+'<span class="sig-agree ok">'+dn+' · posisi terbuka</span></div>'+
+    '<div class="smc-ln">entry <b>'+f2(st.fill)+'</b> · SL '+(st.armed?'(trail aktif) ':'')+'<b class="r">'+f2(st.stop)+'</b> · TP <b class="g">'+f2(st.target)+'</b> · R kini <b>'+(st.curR>=0?'+':'')+dtsRsR(st.curR,2)+'R</b> · bar ke-'+st.bars+'/720 · sejak '+wibHM(new Date(st.entry_t))+' WIB</div>'+ref+'</div>';
+  }
+  if(st.st==='armed'){
+    var dn2=st.dir>0?'LONG':'SHORT';
+    return '<div class="smc-box"><div class="smc-hd">'+tag+'<span class="sig-agree mid">'+dn2+' · entry armed</span></div>'+
+    '<div class="smc-ln">fill (est, open bar berikut) <b>'+f2(st.fillEst)+'</b> · SL <b class="r">'+f2(st.stop)+'</b> · TP <b class="g">'+f2(st.target)+'</b> · zona pullback '+f2(st.near)+'–'+f2(st.far)+' · sesi '+esc(st.session)+'</div>'+ref+'</div>';
+  }
+  var lb=dg.lastBreak?('break major terakhir: '+dg.lastBreak.direction.toUpperCase()+' @'+f2(dg.lastBreak.level)+' ('+dg.lastBreak.kind+')'):'belum ada break major di jendela M1';
+  var lr='';
+  if(dg.lastRow){var f=[];if(dg.lastRow.range_pct<0.75)f.push('range '+dtsRsR(dg.lastRow.range_pct*100,0)+'% < 75%');if(!(dg.lastRow.session==='london'||dg.lastRow.session==='ny'||dg.lastRow.session==='overlap'))f.push('sesi '+dg.lastRow.session);if(dg.lastRow.h4_pullback<0.4)f.push('h4_pullback '+dtsRsR(dg.lastRow.h4_pullback,2)+' < 0,4');lr=f.length?(' · kandidat terakhir gagal filter: '+f.join(' · ')):' · kandidat terakhir lolos filter';}
+  return '<div class="smc-box"><div class="smc-hd">'+tag+'<span class="sig-agree idle">⏸ menunggu level</span></div>'+
+  '<div class="smc-ln">'+esc(lb)+' · sesi kini '+esc(st.sessionNow)+lr+lastT+'</div>'+ref+'</div>';
+}
+function dtsResearchPanelsHtml(){
+  var h1=S.candles.H1,d=S.candles.D;
+  if(!h1||!h1.asc.length||!d||!d.asc.length)return '';
+  var m1=S.candles.M1,m15=S.candles.M15,h4=S.candles.H4;
+  if((!m1||!m1.asc.length)&&Date.now()-DRS.m1Try>60000){
+    DRS.m1Try=Date.now();
+    var pr=null;try{pr=loadTF('M1')}catch(e){pr=null}
+    if(pr&&pr.catch)pr.catch(function(){});
+  }
+  var key=[h1.asc[h1.asc.length-1].t,d.asc[d.asc.length-1].t,m1&&m1.asc.length?m1.asc[m1.asc.length-1].t:'-',m15&&m15.asc.length?m15.asc[m15.asc.length-1].t:'-',h4&&h4.asc.length?h4.asc[h4.asc.length-1].t:'-'].join('|');
+  if(key===DRS.key&&Date.now()-DRS.ts<60000)return DRS.html;
+  var html='';
+  try{html+=dtsEtPanelHtml()}catch(e){console.error(e)}
+  try{html+=dtsQPanelHtml()}catch(e){console.error(e)}
+  DRS.key=key;DRS.ts=Date.now();DRS.html=html;
+  return html;
+}
+/* ══ AKHIR PANEL RESEARCH ══ */
 
 })();
 
@@ -3818,7 +4549,7 @@ function struct(c){var w=swg(c),tr=0,ev=[],i,k,a=atrOf(c),sh,sl;
   if(sh&&!sh.x&&c[i].c>sh.p){sh.x=1;ev.push(mk(c,w,i,1,tr<0?'CHOCH':'BOS',sh,a));tr=1}
   else if(sl&&!sl.x&&c[i].c<sl.p){sl.x=1;ev.push(mk(c,w,i,-1,tr>0?'CHOCH':'BOS',sl,a));tr=-1}}
  return{tr:tr,ev:ev,w:w}}
-function card(R){var s=document.getElementById('sigBox');if(!s)return;var b=document.getElementById('smcxBox');if(!b){b=document.createElement('div');b.id='smcxBox';s.parentNode.insertBefore(b,s.nextSibling)}
+function card(R){/* Kartu SMC STRUKTUR (smcxBox) disembunyikan atas perintah Dody 2 Des 2026 — disimpan, bukan dihapus: runCH/lockX tetap jalan, window.SMCX.R tetap di-set fin(), dan vote-nya tetap masuk konsensus; hanya kartu tampilannya yang tidak di-render. */return;var s=document.getElementById('sigBox');if(!s)return;var b=document.getElementById('smcxBox');if(!b){b=document.createElement('div');b.id='smcxBox';s.parentNode.insertBefore(b,s.nextSibling)}
  var p=R.plan,d=R.d,col=d>0?'g':'r',ST={go:'✅ SIAP MASUK',limit:'🎯 Pasang limit di zona',wait:'⏳ Harga di zona — tunggu candle konfirmasi',late:'🕐 Terlewat — jangan dikejar',batal:'⛔ Setup batal'};
  b.innerHTML='<div class="sm '+(p?(d>0?'sm-b':'sm-s'):'sm-w')+'"><div class="pn-h"><span class="pn-tag smc">SMC STRUKTUR · '+esc(R.tf||'')+'</span><span class="pn-time">bias '+(R.bias>0?'NAIK':R.bias<0?'TURUN':'netral')+' · '+esc(tfLbl(R.hk||''))+'</span></div>'+
  (p?'<div class="sm-top"><div class="sm-ar '+col+'">'+(d>0?'↗':'↘')+'</div><div><div class="sm-dir '+col+'">'+(d>0?'BUY':'SELL')+' <small>'+p.t+(p.sw?' + SWEEP':'')+'</small></div><div class="sm-st">'+ST[R.st]+(window.dtsMurni&&window.dtsMurni()&&R.st==='go'?' · konfirmasi saja, bukan call':'')+'</div></div></div><div class="sm-g"><div><span>ENTRY</span><b>'+f2(p.ent)+'</b></div><div><span>STOP LOSS</span><b class="r">'+f2(p.sl)+'</b></div><div><span>TARGET</span><b class="g">'+f2(p.tp1)+'</b></div></div><div class="sm-sub">RR 1 : '+p.rr.toFixed(1)+' · zona '+p.zn+(p.al?' · searah bias':' · lawan bias (scalp)')+(p.lk?' · 🔒 terkunci '+(p.lk.fill?'(zona sudah tersentuh)':'(menunggu entry)'):'')+'</div>':'<div class="sm-st">'+esc(R.msg||'')+(XN&&Date.now()-XN.t<18e5?' · setup sebelumnya selesai: '+esc(XN.x):'')+'</div>')+'</div>'}
