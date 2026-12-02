@@ -3847,9 +3847,28 @@ function comb(){var box=g('sigBox');if(!box)return;renderResearch();var A=SMC.A|
   h+='<div class="smc-box"><div class="smc-hd"><span class="pn-tag smc">SMC · '+esc(tfLbl(TFS()[0]))+'</span><span class="sig-agree '+cls+'">'+cx+'</span></div>'+
    (sv&&p&&p.ok?'<div class="smc-ln">limit <b>'+fx(p.zp)+'</b> · SL <b class="r">'+fx(p.sl)+'</b> · TP <b class="g">'+fx(p.tp1)+'</b> · RR 1:'+p.rr.toFixed(1)+' · '+esc(p.zone)+'</div>':'')+'</div>'}
  box.innerHTML=h+'</div>'}
-/* ── RESEARCH: satu panel sendiri (#rsBox) setelah Konsensus — Dody 2 Des 18:38: urutan tampil SuperScalping (#sigBox) → Konsensus (#knBox, disisip setelah #sigCard) → Research (#rsBox). Research TIDAK lagi di dalam comb()/sigBox. ── */
+/* ── RESEARCH: TIDAK tampil di depan (Dody 2 Des 20:31) — kartu Research
+   pindah ke tab "📄 Paper" di DALAM panel Pengaturan (pola tab Belajar):
+   hanya terlihat bila tab dibuka. #rsBox tetap jadi wadah, dipindah ke
+   dalam tab saat render pertama. ── */
 function renderResearch(){
  var rs=g('rsBox');if(!rs)return;
+ var tab=document.getElementById('dx-paper');
+ if(!tab){
+   var tb=document.createElement('button');
+   tb.type='button';tb.setAttribute('data-t','paper');tb.textContent='📄 Paper';
+   var dxt=document.querySelector('.dxt');
+   if(dxt)dxt.appendChild(tb);
+   tab=document.createElement('div');
+   tab.className='dxb';tab.id='dx-paper';
+   var pnl=document.getElementById('dxPanel');
+   if(pnl)pnl.appendChild(tab);
+   tb.onclick=function(){
+     Array.prototype.forEach.call(document.querySelectorAll('.dxt button,.dxb'),function(e){e.classList.remove('on')});
+     tb.classList.add('on');tab.classList.add('on');
+   };
+ }
+ if(rs.parentNode!==tab&&tab.parentNode)tab.appendChild(rs);
  var rh='';try{rh=dtsResearchPanelsHtml()}catch(e){console.error(e)}
  var w=rh?'<section class="rs-panel"><div class="pn-h"><span class="pn-tag rs">RESEARCH</span><span class="pn-time">display-only · bukan sinyal live</span></div>'+rh+'</section>':'';
  if(rs._h!==w){rs.innerHTML=w;rs._h=w;}
@@ -3858,7 +3877,9 @@ function vUpd(){try{SMC.V=commit();bn.innerHTML=SMC.show&&SMC.V?vHtml(SMC.V,true
 var _r3=render;render=function(A){_r3(A);SMC.A=A;vUpd();if(window.kirimAnalisa)kirimAnalisa(A)};setInterval(vUpd,5000);
 
 /* ══ PANEL RESEARCH (display-only) — EasyTrendline H1 + Quant M1 C1 ══
-   URUTAN TAMPIL (Dody 2 Des 18:38): SuperScalping (#sigBox) → Konsensus (#knBox) → Research dalam SATU panel #rsBox (renderResearch, setelah #knBox).
+   TAMPIL (Dody 2 Des 20:31): TIDAK di depan — di dalam tab "📄 Paper" di
+   panel Pengaturan (renderResearch memindah #rsBox ke sana). Sebelumnya
+   (18:38) Research tampil setelah Konsensus dalam satu panel #rsBox.
    ATURAN LITERAL dari laporan audit 2 Des 2026 (bukan tuning, jangan ubah):
    - EasyTrendline H1, varian TERBAIK grid §12: pivot 7 (lookback pivot,
      slope ATR(7 Wilder)/7, offset upperLive/lowerLive ±slope×7), RSI-SMA
