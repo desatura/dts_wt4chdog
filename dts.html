@@ -244,13 +244,13 @@ img,svg{-webkit-user-drag:none;user-drag:none}
   </section>
   <section id="mapCard" class="mapcard" style="display:none">
     <div class="pn-h"><span class="pn-tag">PETA ENTRY · LIKUIDITAS</span><span class="pn-h-r"><span class="sig-agree idle" id="flNote">mengumpulkan data…</span><span class="pn-time" id="mapNote"></span></span></div>
-    <canvas id="smcHm2" width="760" height="320"></canvas>
+    <canvas id="smcHm2" width="760" height="320" style="background:#fbf7ee"></canvas>
     <div class="fl-row">
       <div class="fl" id="flObi"><div class="fl-h"><b>OBI</b><span class="fl-v" id="obiV">—</span></div><canvas id="obiCv" width="240" height="34"></canvas><i hidden id="obiR"></i><i hidden id="obiS"></i></div>
       <div class="fl" id="flOfi"><div class="fl-h"><b>OFI</b><span class="fl-v" id="ofiV">—</span></div><canvas id="ofiCv" width="240" height="34"></canvas><i hidden id="ofiR"></i><i hidden id="ofiS"></i></div>
       <div class="fl" id="flCvd"><div class="fl-h"><b>CVD</b><span class="fl-v" id="cvdV">—</span></div><canvas id="cvdCv" width="240" height="34"></canvas><i hidden id="cvdR"></i><i hidden id="cvdS"></i></div>
     </div>
-    <div class="lg"><span><i style="background:rgba(59,130,170,0.30)"></i>Tipis</span><span><i style="background:rgba(20,120,150,0.50)"></i>Sedang</span><span><i style="background:rgba(18,165,150,0.70)"></i>Agak tebal</span><span><i style="background:rgba(240,200,60,0.90)"></i>Tebal</span><span><i style="background:rgba(230,70,45,1.00)"></i>Paling tebal</span><span><i style="background:var(--ink)"></i>Harga</span><span><i style="background:#fbbf24"></i>Entry</span><span><i style="background:#f23645"></i>SL</span><span><i style="background:#089981"></i>TP</span><span><i style="background:#38bdf8"></i>Limit SMC</span><span><i style="background:rgba(8,153,129,.45)"></i>Zona SMC</span></div>
+    <div class="lg"><span><i style="background:rgba(59,130,170,0.30)"></i>Tipis</span><span><i style="background:rgba(20,120,150,0.50)"></i>Sedang</span><span><i style="background:rgba(18,165,150,0.70)"></i>Agak tebal</span><span><i style="background:rgba(240,200,60,0.90)"></i>Tebal</span><span><i style="background:rgba(230,70,45,1.00)"></i>Paling tebal</span><span><i style="background:#1c241c;box-shadow:0 0 0 1px #fbf7ee"></i>Harga</span><span><i style="background:repeating-linear-gradient(90deg,#1c241c 0 3px,transparent 3px 6px);box-shadow:0 0 0 1px #fbf7ee"></i>NOW</span><span><i style="background:#fbbf24"></i>Entry</span><span><i style="background:#f23645"></i>SL</span><span><i style="background:#089981"></i>TP</span><span><i style="background:#38bdf8"></i>Limit SMC</span><span><i style="background:rgba(8,153,129,.45)"></i>Zona SMC</span></div>
     <div class="small mut" style="margin-top:4px">OBI = antrian beli vs jual · OFI = tekanan di harga terbaik · CVD = beli vs jual agresif. Tahan / arahkan kursor ke kotak untuk arti dan angka detail.</div>
   </section>
   <div id="dxAi" class="small"></div>
@@ -3508,7 +3508,7 @@ SMC.konf=function(){return dtsKonf.apply(null,arguments)};
 /* ── UI: tab 🧩 SMC ── */
 var g=function(i){return document.getElementById(i)},fx=function(v){return v==null?'—':(+v).toFixed(PC.dec)},off=function(){return PC.binOnly?0:(S.oaOff||0)};
 var tb=document.createElement('button');tb.type='button';tb.setAttribute('data-t','smc');tb.textContent='🧩 SMC';document.querySelector('.dxt').appendChild(tb);
-var bd=document.createElement('div');bd.className='dxb';bd.id='dx-smc';bd.innerHTML='<label class="k"><input type="checkbox" id="smcShow"> Tampilkan kotak arah SMC menyatu dalam satu kotak dengan sinyal DTS</label><label class="k"><input type="checkbox" id="smcTag"> Catat tag SMC di baris konfluensi &amp; jurnal (istilah teknis, default mati)</label><label class="k"><input type="checkbox" id="smcOn" checked> Orderflow Binance (delta, heatmap, spoof) — polling depth 4 dtk</label><div id="smcTxt" class="small"></div><h4>Heatmap likuiditas (sejak halaman dibuka)</h4><canvas id="smcHm" width="760" height="320" style="width:100%;background:#fbf7ee;border:1px solid var(--line);border-radius:6px"></canvas><div class="small mut">Angka di kanan = harga. Biru = antrian tipis, kuning = tebal, merah = paling tebal. Garis putih = harga. Titik merah = tembok ditarik (pull).</div>';
+var bd=document.createElement('div');bd.className='dxb';bd.id='dx-smc';bd.innerHTML='<label class="k"><input type="checkbox" id="smcShow"> Tampilkan kotak arah SMC menyatu dalam satu kotak dengan sinyal DTS</label><label class="k"><input type="checkbox" id="smcTag"> Catat tag SMC di baris konfluensi &amp; jurnal (istilah teknis, default mati)</label><label class="k"><input type="checkbox" id="smcOn" checked> Orderflow Binance (delta, heatmap, spoof) — polling depth 4 dtk</label><div id="smcTxt" class="small"></div><h4>Heatmap likuiditas (sejak halaman dibuka)</h4><canvas id="smcHm" width="760" height="320" style="width:100%;background:#fbf7ee;border:1px solid var(--line);border-radius:6px"></canvas><div class="small mut">Angka di kanan = harga. Biru = antrian tipis, kuning = tebal, merah = paling tebal. Garis gelap = harga kini. Titik merah = tembok ditarik (pull).</div>';
 document.querySelector('.dxb:last-of-type')?document.querySelector('.dxb:last-of-type').parentNode.appendChild(bd):document.body.appendChild(bd);
 tb.onclick=function(){Array.prototype.forEach.call(document.querySelectorAll('.dxt button,.dxb'),function(e){e.classList.remove('on')});tb.classList.add('on');bd.classList.add('on');draw()};
 SMC.show=true;SMC.tagOn=false;try{SMC.show=localStorage.getItem('smc_show2')!=='0';SMC.tagOn=localStorage.getItem('smc_tag')==='1'}catch(e){}g('smcShow').checked=SMC.show;g('smcTag').checked=SMC.tagOn;g('smcShow').onchange=function(){SMC.show=this.checked;try{localStorage.setItem('smc_show2',SMC.show?'1':'0')}catch(e){}vUpd()};g('smcTag').onchange=function(){SMC.tagOn=this.checked;try{localStorage.setItem('smc_tag',SMC.tagOn?'1':'0')}catch(e){}};
@@ -3545,7 +3545,11 @@ function hmP99(vals){ // persentil-99: cap normalisasi yang tahan satu outlier r
   if(!vals.length)return 1;
   var a=vals.slice().sort(function(x,y){return x-y});
   return Math.max(1e-9,a[Math.min(a.length-1,Math.floor((a.length-1)*0.99))])}
-function hmDraw(cv,lev){if(!cv)return;var x=cv.getContext('2d'),W=cv.width,H=cv.height,S_=SMC.hm,n=S_.length;
+function hmTx(c){ /* warna teks chip level: kontras vs teks #111 / #fbf7ee, ambang 0,3 (chip NOW #1c241c tadinya teks #111 = gelap-di-atas-gelap, tidak terbaca) */
+ var m=/^#([0-9a-f]{6})$/i.exec(c||'');if(!m)return'#111';
+ var r=parseInt(m[1].slice(0,2),16)/255,g=parseInt(m[1].slice(2,4),16)/255,b=parseInt(m[1].slice(4,6),16)/255;
+ return (0.2126*r+0.7152*g+0.0722*b)>0.3?'#111':'#fbf7ee'}
+function hmDraw(cv,lev){if(!cv)return;var x=cv.getContext('2d'),W=cv.width,H=cv.height,S_=(SMC.hm||[]),n=S_.length; /* guard: SMC.hm undefined tidak boleh throw sebelum fillRect krem (kanvas hitam) */
  var mut='#6b7a6b',bg='#fbf7ee',fs=Math.max(9,Math.round(W/60)),M=lev?112:56,PW=W-M; // latar krem terang — elegan, bukan hitam
  x.fillStyle=bg;x.fillRect(0,0,W,H);
  x.font=fs+'px ui-monospace,Menlo,Consolas,monospace';x.textBaseline='middle';
@@ -3585,17 +3589,20 @@ function hmDraw(cv,lev){if(!cv)return;var x=cv.getContext('2d'),W=cv.width,H=cv.
  // zona SnD/FVG (lev): lebih tipis dari sebelumnya supaya tidak melawan heat
  if(lev){TFS().forEach(function(tf){var z=SMC.z[tf];if(!z)return;var bd_=function(q,a,b,nm){var l1=Math.min(a,b),h1=Math.max(a,b);if(h1<lo||l1>hi)return;var y1=Y(Math.min(h1,hi)),y2=Y(Math.max(l1,lo));x.fillStyle=q.d>0?'rgba(8,153,129,.08)':'rgba(242,54,69,.07)';x.fillRect(0,y1,PW,Math.max(2,y2-y1));x.fillStyle=q.d>0?'#089981':'#f23645';x.fillText(nm+' '+tf,4,y1+Math.max(2,y2-y1)/2)};
   z.s.forEach(function(q){bd_(q,q.prox,q.dist,q.d>0?'Demand':'Supply')});z.f.forEach(function(q){bd_(q,q.lo,q.hi,'FVG')})})}
- // garis harga kini: putih terang
+ // garis harga kini: gelap #1c241c di atas krem (dulu tertulis "putih" — komentar basi, diperbaiki 2 Des 2026)
  x.strokeStyle='#1c241c';x.lineWidth=2;x.beginPath();for(var i6=0;i6<cols;i6++){var y6=Y(S_[start+i6].mid+off);i6?x.lineTo(i6*cw,y6):x.moveTo(i6*cw,y6)}x.stroke();
  x.fillStyle='#f23645';SMC.pulls.forEach(function(p){var i7=S_.findIndex(function(s){return s.t>=p.t});if(i7<0)i7=n-1;if(i7<start)return;x.fillRect((i7-start)*cw,Y(p.k*bn+off)-2,3,3)});
- L.forEach(function(q){if(!(q.p>=lo&&q.p<=hi))return;var y=Y(q.p);x.strokeStyle=q.c;x.lineWidth=1.5;x.setLineDash(q.d?[6,4]:[]);x.beginPath();x.moveTo(0,y);x.lineTo(PW,y);x.stroke();x.setLineDash([]);
-  var tx=q.n+' '+fx(q.p);x.fillStyle=q.c;x.fillRect(PW+2,y-fs/2-2,M-2,fs+4);x.fillStyle='#111';x.fillText(tx,PW+5,y)})}
+ L.forEach(function(q){if(!(q.p>=lo&&q.p<=hi))return;var y=Y(q.p);x.strokeStyle=q.c;x.lineWidth=(q.n&&q.n.indexOf('NOW')===0)?2:1.5;x.setLineDash(q.d?[6,4]:[]);x.beginPath();x.moveTo(0,y);x.lineTo(PW,y);x.stroke();x.setLineDash([]);
+  var tx=q.n+' '+fx(q.p);x.fillStyle=q.c;x.fillRect(PW+2,y-fs/2-2,M-2,fs+4);x.fillStyle=hmTx(q.c);x.fillText(tx,PW+5,y)})}
 function hm(){hmDraw(g('smcHm'),null)}
-function mapLv(){var A=SMC.A||S.analysis,L=[];if(!A||!A.verdict)return L;var v=A.verdict,V=SMC.show?SMC.V:null,p=V&&V.p,sv=0;
+function mapLv(){var A=SMC.A||S.analysis,L=[];var v=A?A.verdict:null,V=SMC.show?SMC.V:null,p=V&&V.p,sv=0;
  try{if(V){var st=stat(V);sv=(!V.wait&&p&&p.ok&&st[0]!=='wait')?V.d:0}}catch(e){}
- if(v.dir){L.push({n:'ENTRY',p:v.entry,c:'#fbbf24'},{n:'SL',p:v.sl,c:'#f23645'},{n:'TP',p:v.tp1,c:'#089981'});if(v.tp2!=null)L.push({n:'TP2',p:v.tp2,c:'#089981',d:1});if(sv&&p.ok)L.push({n:'LIMIT SMC',p:p.zp,c:'#38bdf8',d:1})}
- else if(sv&&p.ok)L.push({n:'LIMIT',p:p.zp,c:'#38bdf8'},{n:'SL',p:p.sl,c:'#f23645'},{n:'TP',p:p.tp1,c:'#089981'});
- if(S.live!=null)L.push({n:'NOW',p:S.live,c:'#1c241c',d:1});return L}
+ if(v&&v.dir){L.push({n:'ENTRY',p:v.entry,c:'#fbbf24'},{n:'SL',p:v.sl,c:'#f23645'},{n:'TP',p:v.tp1,c:'#089981'});if(v.tp2!=null)L.push({n:'TP2',p:v.tp2,c:'#089981',d:1});if(sv&&p.ok)L.push({n:'LIMIT SMC',p:p.zp,c:'#38bdf8',d:1})}
+ else if(v&&sv&&p.ok)L.push({n:'LIMIT',p:p.zp,c:'#38bdf8'},{n:'SL',p:p.sl,c:'#f23645'},{n:'TP',p:p.tp1,c:'#089981'});
+ /* NOW SELALU tampil (Dody 2 Des 2026): bila quote OANDA (S.live) mati, fallback ke mid PAXG terakhir — label NOW~ supaya jujur bukan harga live. */
+ if(S.live!=null)L.push({n:'NOW',p:S.live,c:'#1c241c',d:1});
+ else if(SMC.hm&&SMC.hm.length)L.push({n:'NOW~',p:SMC.hm[SMC.hm.length-1].mid,c:'#1c241c',d:1});
+ return L}
 function nf(v){var a=Math.abs(v),d=a>=100?0:a>=10?1:a>=1?2:3;return(v<0?'−':'+')+a.toFixed(d)}
 function sp(cv,ser,o){o=o||{};var x=cv.getContext('2d'),W=cv.width,H=cv.height;x.clearRect(0,0,W,H);
  var cs=getComputedStyle(document.documentElement),mut=cs.getPropertyValue('--mut').trim()||'#888',ln=cs.getPropertyValue('--line').trim()||'#333';
@@ -3641,7 +3648,7 @@ function flowDraw(){if(!g('flNote'))return;var on=SMC.on&&typeof BIN_SYM!=='unde
  [['obi','flObi'],['ofi','flOfi'],['cvd','flCvd']].forEach(function(k){var e=g(k[1]),r=g(k[0]+'R'),d=g(k[0]+'S');if(e)e.title=((r?r.textContent:'')+(d&&d.textContent?' · '+d.textContent:'')).trim()})
  }catch(e){console.error(e)}}
 function mapDraw(){flowDraw();var cv=g('smcHm2'),card=g('mapCard');if(!cv||!card)return;var on=SMC.on&&typeof BIN_SYM!=='undefined'&&BIN_SYM;card.style.display=on?'':'none';if(!on)return;
- try{hmDraw(cv,mapLv);var n=SMC.hm.length,nt=g('mapNote');if(nt)nt.textContent=n&&S.live!=null?BIN_SYM+' · selisih '+((S.live-SMC.hm[n-1].mid)>=0?'+':'')+(S.live-SMC.hm[n-1].mid).toFixed(2):''}catch(e){console.error(e)}}
+ try{hmDraw(cv,mapLv);var n=(SMC.hm||[]).length,nt=g('mapNote');if(nt)nt.textContent=n&&S.live!=null?BIN_SYM+' · selisih '+((S.live-SMC.hm[n-1].mid)>=0?'+':'')+(S.live-SMC.hm[n-1].mid).toFixed(2):(n>=2?'NOW~ = mid PAXG (quote OANDA tidak ada)':'')}catch(e){console.error(e)}}
 var busy=0,kT=0;setInterval(async function(){if(!SMC.on||busy||typeof BIN_SYM==='undefined'||!BIN_SYM)return;busy=1;
  try{await depthP();if(Date.now()-kT>3e4){await flowK();kT=Date.now()}SMC.err=''}catch(e){SMC.err='Binance: '+e.message}busy=0;draw();mapDraw()},4000);
 setInterval(function(){try{calc();draw()}catch(e){}},5000);
