@@ -249,7 +249,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
       <div class="fl" id="flOfi"><div class="fl-h"><b>OFI</b><span class="fl-v" id="ofiV">—</span></div><canvas id="ofiCv" width="240" height="34"></canvas><i hidden id="ofiR"></i><i hidden id="ofiS"></i></div>
       <div class="fl" id="flCvd"><div class="fl-h"><b>CVD</b><span class="fl-v" id="cvdV">—</span></div><canvas id="cvdCv" width="240" height="34"></canvas><i hidden id="cvdR"></i><i hidden id="cvdS"></i></div>
     </div>
-    <div class="lg"><span><i style="background:linear-gradient(90deg,#0b2a4a,#0e6b87,#12a596,#f0c83c,#f08c1e,#e63c32)"></i>Antrian (biru tipis → merah tebal)</span><span><i style="background:var(--ink)"></i>Harga</span><span><i style="background:#fbbf24"></i>Entry</span><span><i style="background:#f23645"></i>SL</span><span><i style="background:#089981"></i>TP</span><span><i style="background:#38bdf8"></i>Limit SMC</span><span><i style="background:rgba(8,153,129,.45)"></i>Zona SMC</span></div>
+    <div class="lg"><span><i style="background:#0b2a4a"></i>Tipis</span><span><i style="background:#0e6b87"></i>Sedang</span><span><i style="background:#12a596"></i>Agak tebal</span><span><i style="background:#f0c83c"></i>Tebal</span><span><i style="background:#e6462d"></i>Paling tebal</span><span><i style="background:var(--ink)"></i>Harga</span><span><i style="background:#fbbf24"></i>Entry</span><span><i style="background:#f23645"></i>SL</span><span><i style="background:#089981"></i>TP</span><span><i style="background:#38bdf8"></i>Limit SMC</span><span><i style="background:rgba(8,153,129,.45)"></i>Zona SMC</span></div>
     <div class="small mut" style="margin-top:4px">OBI = antrian beli vs jual · OFI = tekanan di harga terbaik · CVD = beli vs jual agresif. Tahan / arahkan kursor ke kotak untuk arti dan angka detail.</div>
   </section>
   <div id="dxAi" class="small"></div>
@@ -3507,7 +3507,7 @@ SMC.konf=function(){return dtsKonf.apply(null,arguments)};
 /* ── UI: tab 🧩 SMC ── */
 var g=function(i){return document.getElementById(i)},fx=function(v){return v==null?'—':(+v).toFixed(PC.dec)},off=function(){return PC.binOnly?0:(S.oaOff||0)};
 var tb=document.createElement('button');tb.type='button';tb.setAttribute('data-t','smc');tb.textContent='🧩 SMC';document.querySelector('.dxt').appendChild(tb);
-var bd=document.createElement('div');bd.className='dxb';bd.id='dx-smc';bd.innerHTML='<label class="k"><input type="checkbox" id="smcShow"> Tampilkan kotak arah SMC menyatu dalam satu kotak dengan sinyal DTS</label><label class="k"><input type="checkbox" id="smcTag"> Catat tag SMC di baris konfluensi &amp; jurnal (istilah teknis, default mati)</label><label class="k"><input type="checkbox" id="smcOn" checked> Orderflow Binance (delta, heatmap, spoof) — polling depth 4 dtk</label><div id="smcTxt" class="small"></div><h4>Heatmap likuiditas (sejak halaman dibuka)</h4><canvas id="smcHm" width="760" height="320" style="width:100%;background:#06121f;border:1px solid var(--line);border-radius:6px"></canvas><div class="small mut">Angka di kanan = harga. Kuning/oranye = antrian paling tebal, biru = tipis. Garis putih = harga. Titik merah = tembok ditarik (pull).</div>';
+var bd=document.createElement('div');bd.className='dxb';bd.id='dx-smc';bd.innerHTML='<label class="k"><input type="checkbox" id="smcShow"> Tampilkan kotak arah SMC menyatu dalam satu kotak dengan sinyal DTS</label><label class="k"><input type="checkbox" id="smcTag"> Catat tag SMC di baris konfluensi &amp; jurnal (istilah teknis, default mati)</label><label class="k"><input type="checkbox" id="smcOn" checked> Orderflow Binance (delta, heatmap, spoof) — polling depth 4 dtk</label><div id="smcTxt" class="small"></div><h4>Heatmap likuiditas (sejak halaman dibuka)</h4><canvas id="smcHm" width="760" height="320" style="width:100%;background:#06121f;border:1px solid var(--line);border-radius:6px"></canvas><div class="small mut">Angka di kanan = harga. Biru = antrian tipis, kuning = tebal, merah = paling tebal. Garis putih = harga. Titik merah = tembok ditarik (pull).</div>';
 document.querySelector('.dxb:last-of-type')?document.querySelector('.dxb:last-of-type').parentNode.appendChild(bd):document.body.appendChild(bd);
 tb.onclick=function(){Array.prototype.forEach.call(document.querySelectorAll('.dxt button,.dxb'),function(e){e.classList.remove('on')});tb.classList.add('on');bd.classList.add('on');draw()};
 SMC.show=true;SMC.tagOn=false;try{SMC.show=localStorage.getItem('smc_show2')!=='0';SMC.tagOn=localStorage.getItem('smc_tag')==='1'}catch(e){}g('smcShow').checked=SMC.show;g('smcTag').checked=SMC.tagOn;g('smcShow').onchange=function(){SMC.show=this.checked;try{localStorage.setItem('smc_show2',SMC.show?'1':'0')}catch(e){}vUpd()};g('smcTag').onchange=function(){SMC.tagOn=this.checked;try{localStorage.setItem('smc_tag',SMC.tagOn?'1':'0')}catch(e){}};
@@ -3531,13 +3531,14 @@ function draw(){if(!bd.classList.contains('on'))return;calc();var h='',a=SMC.amd
    Batas jujur: data tetap depth Binance PAXG (proksi emas, REST 4 dtk), BUKAN
    order book XAU asli ala Bookmap — jadi tidak akan sepadat itu, tapi
    tampilannya mendekati. */
-function hmColor(t){ // t 0..1 → 'rgba(r,g,b,a)': biru gelap → teal → kuning → oranye → merah
-  var st=[[0,7,18,36],[0.22,11,48,92],[0.42,13,110,135],[0.60,18,165,150],[0.75,240,200,60],[0.88,240,140,30],[1,230,60,50]];
+function hmColor(t){ // 5 tingkat DISKRIT — sekali lihat langsung tahu tebal/tipis
+  // (gradien kontinu kemarin bikin bingung: biru→teal→kuning campur aduk).
   t=Math.max(0,Math.min(1,t));
-  for(var i=1;i<st.length;i++){if(t<=st[i][0]){var a=st[i-1],b=st[i],k=(t-a[0])/(b[0]-a[0]||1);
-    var r=Math.round(a[1]+(b[1]-a[1])*k),g=Math.round(a[2]+(b[2]-a[2])*k),bl=Math.round(a[3]+(b[3]-a[3])*k);
-    return 'rgba('+r+','+g+','+bl+','+(0.20+0.80*t).toFixed(2)+')'}}
-  return 'rgba(230,60,50,1.00)'}
+  if(t<0.20) return 'rgba(11,42,74,0.55)';   // tipis — biru gelap
+  if(t<0.45) return 'rgba(14,107,135,0.75)'; // sedang — biru baja
+  if(t<0.65) return 'rgba(18,165,150,0.90)'; // agak tebal — teal
+  if(t<0.85) return 'rgba(240,200,60,0.95)'; // tebal — kuning
+  return 'rgba(230,70,45,1.00)'}             // PALING TEBAL — merah-oranye
 function hmP99(vals){ // persentil-99: cap normalisasi yang tahan satu outlier raksasa
   if(!vals.length)return 1;
   var a=vals.slice().sort(function(x,y){return x-y});
