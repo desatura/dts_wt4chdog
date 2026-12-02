@@ -189,6 +189,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
 .fl canvas{width:100%;height:28px;display:block;margin-top:4px}
 .sm-why{font-size:11.5px;color:var(--mut);line-height:1.55;margin-top:4px}
 .smc-box{margin-top:12px;padding:8px 10px;border:1px dashed var(--line);border-radius:8px;background:var(--panel2)}
+.rs-panel{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:12px 14px;margin:6px 0 14px}
 .smc-hd{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
 .smc-hd .sig-agree{margin:0;padding:2px 10px}
 .smc-ln{margin-top:6px;font-size:12px;line-height:1.6}
@@ -242,6 +243,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
       <div id="sigBox"></div>
     </div>
   </section>
+  <div id="rsBox"></div>
   <section id="mapCard" class="mapcard" style="display:none">
     <div class="pn-h"><span class="pn-tag">PETA ENTRY · LIKUIDITAS</span><span class="pn-h-r"><span class="sig-agree idle" id="flNote">mengumpulkan data…</span><span class="pn-time" id="mapNote"></span></span></div>
     <canvas id="smcHm2" width="760" height="320" style="background:#fbf7ee"></canvas>
@@ -3779,7 +3781,7 @@ function pvHtml(){var D=SMC.pv,h='<h4>Pivot & Camarilla (hari 17:00 NY)</h4>';if
 var _d=draw;draw=function(){_d();if(bd.classList.contains('on')){var e=g('smcTxt');e.innerHTML=vHtml(SMC.V)+det('dOpen','Detail perhitungan (untuk yang paham)',e.innerHTML+pvHtml())}};
 var st0=document.createElement('style');st0.textContent='.sm{border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:12px;background:var(--panel);padding:12px 14px;margin:6px 0 14px}.sm-b{border-left-color:var(--grn);background:linear-gradient(90deg,var(--grnbg),transparent 65%),var(--panel)}.sm-s{border-left-color:var(--red);background:linear-gradient(90deg,var(--redbg),transparent 65%),var(--panel)}.sm-w{border-left-color:var(--acc);background:linear-gradient(90deg,var(--yelbg),transparent 65%),var(--panel)}.sm-top{display:flex;align-items:center;gap:12px}.sm-ar{font-size:36px;line-height:1;font-weight:800}.sm-dir{font-size:clamp(20px,5vw,28px);font-weight:800;letter-spacing:.5px;line-height:1.1}.sm-dir small{font-size:11px;opacity:.7;letter-spacing:1px}.sm-st{font-size:13px;font-weight:700;margin-top:3px}.sm-m{margin-left:auto;text-align:right;font-size:9px;letter-spacing:1px;white-space:nowrap}.sm-m i{display:inline-block;width:14px;height:6px;border-radius:2px;background:var(--line);margin-left:3px}.sm-m i.on{background:currentColor}.sm-g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 8px}.sm-g div{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 4px;text-align:center}.sm-g span{display:block;font-size:9px;letter-spacing:1px;color:var(--mut)}.sm-g b{font-size:clamp(14px,3.8vw,19px)}.sm-sub{font-size:11px;color:var(--mut)}.sm-c{margin-top:8px;display:flex;flex-wrap:wrap;gap:5px}.sm-c i{font-style:normal;font-size:11px;border-radius:10px;padding:2px 8px;border:1px solid var(--line);background:var(--panel2)}.sm-c i.ok{color:var(--grn);border-color:var(--grn)}.sm-c i.bad{color:var(--red);border-color:var(--red)}.lv-tbl{width:100%;border-collapse:collapse;font-size:12px;margin:2px 0 10px}.lv-tbl td{padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}.lv-tbl td:first-child{white-space:normal}.lv-tbl td.num{text-align:right;font-variant-numeric:tabular-nums}.lv-tbl td.mut{color:var(--mut)}.lv-tbl td.warn{color:var(--red);font-weight:700}.lv-tbl td.ok{color:var(--grn)}.lv-tbl td.bad{color:var(--red)}.lv-tbl tr.inzone td{background:var(--yelbg);font-weight:700}.lv-tbl tr.inzone td:first-child{border-left:3px solid var(--acc)}.sm-c i.inzone{background:var(--yelbg);border-color:var(--acc);font-weight:700}.lv-tbl tr.up td b{color:var(--grn)}.lv-tbl tr.down td b{color:var(--red)}.lv-tbl tr.up:not(.inzone) td{background:var(--grnbg)}.lv-tbl tr.down:not(.inzone) td{background:var(--redbg)}.lv-tbl tr.up td:first-child{border-left:3px solid var(--grn)}.lv-tbl tr.down td:first-child{border-left:3px solid var(--red)}.sm-c i.up{color:var(--grn);border-color:var(--grn);background:var(--grnbg)}.sm-c i.down{color:var(--red);border-color:var(--red);background:var(--redbg)}';document.head.appendChild(st0);
 var ol=g('outLine'),bn=document.createElement('div');bn.id='smcBn';if(ol)ol.parentNode.insertBefore(bn,ol.nextSibling);
-function comb(){var box=g('sigBox');if(!box)return;var A=SMC.A||S.analysis,ol=g('outLine');
+function comb(){var box=g('sigBox');if(!box)return;renderResearch();var A=SMC.A||S.analysis,ol=g('outLine');
  if(!A||!A.verdict){box.innerHTML='<div class="sm sm-w"><div class="sm-st">'+esc((ol&&ol.textContent)||'Menunggu data…')+'</div></div>';return}
  var v=A.verdict,dv=v.dir,V=SMC.show?SMC.V:null,sv=0,st=null,p=null,col=dv>0?'g':dv<0?'r':'y';
  if(V){try{st=stat(V);p=V.p;sv=(!V.wait&&p&&p.ok&&st[0]!=='wait')?V.d:0}catch(e){}}
@@ -3799,12 +3801,19 @@ function comb(){var box=g('sigBox');if(!box)return;var A=SMC.A||S.analysis,ol=g(
   else if(sv){cls='mid';cx='◐ condong '+nm(sv)+' · DTS belum call'}else{cls='idle';cx='⏸ menunggu'}
   h+='<div class="smc-box"><div class="smc-hd"><span class="pn-tag smc">SMC · '+esc(tfLbl(TFS()[0]))+'</span><span class="sig-agree '+cls+'">'+cx+'</span></div>'+
    (sv&&p&&p.ok?'<div class="smc-ln">limit <b>'+fx(p.zp)+'</b> · SL <b class="r">'+fx(p.sl)+'</b> · TP <b class="g">'+fx(p.tp1)+'</b> · RR 1:'+p.rr.toFixed(1)+' · '+esc(p.zone)+'</div>':'')+'</div>'}
- try{h+=dtsResearchPanelsHtml()}catch(e){console.error(e)}
  box.innerHTML=h+'</div>'}
+/* ── RESEARCH: satu panel sendiri (#rsBox) setelah Konsensus — Dody 2 Des 18:38: urutan tampil SuperScalping (#sigBox) → Konsensus (#knBox, disisip setelah #sigCard) → Research (#rsBox). Research TIDAK lagi di dalam comb()/sigBox. ── */
+function renderResearch(){
+ var rs=g('rsBox');if(!rs)return;
+ var rh='';try{rh=dtsResearchPanelsHtml()}catch(e){console.error(e)}
+ var w=rh?'<section class="rs-panel"><div class="pn-h"><span class="pn-tag rs">RESEARCH</span><span class="pn-time">display-only · bukan sinyal live</span></div>'+rh+'</section>':'';
+ if(rs._h!==w){rs.innerHTML=w;rs._h=w;}
+}
 function vUpd(){try{SMC.V=commit();bn.innerHTML=SMC.show&&SMC.V?vHtml(SMC.V,true):'';comb();mapDraw()}catch(e){console.error(e)}}
 var _r3=render;render=function(A){_r3(A);SMC.A=A;vUpd();if(window.kirimAnalisa)kirimAnalisa(A)};setInterval(vUpd,5000);
 
 /* ══ PANEL RESEARCH (display-only) — EasyTrendline H1 + Quant M1 C1 ══
+   URUTAN TAMPIL (Dody 2 Des 18:38): SuperScalping (#sigBox) → Konsensus (#knBox) → Research dalam SATU panel #rsBox (renderResearch, setelah #knBox).
    ATURAN LITERAL dari laporan audit 2 Des 2026 (bukan tuning, jangan ubah):
    - EasyTrendline H1, varian TERBAIK grid §12: pivot 7 (lookback pivot,
      slope ATR(7 Wilder)/7, offset upperLive/lowerLive ±slope×7), RSI-SMA
