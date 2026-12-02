@@ -1,10 +1,10 @@
 {
  "version": 1,
- "generated": "2026-12-01 11:44 WIB",
+ "generated": "2026-12-02 07:59 WIB",
  "source": "live-call-journal.json",
- "n_trades": 42,
- "n_r_known": 36,
- "win_rate_pct": 35.7,
+ "n_trades": 51,
+ "n_r_known": 45,
+ "win_rate_pct": 33.3,
  "rules": {
   "min_rr": 1.5,
   "min_rr_base": 1.0,
@@ -15,41 +15,144 @@
  },
  "evidence": {
   "sell": {
-   "n": 22,
-   "wr_pct": 27.3
+   "n": 25,
+   "wr_pct": 28.0
   },
   "buy": {
-   "n": 16,
-   "wr_pct": 43.8
+   "n": 22,
+   "wr_pct": 36.4
   },
   "last10": {
    "n": 10,
-   "wins": 3,
-   "wr_pct": 30.0
+   "wins": 2,
+   "wr_pct": 20.0
   },
   "sl_overshoot": {
-   "n_sl": 17,
-   "n_over": 11,
-   "worst_r": -2.78
+   "n_sl": 24,
+   "n_over": 18,
+   "worst_r": -7.25
   },
   "batal": {
    "n": 8,
    "pnl_usd": -19.18
   },
   "outliers": {
-   "total_r": 21.23,
-   "total_r_ex_gt5": -3.95,
+   "total_r": 11.55,
+   "total_r_ex_gt5": -13.63,
    "biggest_r": [
     7.57,
     7.0,
     5.45,
     5.16
    ]
-  }
+  },
+  "by_path": [
+   {
+    "n": 47,
+    "wins": 17,
+    "wr_pct": 36.2,
+    "total_r": 17.58,
+    "total_usd": 71.08,
+    "pf": 1.46,
+    "verdict": "PROFIT",
+    "key": "?",
+    "label": "Tidak tercatat (jurnal lama)"
+   },
+   {
+    "n": 1,
+    "wins": 0,
+    "wr_pct": 0.0,
+    "total_r": -1.0,
+    "total_usd": -3.5,
+    "pf": 0.0,
+    "verdict": "RUGI",
+    "key": "retest",
+    "label": "Retest"
+   },
+   {
+    "n": 3,
+    "wins": 0,
+    "wr_pct": 0.0,
+    "total_r": -5.03,
+    "total_usd": -13.11,
+    "pf": 0.0,
+    "verdict": "RUGI",
+    "key": "break",
+    "label": "Break (jebol level)"
+   }
+  ],
+  "by_style": [
+   {
+    "n": 38,
+    "wins": 14,
+    "wr_pct": 36.8,
+    "total_r": 13.58,
+    "total_usd": 82.94,
+    "pf": 1.4,
+    "verdict": "PROFIT",
+    "key": "Scalp",
+    "label": "Scalp"
+   },
+   {
+    "n": 4,
+    "wins": 2,
+    "wr_pct": 50.0,
+    "total_r": 4.53,
+    "total_usd": 22.09,
+    "pf": 2.52,
+    "verdict": "PROFIT",
+    "key": "Intraday",
+    "label": "Intraday"
+   },
+   {
+    "n": 4,
+    "wins": 1,
+    "wr_pct": 25.0,
+    "total_r": 0.12,
+    "total_usd": -13.19,
+    "pf": 1.12,
+    "verdict": "CAMPUR",
+    "key": "?",
+    "label": "?"
+   },
+   {
+    "n": 1,
+    "wins": 0,
+    "wr_pct": 0.0,
+    "total_r": -1.0,
+    "total_usd": -3.5,
+    "pf": 0.0,
+    "verdict": "RUGI",
+    "key": "retest",
+    "label": "retest"
+   },
+   {
+    "n": 1,
+    "wins": 0,
+    "wr_pct": 0.0,
+    "total_r": -1.27,
+    "total_usd": -3.09,
+    "pf": 0.0,
+    "verdict": "RUGI",
+    "key": "BREAK",
+    "label": "BREAK"
+   },
+   {
+    "n": 3,
+    "wins": 0,
+    "wr_pct": 0.0,
+    "total_r": -4.41,
+    "total_usd": -30.78,
+    "pf": 0.0,
+    "verdict": "RUGI",
+    "key": "Swing",
+    "label": "Swing"
+   }
+  ]
  },
  "active": [
-  "min_rr 1.50 (WR 10 terakhir 30.0% < 40%)",
-  "SELL butuh RR>=1.50 (WR SELL 27.3%, n=22)",
-  "SL < 0.35x ATR M15 butuh RR>=2.0 (11/17 SL overshoot)"
+  "min_rr 1.50 (WR 10 terakhir 20.0% < 40%)",
+  "SELL butuh RR>=1.50 (WR SELL 28.0%, n=25)",
+  "SL < 0.35x ATR M15 butuh RR>=2.0 (18/24 SL overshoot)"
  ]
 }
