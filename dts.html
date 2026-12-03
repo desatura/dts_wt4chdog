@@ -38,6 +38,11 @@ html[data-skin="futuristik"] .mapcard,html[data-skin="futuristik"] .sigcard{bord
 html[data-skin="futuristik"] .outline{border-color:rgba(34,211,238,.5);box-shadow:0 0 22px rgba(34,211,238,.14)}
 html[data-skin="futuristik"] .pn-tag{color:var(--acc)}
 html[data-skin="futuristik"] button{background:var(--acc);color:#04070a}
+#globeCard{display:none}
+html[data-skin="futuristik"] #globeCard{display:block;border-color:rgba(34,211,238,.35);box-shadow:0 0 18px rgba(34,211,238,.10),inset 0 0 24px rgba(34,211,238,.04)}
+#dtsGlobe{display:block;width:100%;height:218px}
+.globe-foot{padding:9px 14px 12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;font-size:10.5px;color:var(--mut);letter-spacing:.1em}
+.globe-foot b{color:var(--acc);font-weight:600}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--mono);font-size:13px;line-height:1.5}
 header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
@@ -278,6 +283,11 @@ img,svg{-webkit-user-drag:none;user-drag:none}
     </div>
     <div class="lg"><span><i style="background:rgba(59,130,170,0.30)"></i>Tipis</span><span><i style="background:rgba(20,120,150,0.50)"></i>Sedang</span><span><i style="background:rgba(18,165,150,0.70)"></i>Agak tebal</span><span><i style="background:rgba(240,200,60,0.90)"></i>Tebal</span><span><i style="background:rgba(230,70,45,1.00)"></i>Paling tebal</span><span><i style="background:#1c241c;box-shadow:0 0 0 1px #fbf7ee"></i>Harga</span><span><i style="background:repeating-linear-gradient(90deg,#1c241c 0 3px,transparent 3px 6px);box-shadow:0 0 0 1px #fbf7ee"></i>NOW</span><span><i style="background:#fbbf24"></i>Entry</span><span><i style="background:#f23645"></i>SL</span><span><i style="background:#089981"></i>TP</span><span><i style="background:#38bdf8"></i>Limit SMC</span><span><i style="background:rgba(8,153,129,.45)"></i>Zona SMC</span></div>
     <div class="small mut" style="margin-top:4px">OBI = antrian beli vs jual · OFI = tekanan di harga terbaik · CVD = beli vs jual agresif. Tahan / arahkan kursor ke kotak untuk arti dan angka detail.</div>
+  </section>
+  <section id="globeCard" class="mapcard">
+    <div class="pn-h"><span class="pn-tag">NEURAL SHELL</span><span class="pn-h-r"><span class="pn-time">SCANNING</span></span></div>
+    <canvas id="dtsGlobe"></canvas>
+    <div class="globe-foot"><span>PAIR <b id="globePair">—</b></span><span>LATENSI <b id="globeLat">—</b></span><span>FEED <b id="globeFeed">—</b></span></div>
   </section>
   <div id="dxAi" class="small"></div>
   <div id="dxStat" class="small mut"></div>
@@ -588,8 +598,10 @@ async function pollOanda() {
   if (S.tok && S.acc) {
     try {
       var base = S.env === 'live' ? 'https://api-fxtrade.oanda.com' : 'https://api-fxpractice.oanda.com';
+      var _at = performance.now();
       var r = await fetch(base + '/v3/accounts/' + encodeURIComponent(S.acc) + '/pricing?instruments=' + encodeURIComponent(INS), { headers: { Authorization: 'Bearer ' + S.tok } });
       if (!r.ok) throw new Error(r.status);
+      S._pollMs = Math.round(performance.now() - _at);
       var j = await r.json(), p = j.prices && j.prices[0];
       if (ins !== INS) return;
       if (p && p.bids && p.asks) {
@@ -600,7 +612,9 @@ async function pollOanda() {
     } catch (e) { S.conn.api = { st: 'bad', msg: 'OANDA API: ' + e.message + ' → pakai Worker' }; }
   }
   try {
+    var _wt = performance.now();
     var w = await workerFetch(OANDA_WORKER + '?instrument=' + encodeURIComponent(INS) + '&t=' + Date.now(), 4000), d = await w.json();
+    S._pollMs = Math.round(performance.now() - _wt);
     if (ins !== INS) return;
     var di = d && d.instrument ? String(d.instrument).toUpperCase().replace('/', '_') : '';
     if (di && di !== INS) throw new Error('Worker mengirim ' + di + ' bukan ' + INS);
@@ -3756,8 +3770,56 @@ function dtsSkinSet(name) {
   try { localStorage.setItem('dts_skin', name); } catch (e) {}
   var s = $('skinSel'); if (s) s.value = name;
   try { mapDraw(); } catch (e) {}
+  try { dtsGlobeSync(); } catch (e) {}
   return name;
 }
+
+/* ── GLOBE NEURAL SHELL (Dody 3 Des 2026: bulet2 dari preview, khusus Futuristik) ──
+   Bola titik berputar ala preview (340 titik Fibonacci + 2 cincin + 3 node orbit).
+   Dekorasi saja, bukan sinyal. Jalan hanya saat skin Futuristik + tab terlihat;
+   interval 100ms (10fps) supaya ringan di HP. Footer pakai data live: pair, latensi
+   poll harga terakhir (S._pollMs), dan sumber harga (S.priceHost). */
+var dtsGlobePts = (function () { var p = []; for (var a = 0; a < 340; a++) { var yy = 1 - (a / 339) * 2, rr = Math.sqrt(1 - yy * yy), th = a * 2.39996; p.push({ x: Math.cos(th) * rr, y: yy, z: Math.sin(th) * rr }); } return p; })();
+var dtsGlobeRot = 0, dtsGlobeTimer = null;
+function dtsGlobeDraw() {
+  var gc = $('dtsGlobe'); if (!gc || dtsSkinGet() !== 'futuristik') return;
+  var gx = gc.getContext('2d'); if (!gx) return;
+  var dpr = window.devicePixelRatio || 1, w = gc.clientWidth, h = gc.clientHeight;
+  if (!(w > 0 && h > 0)) return;
+  if (gc.width !== Math.round(w * dpr)) { gc.width = Math.round(w * dpr); gc.height = Math.round(h * dpr); }
+  gx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  gx.clearRect(0, 0, w, h);
+  var cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.42;
+  gx.strokeStyle = 'rgba(34,211,238,.18)'; gx.lineWidth = 1;
+  gx.beginPath(); gx.arc(cx, cy, R, 0, Math.PI * 2); gx.stroke();
+  gx.beginPath(); gx.ellipse(cx, cy, R, R * 0.34, 0, 0, Math.PI * 2); gx.stroke();
+  var cs = Math.cos(dtsGlobeRot), sn = Math.sin(dtsGlobeRot);
+  dtsGlobePts.forEach(function (pt) {
+    var x = pt.x * cs - pt.z * sn, z = pt.x * sn + pt.z * cs;
+    if (z < -0.15) return;
+    var al = 0.25 + (z + 0.15) * 0.55;
+    gx.fillStyle = 'rgba(45,212,191,' + al.toFixed(2) + ')';
+    gx.fillRect(cx + x * R, cy + pt.y * R, 1.8, 1.8);
+  });
+  for (var n = 0; n < 3; n++) {
+    var ang = dtsGlobeRot * 1.7 + n * 2.09;
+    gx.fillStyle = '#22d3ee';
+    gx.beginPath(); gx.arc(cx + Math.cos(ang) * R * 1.14, cy + Math.sin(ang) * R * 0.4, 2.4, 0, Math.PI * 2); gx.fill();
+  }
+  dtsGlobeRot += 0.011;
+  var gp = $('globePair'); if (gp) gp.textContent = (typeof INS !== 'undefined' ? INS : 'XAU_USD').replace('_', '');
+  var gl = $('globeLat'); if (gl) gl.textContent = (S._pollMs != null ? S._pollMs + 'ms' : '—');
+  var gf = $('globeFeed'); if (gf) gf.textContent = S.priceHost || '—';
+}
+function dtsGlobeStart() {
+  if (dtsGlobeTimer) return;
+  if (dtsSkinGet() !== 'futuristik' || document.hidden || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  dtsGlobeDraw();
+  dtsGlobeTimer = setInterval(dtsGlobeDraw, 100);
+}
+function dtsGlobeStop() { if (dtsGlobeTimer) { clearInterval(dtsGlobeTimer); dtsGlobeTimer = null; } }
+function dtsGlobeSync() { if (dtsSkinGet() === 'futuristik') dtsGlobeStart(); else dtsGlobeStop(); }
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', function () { try { dtsGlobeSync(); } catch (e) {} });
 function dtsSkinInit() {
   var sk = 'default';
   try { sk = localStorage.getItem('dts_skin') || 'default'; } catch (e) { sk = 'default'; }
@@ -3765,6 +3827,7 @@ function dtsSkinInit() {
   document.documentElement.dataset.skin = sk;
   var s = $('skinSel');
   if (s) { s.value = sk; s.addEventListener('change', function () { dtsSkinSet(s.value); }); }
+  try { dtsGlobeSync(); } catch (e) {}
 }
 window.dtsSkinInit = dtsSkinInit;
 window.dtsSkinSet = dtsSkinSet;

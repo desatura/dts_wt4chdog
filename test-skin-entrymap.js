@@ -91,6 +91,16 @@ check('opsi Default ada (tanpa embel Asli)', src.indexOf('>Default<') >= 0 && sr
 check('opsi Futuristik ada', src.indexOf('>Futuristik<') >= 0, true);
 check('label SKIN · WARNA ada', src.indexOf('SKIN · WARNA') >= 0, true);
 check('CSS html[data-skin="futuristik"] ada', src.indexOf('html[data-skin="futuristik"]') >= 0, true);
+check('globe: panel #globeCard ada', src.indexOf('id="globeCard"') >= 0, true);
+check('globe: canvas #dtsGlobe ada', src.indexOf('id="dtsGlobe"') >= 0, true);
+check('globe: disembunyikan di Default', src.indexOf('#globeCard{display:none}') >= 0, true);
+check('globe: tampil hanya di Futuristik', src.indexOf('html[data-skin="futuristik"] #globeCard{display:block') >= 0, true);
+check('globe: fungsi dtsGlobeDraw ada', src.indexOf('function dtsGlobeDraw()') >= 0, true);
+check('globe: 340 titik Fibonacci', src.indexOf('a < 340') >= 0, true);
+check('globe: interval 100ms hemat CPU', src.indexOf('setInterval(dtsGlobeDraw, 100)') >= 0, true);
+check('globe: berhenti saat tab disembunyikan', src.indexOf("document.hidden") >= 0, true);
+check('globe: footer pakai feed live', src.indexOf('globeFeed') >= 0 && src.indexOf('S.priceHost') >= 0, true);
+check('globe: footer latensi dari poll', src.indexOf('globeLat') >= 0 && src.indexOf('S._pollMs') >= 0, true);
 check('html tag bawa data-skin="default"', src.indexOf('<html lang="id" data-theme="brain" data-skin="default">') >= 0, true);
 check('div #emaLegend ada di mapCard', src.indexOf('id="emaLegend"') >= 0, true);
 check('tema brain asli tidak berubah (:root --bg #070b07)', src.indexOf('--bg:#070b07; --panel:#0c120c;') >= 0, true);
