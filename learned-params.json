@@ -1,12 +1,12 @@
 {
  "version": 1,
- "generated": "2026-12-02 08:14 WIB",
+ "generated": "2026-12-03 07:14 WIB",
  "source": "live-call-journal.json",
- "n_trades": 51,
- "n_r_known": 45,
- "win_rate_pct": 33.3,
+ "n_trades": 62,
+ "n_r_known": 56,
+ "win_rate_pct": 33.9,
  "rules": {
-  "min_rr": 1.5,
+  "min_rr": 1.25,
   "min_rr_base": 1.0,
   "sell_min_rr": 1.5,
   "buy_min_rr": 1.0,
@@ -15,21 +15,21 @@
  },
  "evidence": {
   "sell": {
-   "n": 25,
-   "wr_pct": 28.0
+   "n": 30,
+   "wr_pct": 26.7
   },
   "buy": {
-   "n": 22,
-   "wr_pct": 36.4
+   "n": 28,
+   "wr_pct": 39.3
   },
   "last10": {
    "n": 10,
-   "wins": 2,
-   "wr_pct": 20.0
+   "wins": 4,
+   "wr_pct": 40.0
   },
   "sl_overshoot": {
-   "n_sl": 24,
-   "n_over": 18,
+   "n_sl": 29,
+   "n_over": 23,
    "worst_r": -7.25
   },
   "batal": {
@@ -37,13 +37,13 @@
    "pnl_usd": -19.18
   },
   "outliers": {
-   "total_r": 11.55,
-   "total_r_ex_gt5": -13.63,
+   "total_r": 18.85,
+   "total_r_ex_gt5": -14.85,
    "biggest_r": [
+    8.52,
     7.57,
     7.0,
-    5.45,
-    5.16
+    5.45
    ]
   },
   "by_path": [
@@ -59,6 +59,17 @@
     "label": "Tidak tercatat (jurnal lama)"
    },
    {
+    "n": 14,
+    "wins": 4,
+    "wr_pct": 28.6,
+    "total_r": 2.27,
+    "total_usd": 7.15,
+    "pf": 1.15,
+    "verdict": "PROFIT",
+    "key": "break",
+    "label": "Break (jebol level)"
+   },
+   {
     "n": 1,
     "wins": 0,
     "wr_pct": 0.0,
@@ -68,27 +79,16 @@
     "verdict": "RUGI",
     "key": "retest",
     "label": "Retest"
-   },
-   {
-    "n": 3,
-    "wins": 0,
-    "wr_pct": 0.0,
-    "total_r": -5.03,
-    "total_usd": -13.11,
-    "pf": 0.0,
-    "verdict": "RUGI",
-    "key": "break",
-    "label": "Break (jebol level)"
    }
   ],
   "by_style": [
    {
-    "n": 38,
-    "wins": 14,
-    "wr_pct": 36.8,
-    "total_r": 13.58,
-    "total_usd": 82.94,
-    "pf": 1.4,
+    "n": 49,
+    "wins": 18,
+    "wr_pct": 36.7,
+    "total_r": 20.88,
+    "total_usd": 103.2,
+    "pf": 1.47,
     "verdict": "PROFIT",
     "key": "Scalp",
     "label": "Scalp"
@@ -151,8 +151,8 @@
   ]
  },
  "active": [
-  "min_rr 1.50 (WR 10 terakhir 20.0% < 40%)",
-  "SELL butuh RR>=1.50 (WR SELL 28.0%, n=25)",
-  "SL < 0.35x ATR M15 butuh RR>=2.0 (18/24 SL overshoot)"
+  "min_rr 1.25 (WR 10 terakhir 40.0% < 40%)",
+  "SELL butuh RR>=1.50 (WR SELL 26.7%, n=30)",
+  "SL < 0.35x ATR M15 butuh RR>=2.0 (23/29 SL overshoot)"
  ]
 }
