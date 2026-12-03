@@ -16,7 +16,7 @@ html[data-theme="light"]{
   --line:#e2dccb; --acc:#b45309; --acc2:#92400e; --grn:#067a66; --red:#d92b38;
   --grnbg:rgba(8,153,129,.12); --redbg:rgba(242,54,69,.10); --yelbg:rgba(245,158,11,.12);
 }
-/* ── SKIN (Dody 3 Des 2026): Default = tampilan asli (tidak ada override);
+/* ── SKIN (Dody 3 Des 2026): Default = tampilan dts (tidak ada override) (tidak ada override);
    Futuristik = neon cyan ala preview. Dipilih lewat dropdown #skinSel, tersimpan di
    localStorage 'dts_skin' (pola 'dts_tf'), default saat pertama dibuka. ── */
 .skinpick{display:inline-flex;gap:6px;align-items:center;font-size:11px;color:var(--mut);white-space:nowrap}
@@ -245,7 +245,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
   
   <span id="stAi" class="st off" title="AI"></span><span id="stBc" class="st off" title="Broadcast"></span>
   <button id="btnHelp" class="hbtn help" type="button" title="Bantuan: cara pakai aplikasi ini">❓<span class="tx"> Bantuan</span></button>
-  <label class="skinpick" for="skinSel" title="Skin tampilan"><span>SKIN · WARNA</span><span class="skin-sw"><i class="sw-default"></i><i class="sw-future"></i></span><select id="skinSel"><option value="default">Default — Asli</option><option value="futuristik">Futuristik</option></select></label>
+  <label class="skinpick" for="skinSel" title="Skin tampilan"><span>SKIN · WARNA</span><span class="skin-sw"><i class="sw-default"></i><i class="sw-future"></i></span><select id="skinSel"><option value="default">Default</option><option value="futuristik">Futuristik</option></select></label>
   <button id="btnTheme" class="ghost hbtn" type="button" title="Ganti tema terang / gelap">🌓<span class="tx"> Tema</span></button>
   <button id="dxGear" class="ghost hbtn" type="button" title="Menu: broadcast, jurnal, AI, berita, adzan">⚙<span class="tx"> Menu</span></button>
 </header>
@@ -3733,7 +3733,7 @@ function flowDraw(){if(!g('flNote'))return;var on=SMC.on&&typeof BIN_SYM!=='unde
  [['obi','flObi'],['ofi','flOfi'],['cvd','flCvd']].forEach(function(k){var e=g(k[1]),r=g(k[0]+'R'),d=g(k[0]+'S');if(e)e.title=((r?r.textContent:'')+(d&&d.textContent?' · '+d.textContent:'')).trim()})
  }catch(e){console.error(e)}}
 /* ══ SKIN + CHART PETA ENTRY (Dody 3 Des 2026: gabung desain preview ke dts.html, data tetap live) ══
-   - Skin: dropdown #skinSel (Default — Asli / Futuristik), localStorage 'dts_skin'.
+   - Skin: dropdown #skinSel (Default / Futuristik), localStorage 'dts_skin'.
      Default TIDAK mengubah apa pun (tanpa override CSS); Futuristik restyle via variabel
      html[data-skin="futuristik"] + chart peta entry di bawah.
    - Chart Futuristik = peta entry heatmap dari DATA LIVE: heat sentuhan harga dari candle
