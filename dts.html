@@ -2185,12 +2185,16 @@ function dtsKnCardHtml(res, tm, A) {
    swing fractal — snd.html tidak punya daftar S/R horizontal mandiri (S/R-nya
    berasal dari zona/swing/MSNR); (b) pemilihan zona/FVG/IFVG terdekat dari
    harga live; (c) status jebol/reject per level.
-   Aturan status level (S/R): jebol = CLOSE candle terakhir menembus level
-   (resisten: close > L + 0.1 ATR; support: close < L - 0.1 ATR). reject =
-   salah satu dari 3 candle terakhir menyentuh level dengan wick (resisten:
-   high >= L; support: low <= L) tapi close kembali ke sisi asal (resisten:
-   close < L; support: close > L). belum disentuh = tidak ada sentuhan/
-   tembusan pada 3 candle terakhir. Prioritas: jebol > reject > belum disentuh.
+   Aturan status level (S/R) — Dody 3 Des 2026 ("kok belum disentuh, harga udah
+   kemana kali"): status dibaca dari SENTUHAN TERAKHIR dalam 120 bar yang sama
+   dengan hitungan sentuhan, bukan cuma 3 candle terakhir. Aturan lama (3 bar)
+   berbohong: level yang dijebol lalu harga balik (close di atas level, lalu
+   turun lagi) bukan 'reject' (bar itu close-nya di atas level) bukan 'jebol'
+   (close TERAKHIR di bawah level) → jatuh ke 'belum disentuh' padahal harga
+   sudah lewat sana dan sentuhannya 5×. Sekarang: scan mundur dari bar terbaru,
+   bar pertama yang menyentuh level (±0,1 ATR) menentukan status — close tembus
+   = 'jebol', wick lalu close balik = 'reject'; tidak ada sentuhan dalam 120 bar
+   = 'belum disentuh' (konsisten: sentuhan > 0 ⟺ status bukan 'belum disentuh').
    Aturan status zona SND: aktif = belum pernah menyentuh proximal (touch 0);
    terisi = pernah menyentuh proximal (touch > 0). 'mati' TIDAK pernah tampil:
    snds() sudah membuang zona yang close-nya menembus distal, jadi zona mati
@@ -2230,15 +2234,20 @@ function dtsSrLevels(bc, atr, px) {
   return { sup: sup, res: res };
 }
 function dtsSrStatus(L, bc, atr, isRes) {
-  if (!bc || !bc.length) return 'belum disentuh';
-  var last = bc[bc.length - 1], buf = 0.1 * atr;
-  if (isRes) { if (last.c > L + buf) return 'jebol'; }
-  else { if (last.c < L - buf) return 'jebol'; }
-  var n = Math.min(3, bc.length);
-  for (var k = bc.length - n; k < bc.length; k++) {
-    var c = bc[k];
-    if (isRes) { if (c.h >= L && c.c < L) return 'reject'; }
-    else { if (c.l <= L && c.c > L) return 'reject'; }
+  if (!bc || !bc.length || !(atr > 0)) return 'belum disentuh';
+  var buf = 0.1 * atr, win = bc.slice(-120);
+  for (var k = win.length - 1; k >= 0; k--) {
+    var c = win[k];
+    if (isRes) {
+      if (c.h + buf < L) continue;         /* bar ini tidak menyentuh level */
+      if (c.c > L + buf) return 'jebol';   /* close tembus ke atas level */
+      if (c.c < L - buf) return 'reject';  /* wick ke level, close balik ke bawah */
+      /* close nempel di level (±buf): belum jelas — lanjut ke bar sebelumnya */
+    } else {
+      if (c.l - buf > L) continue;
+      if (c.c < L - buf) return 'jebol';
+      if (c.c > L + buf) return 'reject';
+    }
   }
   return 'belum disentuh';
 }
