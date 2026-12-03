@@ -2832,7 +2832,7 @@ function init() {
     var cur = document.documentElement.dataset.theme === 'brain' ? 'light' : 'brain';
     document.documentElement.dataset.theme = cur; try { localStorage.setItem('dts_theme', cur); } catch (e) {}
   });
-  dtsSkinInit();
+  try { if (window.dtsSkinInit) window.dtsSkinInit(); } catch (e) { console.error(e); }
   $('tier').addEventListener('change', function () {
     S.tier = $('tier').value; try { localStorage.setItem('dts_tier', S.tier); } catch (e) {}
     setTierHint(); S.cacheT = {}; refreshCandles(true);
@@ -3629,6 +3629,10 @@ function hmDraw(cv,lev,extra){if(!cv)return;var x=cv.getContext('2d'),W=cv.width
  if(n<2||!SMC.bin){x.fillStyle=mut;x.textAlign='center';x.fillText('menunggu data Binance…',W/2,H/2);return}
  var mid=S_[n-1].mid,off=(S.live!=null&&isFinite(S.live)&&Math.abs(S.live-mid)/mid<.02)?S.live-mid:0,c=mid+off,span=c*0.0025,lo=c-span,hi=c+span,bn=SMC.bin,L=lev?lev():[];
  L.forEach(function(q){if(isFinite(q.p)&&Math.abs(q.p-c)<4*span){lo=Math.min(lo,q.p-.1*span);hi=Math.max(hi,q.p+.1*span)}});
+ /* tembok besar (pending order tebal) dari snapshot terakhir: ikut masuk rentang tampilan bila <0,6% dari harga */
+ var WL=[];try{var lastS=S_[n-1],ws=SMC.walls||{b:[],a:[]};
+  [['b',lastS.B,ws.b],['a',lastS.A,ws.a]].forEach(function(r){(r[2]||[]).map(function(k){return{s:r[0],p:k*bn+off,q:r[1][k]||0}}).filter(function(w){return w.q>0&&Math.abs(w.p-c)<c*0.006}).sort(function(x,y){return y.q-x.q}).slice(0,3).forEach(function(w){WL.push(w)})});
+  WL.forEach(function(w){lo=Math.min(lo,w.p-.15*span);hi=Math.max(hi,w.p+.15*span)})}catch(e){}
  var Y=function(p){return H-(p-lo)/(hi-lo)*H};
  var raw=(hi-lo)/6,mag=Math.pow(10,Math.floor(Math.log10(raw))),stp=[1,2,5,10].map(function(m){return m*mag}).find(function(m){return m>=raw})||mag*10;
  // 1. bin nilai depth ke grid piksel [kolom][baris] — maks 240 kolom terakhir
@@ -3652,7 +3656,7 @@ function hmDraw(cv,lev,extra){if(!cv)return;var x=cv.getContext('2d'),W=cv.width
  // 5. gambar: satu rect per baris piksel, kolom lama meredup (fade waktu)
  for(var i5=0;i5<cols;i5++){var fade=0.55+0.45*(cols<=1?1:i5/(cols-1));x.globalAlpha=fade;
   for(var y5=0;y5<H;y5++){var v=grid[i5][y5];if(v<=0)continue;
-   var t=Math.log1p(v)/lg;if(t<=0.02)continue;
+   var t=Math.min(1,Math.pow(v/cap,0.75));if(t<=0.04)continue;
    x.fillStyle=pal[Math.round(t*63)];x.fillRect(i5*cw,y5,cw+0.6,1.05)}}
  x.globalAlpha=1;
  // grid sangat samar (tiap 2 langkah) + label harga kanan
@@ -3662,6 +3666,9 @@ function hmDraw(cv,lev,extra){if(!cv)return;var x=cv.getContext('2d'),W=cv.width
  // zona SnD/FVG (lev): lebih tipis dari sebelumnya supaya tidak melawan heat
  if(lev){TFS().forEach(function(tf){var z=SMC.z[tf];if(!z)return;var bd_=function(q,a,b,nm){var l1=Math.min(a,b),h1=Math.max(a,b);if(h1<lo||l1>hi)return;var y1=Y(Math.min(h1,hi)),y2=Y(Math.max(l1,lo));x.fillStyle=q.d>0?'rgba(8,153,129,.08)':'rgba(242,54,69,.07)';x.fillRect(0,y1,PW,Math.max(2,y2-y1));x.fillStyle=q.d>0?'#089981':'#f23645';x.fillText(nm+' '+tf,4,y1+Math.max(2,y2-y1)/2)};
   z.s.forEach(function(q){bd_(q,q.prox,q.dist,q.d>0?'Demand':'Supply')});z.f.forEach(function(q){bd_(q,q.lo,q.hi,'FVG')})})}
+ // penanda tembok besar: garis + chip 'BID/ASK qty' supaya kelihatan di mana pending order tebal
+ WL.forEach(function(w){var y=Y(w.p);if(y<0||y>H)return;var col=w.s==='b'?'#089981':'#f23645';x.strokeStyle=col;x.lineWidth=1.5;x.setLineDash([2,3]);x.beginPath();x.moveTo(0,y);x.lineTo(PW,y);x.stroke();x.setLineDash([]);
+  var tx=(w.s==='b'?'BID ':'ASK ')+(w.q>=100?w.q.toFixed(0):w.q.toFixed(1)),tw=x.measureText(tx).width+8;x.fillStyle=col;x.fillRect(PW-tw-2,y-fs/2-2,tw,fs+4);x.fillStyle='#fff';x.textAlign='left';x.fillText(tx,PW-tw+2,y)});
  // garis harga kini: gelap #1c241c di atas krem (dulu tertulis "putih" — komentar basi, diperbaiki 2 Des 2026)
  x.strokeStyle='#1c241c';x.lineWidth=2;x.beginPath();for(var i6=0;i6<cols;i6++){var y6=Y(S_[start+i6].mid+off);i6?x.lineTo(i6*cw,y6):x.moveTo(i6*cw,y6)}x.stroke();
  x.fillStyle='#f23645';SMC.pulls.forEach(function(p){var i7=S_.findIndex(function(s){return s.t>=p.t});if(i7<0)i7=n-1;if(i7<start)return;x.fillRect((i7-start)*cw,Y(p.k*bn+off)-2,3,3)});
@@ -3759,6 +3766,8 @@ function dtsSkinInit() {
   var s = $('skinSel');
   if (s) { s.value = sk; s.addEventListener('change', function () { dtsSkinSet(s.value); }); }
 }
+window.dtsSkinInit = dtsSkinInit;
+window.dtsSkinSet = dtsSkinSet;
 function dtsHeatColor(t) {   /* biru dingin → hijau → kuning → merah panas (ala preview) */
   t = Math.max(0, Math.min(1, t));
   var hue = 215 - 215 * t, alpha = 0.05 + t * 0.42;
