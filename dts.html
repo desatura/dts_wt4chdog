@@ -4073,8 +4073,10 @@ function dtsEntryMapDraw(cv, o) {   /* gambar peta entry heatmap; false bila dat
     x.fillRect(right + 2, ly2 - 9, RW - 4, 18);
     x.fillStyle = '#04070a'; x.font = "bold 10.5px ui-monospace,Menlo,Consolas,monospace";
     x.fillText(fx(lastC), right + 7, ly2 + 3.5);
-    /* 8. tembok besar BID/ASK (sama seperti chart Default): garis putus + chip qty */
+    /* 8. tembok besar BID/ASK (sama seperti chart Default): garis putus + chip qty di kolom label kanan (di luar plot, tidak menutup chart); chip digeser bila bertabrakan dengan chip level */
     x.font = fs + 'px ui-monospace,Menlo,Consolas,monospace'; x.textAlign = 'left'; x.textBaseline = 'middle';
+    var taken = [];
+    (o.lines || []).forEach(function (q) { if (isFinite(q.p) && q.p >= min && q.p <= max) taken.push(Y(q.p)); });
     (o.walls || []).forEach(function (w) {
       if (!isFinite(w.p) || w.p < min || w.p > max) return;
       var y = Y(w.p); if (y < 0 || y > H) return;
@@ -4082,9 +4084,15 @@ function dtsEntryMapDraw(cv, o) {   /* gambar peta entry heatmap; false bila dat
       x.strokeStyle = col; x.lineWidth = 1.5; x.setLineDash([2, 3]);
       x.beginPath(); x.moveTo(0, y); x.lineTo(right, y); x.stroke(); x.setLineDash([]);
       var tx = (w.s === 'b' ? 'BID ' : 'ASK ') + (w.q >= 100 ? w.q.toFixed(0) : w.q.toFixed(1));
-      var tw = x.measureText ? x.measureText(tx).width : tx.length * 6;
-      x.fillStyle = col; x.fillRect(right - tw - 2, y - fs / 2 - 2, tw + 8, fs + 4);
-      x.fillStyle = '#04070a'; x.fillText(tx, right - tw + 2, y);
+      var gap = fs + 6, cy = y, tries = 0;
+      var clash = function (v) { return taken.some(function (ty) { return Math.abs(ty - v) < gap; }); };
+      while (clash(cy) && tries < 3) { cy += gap; tries++; }
+      if (clash(cy)) { cy = y; tries = 0; while (clash(cy) && tries < 3) { cy -= gap; tries++; } }
+      if (cy < 8) cy = 8; if (cy > H - 8) cy = H - 8;
+      if (clash(cy)) cy = y; /* mentok: tetap di garisnya */
+      taken.push(cy);
+      x.fillStyle = col; x.fillRect(right + 2, cy - fs / 2 - 2, RW - 2, fs + 4);
+      x.fillStyle = '#04070a'; x.fillText(tx, right + 5, cy);
     });
     x.restore();
     return true;

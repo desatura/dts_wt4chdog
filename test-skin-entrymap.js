@@ -282,6 +282,13 @@ check('garis tembok ASK merah putus-putus [2,3]', mWall.calls.stroke.some(s => s
 const mNoWall = mockCanvas(760, 320);
 dtsEntryMapDraw(mNoWall.cv, mapData);
 check('tanpa walls → tidak ada chip BID/ASK', !mNoWall.calls.text.some(t => t[0].indexOf('BID ') === 0 || t[0].indexOf('ASK ') === 0), true);
+check('chip BID di kolom label kanan (x=650, lebar 110) — tidak menutup plot', mWall.calls.rect.some(r => r[0] === 650 && r[2] === 110 && r[4] === '#34d399'), true);
+check('tidak ada chip BID/ASK di dalam plot (x<648)', !mWall.calls.rect.some(r => (r[4] === '#34d399' || r[4] === '#f87171') && r[0] < 648), true);
+const mClash = mockCanvas(760, 320);
+dtsEntryMapDraw(mClash.cv, Object.assign({}, mapData, { lines: [{ n: 'ENTRY', p: wcLast, c: '#fbbf24' }], walls: [{ s: 'a', p: wcLast, q: 250 }] }));
+const tEntry = mClash.calls.text.find(t => t[0].indexOf('ENTRY') === 0);
+const tAsk = mClash.calls.text.find(t => t[0] === 'ASK 250');
+check('tembok sejajar level → chip digeser, tidak menumpuk', tEntry && tAsk && Math.abs(tAsk[2] - tEntry[2]) >= 17, true);
 
 // ── 9. hmDraw param extra: garis level EMA di Bookmap Default, tanpa extra = perilaku lama ──
 const BN = 0.36;
