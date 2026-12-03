@@ -1,0 +1,1193 @@
+<!doctype html>
+<html lang="id" data-skin="default">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>DTS Terminal Preview</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Archivo:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+
+      :root {
+        --bg: #04070a;
+        --bg2: #070c10;
+        --panel: #0a1116;
+        --panel2: #0d161d;
+        --line: #16242e;
+        --line2: #1e323f;
+        --txt: #d7e6ee;
+        --dim: #7d97a5;
+        --faint: #4b626e;
+        --cyan: #22d3ee;
+        --teal: #2dd4bf;
+        --green: #34d399;
+        --green2: #4ade80;
+        --red: #f87171;
+        --amber: #fbbf24;
+        --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+        --sans: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+        --inset: #08131a;
+        --track: #14303c;
+        --conf-bg: #12242f;
+        --bar-bg: #2a1414;
+      }
+      /* ---------- SKIN: Default = tampilan dts.html asli (DTS Simple Smart) ----------
+         Palet + komponen meniru persis halaman live: hijau-gelap, aksen amber,
+         font monospace, kartu sinyal border-kiri, Konsensus, Level & Zona. */
+      html[data-skin="default"] {
+        --bg: #070b07;
+        --bg2: #070b07;
+        --panel: #0c120c;
+        --panel2: #101a10;
+        --line: #1e2b1e;
+        --line2: #2a3d2a;
+        --txt: #e9f2e9;
+        --dim: #7d9b7d;
+        --faint: #5d7a5d;
+        --cyan: #f59e0b;
+        --teal: #fbbf24;
+        --green: #089981;
+        --green2: #089981;
+        --red: #f23645;
+        --amber: #f59e0b;
+        --inset: #101a10;
+        --track: #1e2b1e;
+        --conf-bg: #101a10;
+        --bar-bg: #2a1414;
+      }
+      html[data-skin="default"] body { background: #070b07; }
+      html[data-skin="default"] body::before { display: none; }
+      /* ganti layout: Futuristik sembunyi, Default (ala dts.html) tampil */
+      #wrapDefault { display: none; }
+      html[data-skin="default"] #wrapDefault { display: block; }
+      html[data-skin="default"] #wrapFuture { display: none; }
+
+      /* ===== layout Default — replika dts.html ===== */
+      #wrapDefault {
+        --dbg: #070b07; --dpanel: #0c120c; --dpanel2: #101a10; --dink: #e9f2e9; --dmut: #7d9b7d;
+        --dline: #1e2b1e; --dacc: #f59e0b; --dacc2: #fbbf24; --dgrn: #089981; --dred: #f23645;
+        --dgrnbg: rgba(8,153,129,.16); --dredbg: rgba(242,54,69,.14); --dyelbg: rgba(245,158,11,.14);
+        background: var(--dbg); color: var(--dink);
+        font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+        font-size: 13px; line-height: 1.5; min-height: 100vh;
+      }
+      #wrapDefault .g { color: var(--dgrn); } #wrapDefault .r { color: var(--dred); }
+      #wrapDefault .y { color: var(--dacc2); } #wrapDefault .mut { color: var(--dmut); }
+      #wrapDefault .okc { color: #34d399; }
+      .dts-header {
+        position: sticky; top: 0; z-index: 5; background: var(--dbg);
+        border-bottom: 1px solid var(--dline); padding: 10px 14px;
+        display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center;
+      }
+      .dts-header h1 { margin: 0; font-size: 15px; color: var(--dacc); letter-spacing: .5px; font-weight: 700; }
+      .dts-clock { color: var(--dmut); font-size: 12px; }
+      .dts-skin-label { color: var(--dmut); font-size: 11px; letter-spacing: 1px; }
+      .dts-select {
+        background: var(--dpanel2); color: var(--dink); border: 1px solid var(--dline);
+        border-radius: 6px; padding: 6px 8px; font-family: inherit; font-size: 12px; cursor: pointer;
+      }
+      .dts-main { max-width: 1080px; margin: 0 auto; padding: 12px 14px 40px; }
+      .dts-sbar {
+        display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 6px 0;
+        padding: 5px 8px; border: 1px solid var(--dline); border-radius: 8px;
+        background: var(--dpanel); font-size: 11px;
+      }
+      .dts-chipx { background: var(--dpanel2); border: 1px solid var(--dline); border-radius: 5px; padding: 2px 8px; font-weight: 700; }
+      .dts-pill { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 700; border: 1px solid; }
+      .dts-pill.on { color: var(--dgrn); border-color: var(--dgrn); background: var(--dgrnbg); }
+      .dts-sbgo { color: var(--dmut); }
+      /* kartu sinyal gabungan ala .sigcard dts.html */
+      .dts-sigcard {
+        position: relative; overflow: hidden; margin: 12px 0 14px;
+        border: 1px solid var(--dline); border-radius: 14px; background: var(--dpanel);
+        box-shadow: 0 6px 22px rgba(0,0,0,.18);
+      }
+      .dts-sigcard::before {
+        content: "DESATURA TRADING SYSTEM"; position: absolute; left: 50%; top: 55%;
+        transform: translate(-50%,-50%) rotate(-8deg); font-size: clamp(14px, 4.2vw, 44px);
+        font-weight: 900; letter-spacing: 3px; white-space: nowrap; color: var(--dacc);
+        opacity: .07; pointer-events: none; z-index: 3;
+      }
+      .dts-sig-head {
+        position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center;
+        gap: 6px 12px; padding: 10px 14px; border-bottom: 1px solid var(--dline); background: var(--dpanel2);
+      }
+      .dts-olpx { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; }
+      .dts-olpx .lbl { font-size: 10px; font-weight: 700; letter-spacing: 1.5px; color: var(--dacc); }
+      .dts-olpx .v { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--dink); }
+      .dts-olpx .v.g { color: var(--dgrn); } .dts-olpx .v.r { color: var(--dred); }
+      .dts-olpx .ba { font-size: 11px; color: var(--dmut); }
+      .dts-agree {
+        margin-left: auto; font-size: 11px; font-weight: 700; line-height: 1.3;
+        border: 1px solid var(--dline); border-radius: 999px; padding: 4px 12px;
+        color: var(--dmut); background: var(--dpanel);
+      }
+      .dts-agree.ok { color: var(--dgrn); border-color: var(--dgrn); background: var(--dgrnbg); }
+      .dts-agree.bad { color: var(--dred); border-color: var(--dred); background: var(--dredbg); }
+      .dts-agree.mid { color: var(--dacc2); border-color: var(--dacc); background: var(--dyelbg); }
+      .dts-outline {
+        position: relative; z-index: 1; border-left: 5px solid var(--dacc); padding: 12px 14px;
+        font-size: 13px; line-height: 1.5;
+        background: linear-gradient(90deg, var(--dyelbg), transparent 65%), var(--dpanel);
+      }
+      .dts-outline.buy { border-left-color: var(--dgrn); background: linear-gradient(90deg, var(--dgrnbg), transparent 65%), var(--dpanel); }
+      .dts-outline.sell { border-left-color: var(--dred); background: linear-gradient(90deg, var(--dredbg), transparent 65%), var(--dpanel); }
+      .dts-line { font-size: clamp(13px, 3.4vw, 15px); font-weight: 700; line-height: 1.45; }
+      .dts-mst { display: inline-block; padding: 2px 10px; border-radius: 5px; font-weight: 700; font-size: 12px; border: 1px solid; margin-right: 6px; }
+      .dts-mst.g { color: var(--dgrn); border-color: var(--dgrn); background: var(--dgrnbg); }
+      .dts-mst.r { color: var(--dred); border-color: var(--dred); background: var(--dredbg); }
+      .dts-mst.y { color: var(--dacc2); border-color: var(--dacc); background: var(--dyelbg); }
+      .dts-olsub { font-size: 12px; line-height: 1.6; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--dline); }
+      .dts-olsub .mut { font-size: 11px; }
+      /* panel generik ala .mapcard + kartu .sm (Konsensus) */
+      .dts-mapcard { margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--dline); border-radius: 12px; background: var(--dpanel); }
+      .dts-sm { border: 1px solid var(--dline); border-left: 5px solid var(--dacc); border-radius: 12px; background: var(--dpanel); padding: 12px 14px; margin: 6px 0; }
+      .dts-sm.buy { border-left-color: var(--dgrn); background: linear-gradient(90deg, var(--dgrnbg), transparent 65%), var(--dpanel); }
+      .dts-sm.sell { border-left-color: var(--dred); background: linear-gradient(90deg, var(--dredbg), transparent 65%), var(--dpanel); }
+      .dts-pnh { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+      .dts-pntag { font-size: 10px; font-weight: 800; letter-spacing: 1.5px; color: var(--dacc); border: 1px solid var(--dacc); border-radius: 4px; padding: 1px 7px; }
+      .dts-pntag.rs { color: #c084fc; border-color: #c084fc; }
+      .dts-pntime { font-size: 10px; color: var(--dmut); }
+      .dts-smtop { display: flex; align-items: center; gap: 12px; }
+      .dts-smar { font-size: 36px; line-height: 1; font-weight: 800; }
+      .dts-smdir { font-size: clamp(20px, 5vw, 28px); font-weight: 800; letter-spacing: .5px; line-height: 1.1; }
+      .dts-smdir small { font-size: 11px; opacity: .7; letter-spacing: 1px; }
+      .dts-smst { font-size: 13px; font-weight: 700; margin-top: 3px; }
+      .dts-smg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 8px; }
+      .dts-smg div { background: var(--dpanel2); border: 1px solid var(--dline); border-radius: 8px; padding: 7px 4px; text-align: center; }
+      .dts-smg span { display: block; font-size: 9px; letter-spacing: 1px; color: var(--dmut); }
+      .dts-smg b { font-size: clamp(14px, 3.8vw, 19px); }
+      .dts-smsub { font-size: 11px; color: var(--dmut); }
+      .dts-smwhy { font-size: 11.5px; color: var(--dmut); line-height: 1.55; margin-top: 6px; }
+      .dts-smwhy b { color: var(--dink); }
+      .dts-smc { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 5px; }
+      .dts-smc i { font-style: normal; font-size: 11px; border-radius: 10px; padding: 2px 8px; border: 1px solid var(--dline); background: var(--dpanel2); }
+      .dts-smc i.ok { color: var(--dgrn); border-color: var(--dgrn); }
+      .dts-smc i.bad { color: var(--dred); border-color: var(--dred); }
+      .dts-smc i.up { color: var(--dgrn); border-color: var(--dgrn); background: var(--dgrnbg); }
+      .dts-smc i.down { color: var(--dred); border-color: var(--dred); background: var(--dredbg); }
+      .dts-smc i.inzone { background: var(--dyelbg); border-color: var(--dacc); font-weight: 700; }
+      /* tabel level ala .lv-tbl */
+      .dts-lvtbl { width: 100%; border-collapse: collapse; font-size: 12px; margin: 2px 0 10px; }
+      .dts-lvtbl td { padding: 4px 6px; border-bottom: 1px solid var(--dline); white-space: nowrap; }
+      .dts-lvtbl td:first-child { white-space: normal; }
+      .dts-lvtbl td.num { text-align: right; font-variant-numeric: tabular-nums; }
+      .dts-lvtbl td.mut { color: var(--dmut); }
+      .dts-lvtbl td.warn { color: var(--dred); font-weight: 700; }
+      .dts-lvtbl tr.up td { background: var(--dgrnbg); }
+      .dts-lvtbl tr.down td { background: var(--dredbg); }
+      .dts-lvtbl tr.up td:first-child { border-left: 3px solid var(--dgrn); }
+      .dts-lvtbl tr.down td:first-child { border-left: 3px solid var(--dred); }
+      .dts-lvtbl tr.inzone td { background: var(--dyelbg); font-weight: 700; }
+      .dts-lvtbl tr.inzone td:first-child { border-left: 3px solid var(--dacc); }
+      .dts-rspanel { border: 1px solid var(--dline); border-radius: 12px; background: var(--dpanel); padding: 12px 14px; margin: 6px 0 14px; }
+      .dts-footer { color: var(--dmut); font-size: 11px; text-align: center; padding: 6px; }
+      /* ---------- pemilih skin (dropdown + swatch warna) ---------- */
+      .skin-picker {
+        display: flex; align-items: center; gap: 8px;
+        padding: 5px 6px 5px 10px; border: 1px solid var(--line2); border-radius: 8px;
+        background: var(--inset);
+      }
+      .skin-picker label {
+        font-family: var(--mono); font-size: 10px; letter-spacing: .18em; font-weight: 600; color: var(--dim);
+        white-space: nowrap;
+      }
+      .skin-swatches { display: flex; gap: 4px; align-items: center; }
+      .skin-swatches i { width: 12px; height: 12px; border-radius: 3px; display: block; border: 1px solid rgba(255,255,255,.18); }
+      .skin-swatches .sw-default { background: linear-gradient(135deg, #070b07 50%, #f59e0b 50%); }
+      .skin-swatches .sw-future { background: linear-gradient(135deg, #04070a 50%, #22d3ee 50%); }
+      .skin-select {
+        appearance: none; -webkit-appearance: none;
+        font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .08em;
+        color: var(--txt); background: var(--panel2);
+        border: 1px solid var(--line2); border-radius: 6px;
+        padding: 6px 28px 6px 10px; cursor: pointer; min-height: 2rem;
+        background-image: linear-gradient(45deg, transparent 50%, var(--cyan) 50%), linear-gradient(135deg, var(--cyan) 50%, transparent 50%);
+        background-position: calc(100% - 15px) 55%, calc(100% - 10px) 55%;
+        background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
+      }
+      .skin-select:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; }
+      .skin-select option { background: #0d161d; color: #d7e6ee; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background:
+          radial-gradient(1100px 500px at 85% -10%, rgba(34,211,238,.07), transparent 60%),
+          radial-gradient(900px 480px at -10% 110%, rgba(45,212,191,.05), transparent 60%),
+          var(--bg);
+        color: var(--txt);
+        font-family: var(--sans);
+        min-height: 100vh;
+        overflow-x: hidden;
+      }
+      /* faint grid backdrop */
+      body::before {
+        content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+        background:
+          linear-gradient(rgba(34,211,238,.035) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(34,211,238,.035) 1px, transparent 1px);
+        background-size: 44px 44px;
+        mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 30%, transparent 100%);
+      }
+      .wrap { position: relative; z-index: 1; max-width: 1440px; margin: 0 auto; padding: 14px 16px 20px; }
+
+      /* ---------- top bar ---------- */
+      .topbar {
+        display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+        padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px;
+        background: linear-gradient(180deg, var(--panel2), var(--panel));
+      }
+      .brand { display: flex; align-items: center; gap: 12px; }
+      .brand-mark {
+        width: 38px; height: 38px; border-radius: 8px; display: grid; place-items: center;
+        border: 1px solid var(--line2); background: var(--inset);
+        font-family: var(--mono); font-weight: 700; font-size: 13px; color: var(--cyan);
+        box-shadow: inset 0 0 18px rgba(34,211,238,.12);
+      }
+      .brand h1 { margin: 0; font-size: 19px; letter-spacing: .14em; font-weight: 800; }
+      .brand h1 span { color: var(--cyan); }
+      .brand small { display: block; font-family: var(--mono); font-size: 10px; letter-spacing: .22em; color: var(--dim); margin-top: 1px; }
+      .pill {
+        font-family: var(--mono); font-size: 10.5px; letter-spacing: .18em; font-weight: 600;
+        padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(251,191,36,.45);
+        color: var(--amber); background: rgba(251,191,36,.07);
+      }
+      .top-right { margin-left: auto; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+      .live-dot { display: flex; align-items: center; gap: 7px; font-family: var(--mono); font-size: 11px; letter-spacing: .14em; color: var(--dim); }
+      .live-dot i { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); animation: pulse 1.6s ease-in-out infinite; }
+      @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+      .clock { font-family: var(--mono); font-size: 15px; font-weight: 600; color: var(--txt); }
+      .clock small { color: var(--faint); font-size: 10px; letter-spacing: .15em; margin-left: 5px; }
+
+      /* ---------- KPI strip ---------- */
+      .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 12px; }
+      .kpi {
+        border: 1px solid var(--line); border-radius: 10px; padding: 13px 15px;
+        background: linear-gradient(180deg, var(--panel2), var(--panel));
+      }
+      .kpi label { display: block; font-family: var(--mono); font-size: 10px; letter-spacing: .2em; color: var(--dim); }
+      .kpi .val { font-family: var(--mono); font-size: clamp(21px, 2.6vw, 30px); font-weight: 700; margin-top: 5px; line-height: 1; }
+      .kpi .sub { font-family: var(--mono); font-size: 11px; color: var(--dim); margin-top: 6px; }
+      .pos { color: var(--green2); } .neg { color: var(--red); } .cy { color: var(--cyan); }
+      .ring-wrap { display: flex; align-items: center; gap: 12px; }
+      .ring { transform: rotate(-90deg); }
+      .ring .track { stroke: var(--track); }
+      .ring .prog { stroke: var(--teal); stroke-linecap: round; transition: stroke-dashoffset .8s ease; }
+
+      /* ---------- main grid ---------- */
+      .grid { display: grid; grid-template-columns: minmax(0, 1fr) 348px; gap: 12px; margin-top: 12px; align-items: start; }
+      .panel {
+        border: 1px solid var(--line); border-radius: 10px;
+        background: linear-gradient(180deg, var(--panel2), var(--panel));
+        overflow: hidden;
+      }
+      .panel-head {
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+        padding: 10px 14px; border-bottom: 1px solid var(--line);
+      }
+      .panel-head h2 { margin: 0; font-family: var(--mono); font-size: 12px; letter-spacing: .18em; font-weight: 600; color: var(--txt); }
+      .panel-head .spacer { margin-left: auto; }
+      .chip {
+        font-family: var(--mono); font-size: 10px; letter-spacing: .12em; padding: 4px 8px;
+        border-radius: 5px; border: 1px solid var(--line2); color: var(--dim); background: var(--inset);
+      }
+      .chip.hot { color: var(--cyan); border-color: rgba(34,211,238,.4); }
+      .price-now { font-family: var(--mono); font-size: 20px; font-weight: 700; }
+      .price-chg { font-family: var(--mono); font-size: 12px; }
+      .sig-badge {
+        font-family: var(--mono); font-weight: 700; font-size: 12px; letter-spacing: .14em;
+        padding: 6px 12px; border-radius: 6px;
+      }
+      .sig-badge.buy { color: #052e16; background: var(--green); box-shadow: 0 0 18px rgba(52,211,153,.45); }
+      .sig-badge.sell { color: #450a0a; background: var(--red); box-shadow: 0 0 18px rgba(248,113,113,.45); }
+      .sig-badge.wait { color: var(--dim); background: var(--inset); border: 1px solid var(--line2); box-shadow: none; }
+      #chart { display: block; width: 100%; height: 340px; }
+      .zone-legend {
+        display: flex; gap: 6px 14px; flex-wrap: wrap; padding: 8px 14px;
+        border-top: 1px solid var(--line);
+        font-family: var(--mono); font-size: 9.5px; letter-spacing: .14em; color: var(--dim);
+      }
+      .zone-legend span { display: inline-flex; align-items: center; gap: 6px; }
+      .zone-legend i { width: 9px; height: 9px; border-radius: 2px; display: block; }
+      .chart-foot {
+        display: flex; gap: 8px; flex-wrap: wrap; padding: 10px 14px; border-top: 1px solid var(--line);
+        font-family: var(--mono); font-size: 11px; color: var(--dim);
+      }
+      .chart-foot b { color: var(--txt); font-weight: 600; }
+      .ema-dot { display: inline-block; width: 12px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+
+      /* signal levels under chart */
+      .levels { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); }
+      .levels div { padding: 9px 14px; border-right: 1px solid var(--line); }
+      .levels div:last-child { border-right: 0; }
+      .levels label { display: block; font-family: var(--mono); font-size: 9.5px; letter-spacing: .18em; color: var(--faint); }
+      .levels span { font-family: var(--mono); font-size: 15px; font-weight: 600; }
+
+      /* ---------- right rail ---------- */
+      .rail { display: flex; flex-direction: column; gap: 12px; }
+      .sig-card { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+      .sig-card:last-child { border-bottom: 0; }
+      .sig-top { display: flex; align-items: baseline; gap: 8px; }
+      .sig-sym { font-family: var(--mono); font-weight: 700; font-size: 15px; letter-spacing: .06em; }
+      .sig-tf { font-family: var(--mono); font-size: 10px; color: var(--faint); letter-spacing: .12em; }
+      .sig-dir { margin-left: auto; font-family: var(--mono); font-weight: 700; font-size: 12px; letter-spacing: .12em; }
+      .sig-dir.buy { color: var(--green2); } .sig-dir.sell { color: var(--red); } .sig-dir.flat { color: var(--dim); }
+      .sig-price { font-family: var(--mono); font-size: 12px; color: var(--dim); margin-top: 3px; }
+      .conf { height: 5px; border-radius: 3px; background: var(--conf-bg); margin-top: 9px; overflow: hidden; }
+      .conf i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--teal), var(--cyan)); transition: width .7s ease; }
+      .conf-meta { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10px; color: var(--faint); margin-top: 5px; letter-spacing: .08em; }
+
+      /* consensus voters */
+      .voters { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; padding: 12px 14px; }
+      .voter {
+        display: flex; align-items: center; gap: 7px; padding: 7px 9px; border: 1px solid var(--line);
+        border-radius: 7px; background: var(--inset); font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em;
+      }
+      .voter i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+      .voter .v { margin-left: auto; font-weight: 700; font-size: 10px; }
+      .v-buy i { background: var(--green); box-shadow: 0 0 7px var(--green); } .v-buy .v { color: var(--green2); }
+      .v-sell i { background: var(--red); box-shadow: 0 0 7px var(--red); } .v-sell .v { color: var(--red); }
+      .v-flat i { background: var(--faint); } .v-flat .v { color: var(--dim); }
+      .consensus-foot { padding: 0 14px 12px; display: flex; align-items: center; gap: 10px; }
+      .consensus-foot .bar { flex: 1; height: 8px; border-radius: 4px; background: var(--bar-bg); overflow: hidden; display: flex; }
+      .consensus-foot .bar i { display: block; height: 100%; background: var(--green); transition: width .7s ease; }
+      .consensus-foot span { font-family: var(--mono); font-size: 11px; font-weight: 700; }
+
+      /* globe */
+      #globe { display: block; width: 100%; height: 218px; }
+      .globe-foot { padding: 9px 14px 12px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10.5px; color: var(--dim); letter-spacing: .1em; }
+      .globe-foot b { color: var(--cyan); font-weight: 600; }
+
+      /* ---------- bottom row ---------- */
+      .bottom { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; margin-top: 12px; align-items: start; }
+      .feed { font-family: var(--mono); font-size: 11.5px; line-height: 1.5; padding: 10px 14px; height: 196px; overflow: hidden; }
+      .feed .row { display: flex; gap: 10px; padding: 3px 0; border-bottom: 1px dashed rgba(30,50,63,.5); white-space: nowrap; overflow: hidden; }
+      .feed .t { color: var(--faint); flex: none; }
+      .feed .tag { flex: none; font-weight: 700; font-size: 10px; letter-spacing: .1em; padding: 1px 6px; border-radius: 4px; align-self: center; }
+      .tag.buy { color: var(--green2); background: rgba(52,211,153,.12); }
+      .tag.sell { color: var(--red); background: rgba(248,113,113,.12); }
+      .tag.info { color: var(--cyan); background: rgba(34,211,238,.1); }
+      .tag.warn { color: var(--amber); background: rgba(251,191,36,.1); }
+      .feed .msg { color: var(--txt); overflow: hidden; text-overflow: ellipsis; }
+      .feed .r { margin-left: auto; flex: none; font-weight: 700; }
+
+      .heat { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; padding: 12px 14px; }
+      .heat .cell { border-radius: 7px; padding: 9px 10px; font-family: var(--mono); }
+      .heat .cell b { display: block; font-size: 11.5px; letter-spacing: .06em; }
+      .heat .cell span { font-size: 12px; font-weight: 700; }
+      .heat .up { background: rgba(52,211,153,.13); color: var(--green2); } .heat .up b { color: #a7f3d0; }
+      .heat .dn { background: rgba(248,113,113,.12); color: var(--red); } .heat .dn b { color: #fecaca; }
+      .heat .mid { background: rgba(251,191,36,.09); color: var(--amber); } .heat .mid b { color: #fde68a; }
+
+      /* research lives inside the Paper panel, collapsed by default */
+      .paper-toggle {
+        width: 100%; display: flex; align-items: center; gap: 10px; cursor: pointer;
+        padding: 12px 14px; background: none; border: 0; color: var(--txt); text-align: left;
+        font-family: var(--mono); font-size: 12px; letter-spacing: .18em; font-weight: 600;
+        min-height: 44px;
+      }
+      .paper-toggle .chev { margin-left: auto; color: var(--cyan); font-size: 14px; transition: transform .25s ease; }
+      .paper-toggle[aria-expanded="true"] .chev { transform: rotate(180deg); }
+      .paper-body { display: none; border-top: 1px solid var(--line); padding: 12px; }
+      .paper-body.open { display: block; }
+      .research { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .research .panel { background: var(--inset); }
+      .res-body { padding: 12px 14px; }
+      .res-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px; }
+      .res-stats div { background: var(--inset); border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px; }
+      .res-stats label { display: block; font-family: var(--mono); font-size: 9px; letter-spacing: .16em; color: var(--faint); }
+      .res-stats span { font-family: var(--mono); font-size: 16px; font-weight: 700; }
+      .res-note { font-family: var(--mono); font-size: 10.5px; color: var(--dim); margin-top: 9px; letter-spacing: .04em; }
+
+      footer { margin-top: 14px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-family: var(--mono); font-size: 10.5px; color: var(--faint); letter-spacing: .08em; padding: 0 2px; }
+
+      .scanline { position: relative; }
+      .scanline::after {
+        content: ""; position: absolute; left: 0; right: 0; height: 46px; top: -46px; pointer-events: none;
+        background: linear-gradient(180deg, transparent, rgba(34,211,238,.05), transparent);
+        animation: scan 7s linear infinite;
+      }
+      @keyframes scan { 0% { top: -46px; } 100% { top: 110%; } }
+
+      @media (max-width: 1020px) {
+        .grid { grid-template-columns: 1fr; }
+        .bottom { grid-template-columns: 1fr; }
+        .kpis { grid-template-columns: repeat(2, 1fr); }
+      }
+      @media (max-width: 560px) {
+        .wrap { padding: 10px 10px 16px; }
+        #chart { height: 260px; }
+        .levels { grid-template-columns: repeat(2, 1fr); }
+        .levels div { border-bottom: 1px solid var(--line); }
+        .heat { grid-template-columns: repeat(2, 1fr); }
+        .research { grid-template-columns: 1fr; }
+        .brand h1 { font-size: 16px; }
+        .top-right { margin-left: 0; }
+        .skin-picker { flex: 1 1 100%; }
+        .skin-select { flex: 1; }
+      }
+      @media (max-width: 560px) {
+        .feed .row { flex-wrap: wrap; white-space: normal; row-gap: 2px; }
+        .feed .msg { overflow: visible; text-overflow: clip; flex: 1 1 55%; }
+        .feed { height: auto; max-height: 300px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .live-dot i, .scanline::after { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap" id="wrapFuture">
+
+      <!-- ======= TOP BAR ======= -->
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark">DTS</div>
+          <div>
+            <h1>DTS <span>TERMINAL</span></h1>
+            <small>SUPERSCALPING ENGINE · XAUUSD</small>
+          </div>
+        </div>
+        <span class="pill">PREVIEW — BELUM LIVE</span>
+        <div class="skin-picker">
+          <label for="skinSelect">SKIN · WARNA</label>
+          <span class="skin-swatches" aria-hidden="true"><i class="sw-default"></i><i class="sw-future"></i></span>
+          <select class="skin-select js-skin" id="skinSelect" aria-label="Pilih skin tampilan">
+            <option value="default" selected>Default — Asli</option>
+            <option value="futuristik">Futuristik</option>
+          </select>
+        </div>
+        <div class="top-right">
+          <div class="live-dot"><i></i>ENGINE ONLINE</div>
+          <div class="clock"><span id="clock">--:--:--</span><small>WIB</small></div>
+        </div>
+      </header>
+
+      <!-- ======= KPI STRIP ======= -->
+      <section class="kpis">
+        <div class="kpi">
+          <label>P&amp;L SESI INI</label>
+          <div class="val pos" id="kpiPnl">+4.82R</div>
+          <div class="sub">ekuivalen <span id="kpiUsd">+$1,204</span> · 11 trade</div>
+        </div>
+        <div class="kpi">
+          <label>WIN RATE</label>
+          <div class="ring-wrap">
+            <svg class="ring" width="52" height="52" viewBox="0 0 52 52">
+              <circle class="track" cx="26" cy="26" r="21" fill="none" stroke-width="5" />
+              <circle class="prog" id="ringProg" cx="26" cy="26" r="21" fill="none" stroke-width="5"
+                stroke-dasharray="131.9" stroke-dashoffset="41.7" />
+            </svg>
+            <div>
+              <div class="val" id="kpiWr" style="margin-top:0">68.4%</div>
+              <div class="sub">target gate ≥ 55%</div>
+            </div>
+          </div>
+        </div>
+        <div class="kpi">
+          <label>KAP HARIAN</label>
+          <div class="val cy" id="kpiCap">−0.64R</div>
+          <div class="sub">batas berhenti −1,5R / hari</div>
+        </div>
+        <div class="kpi">
+          <label>SINYAL AKTIF</label>
+          <div class="val" id="kpiSig">3</div>
+          <div class="sub">XAU · BTC · ETH dimonitor</div>
+        </div>
+      </section>
+
+      <!-- ======= MAIN GRID ======= -->
+      <div class="grid">
+        <!-- chart panel -->
+        <section class="panel scanline">
+          <div class="panel-head">
+            <h2>PETA ENTRY · XAUUSD M15</h2>
+            <span class="chip hot heat-chip">HEATMAP CHART</span>
+            <span class="chip hot">FADE M15 · CLOSE vs EMA50</span>
+            <span class="chip">SPREAD $0.38</span>
+            <div class="spacer"></div>
+            <div>
+              <span class="price-now" id="priceNow">2,914.62</span>
+              <span class="price-chg pos" id="priceChg">+0.42%</span>
+            </div>
+            <span class="sig-badge buy" id="sigBadge">BUY</span>
+          </div>
+          <canvas id="chart"></canvas>
+          <div class="zone-legend" aria-hidden="true">
+            <span><i style="background:#22d3ee"></i>ZONA ENTRY</span>
+            <span><i style="background:#f87171"></i>SUPPLY</span>
+            <span><i style="background:#34d399"></i>DEMAND</span>
+            <span><i style="background:#fbbf24"></i>FVG</span>
+            <span><i style="background:#f87171"></i>SL</span>
+            <span><i style="background:#4ade80"></i>TP1</span>
+          </div>
+          <div class="levels">
+            <div><label>ENTRY</label><span id="lvEntry">2,914.20</span></div>
+            <div><label>STOP LOSS</label><span class="neg" id="lvSl">2,909.85</span></div>
+            <div><label>TAKE PROFIT</label><span class="pos" id="lvTp">2,925.05</span></div>
+            <div><label>R : R</label><span class="cy" id="lvRr">1 : 2.50</span></div>
+          </div>
+          <div class="chart-foot">
+            <span>Struktur: <b>BOS Bullish</b></span>
+            <span><i class="ema-dot" style="background:#22d3ee"></i>EMA30 <b id="emaV30">—</b></span>
+            <span><i class="ema-dot" style="background:#34d399"></i>EMA75 <b id="emaV75">—</b></span>
+            <span><i class="ema-dot" style="background:#fbbf24"></i>EMA200 <b id="emaV200">—</b></span>
+            <span><i class="ema-dot" style="background:#fb923c"></i>EMA330 <b id="emaV330">—</b></span>
+            <span><i class="ema-dot" style="background:#f87171"></i>EMA550 <b id="emaV550">—</b></span>
+            <span>ATR(14): <b>4.35</b></span>
+            <span>Sesi: <b>London → New York</b></span>
+            <span>Gate F6: <b class="pos">LOLOS</b></span>
+          </div>
+        </section>
+
+        <!-- right rail -->
+        <div class="rail">
+          <section class="panel">
+            <div class="panel-head"><h2>PANEL SINYAL</h2><div class="spacer"></div><span class="chip">AUTO-SCAN</span></div>
+            <div class="sig-card">
+              <div class="sig-top"><span class="sig-sym">XAUUSD</span><span class="sig-tf">M15 · SUPERSCALPING</span><span class="sig-dir buy" data-dir="0">▲ BUY</span></div>
+              <div class="sig-price" data-price="0">2,914.62 · SL 0,3×ATR · TP1 RR 2,5</div>
+              <div class="conf"><i data-conf="0" style="width:82%"></i></div>
+              <div class="conf-meta"><span>CONFIDENCE</span><span data-confv="0">82%</span></div>
+            </div>
+            <div class="sig-card">
+              <div class="sig-top"><span class="sig-sym">BTCUSD</span><span class="sig-tf">M15 · MOMENTUM</span><span class="sig-dir buy" data-dir="1">▲ BUY</span></div>
+              <div class="sig-price" data-price="1">97,412 · di atas EMA50 H1</div>
+              <div class="conf"><i data-conf="1" style="width:64%"></i></div>
+              <div class="conf-meta"><span>CONFIDENCE</span><span data-confv="1">64%</span></div>
+            </div>
+            <div class="sig-card">
+              <div class="sig-top"><span class="sig-sym">ETHUSD</span><span class="sig-tf">M15 · MOMENTUM</span><span class="sig-dir sell" data-dir="2">▼ SELL</span></div>
+              <div class="sig-price" data-price="2">3,418.20 · rejection di supply</div>
+              <div class="conf"><i data-conf="2" style="width:57%"></i></div>
+              <div class="conf-meta"><span>CONFIDENCE</span><span data-confv="2">57%</span></div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head"><h2>KONSENSUS · 6 VOTER</h2></div>
+            <div class="voters" id="voters">
+              <div class="voter v-buy"><i></i>SMC Struktur<span class="v">BUY</span></div>
+              <div class="voter v-buy"><i></i>SuperScalping<span class="v">BUY</span></div>
+              <div class="voter v-buy"><i></i>Fade M15<span class="v">BUY</span></div>
+              <div class="voter v-sell"><i></i>Momentum<span class="v">SELL</span></div>
+              <div class="voter v-buy"><i></i>EasyTrendline<span class="v">BUY</span></div>
+              <div class="voter v-flat"><i></i>Quant M1<span class="v">—</span></div>
+            </div>
+            <div class="consensus-foot">
+              <span class="pos" id="consLabel">4 BUY · 1 SELL</span>
+              <div class="bar"><i id="consBar" style="width:80%"></i></div>
+              <span class="pos" id="consPct">80%</span>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head"><h2>NEURAL SHELL</h2><div class="spacer"></div><span class="chip hot">SCANNING</span></div>
+            <canvas id="globe"></canvas>
+            <div class="globe-foot"><span>PAIR DIPANTAU <b>27</b></span><span>LATENSI <b id="latency">38ms</b></span><span>FEED <b>OANDA</b></span></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- ======= BOTTOM ROW ======= -->
+      <div class="bottom">
+        <section class="panel">
+          <div class="panel-head"><h2>JURNAL LIVE</h2><div class="spacer"></div><span class="chip">AUTO-LOG</span></div>
+          <div class="feed" id="feed"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>HEATMAP PASAR</h2><div class="spacer"></div><span class="chip">SESI INI</span></div>
+          <div class="heat" id="heat">
+            <div class="cell up"><b>XAUUSD</b><span data-heat>+0.42%</span></div>
+            <div class="cell up"><b>BTCUSD</b><span data-heat>+1.86%</span></div>
+            <div class="cell dn"><b>ETHUSD</b><span data-heat>−0.64%</span></div>
+            <div class="cell up"><b>EURUSD</b><span data-heat>+0.11%</span></div>
+            <div class="cell dn"><b>GBPUSD</b><span data-heat>−0.23%</span></div>
+            <div class="cell mid"><b>USDJPY</b><span data-heat>+0.04%</span></div>
+            <div class="cell up"><b>XAGUSD</b><span data-heat>+0.91%</span></div>
+            <div class="cell dn"><b>US30</b><span data-heat>−0.37%</span></div>
+          </div>
+          <div class="globe-foot"><span>TERKUAT <b>BTCUSD</b></span><span>TERLEMAH <b style="color:var(--red)">ETHUSD</b></span></div>
+        </section>
+      </div>
+
+      <!-- ======= PAPER (research di dalam, sesuai susunan dts asli) ======= -->
+      <section class="panel" style="margin-top:12px">
+        <button class="paper-toggle" id="paperToggle" aria-expanded="false" aria-controls="paperBody">
+          📄 PAPER · RESEARCH
+          <span class="chip hot">2 PANEL</span>
+          <span class="chev">▾</span>
+        </button>
+        <div class="paper-body" id="paperBody">
+          <div class="research">
+            <section class="panel">
+              <div class="panel-head"><h2>EASYTRENDLINE</h2><span class="chip">H1 · PIVOT-7</span><div class="spacer"></div><span class="chip hot">PAPER</span></div>
+              <div class="res-body">
+                <div class="res-stats">
+                  <div><label>PF IN-SAMPLE</label><span>2.17</span></div>
+                  <div><label>PF OUT-SAMPLE</label><span class="pos">2.46</span></div>
+                  <div><label>MAX DD</label><span>5.5R</span></div>
+                </div>
+                <div class="res-note">RSI-50 filter · trail 2,0×ATR · status RESEARCH — display only, belum masuk live-call.</div>
+              </div>
+            </section>
+            <section class="panel">
+              <div class="panel-head"><h2>QUANT M1 C1</h2><span class="chip">M1 · HOLD-12H</span><div class="spacer"></div><span class="chip hot">PAPER</span></div>
+              <div class="res-body">
+                <div class="res-stats">
+                  <div><label>PF IN-SAMPLE</label><span>1.62</span></div>
+                  <div><label>PF OUT-SAMPLE</label><span class="pos">1.73</span></div>
+                  <div><label>TRADE (N)</label><span>364</span></div>
+                </div>
+                <div class="res-note">Trail +2R aktif · walk-forward 5/5 tahun positif · status RESEARCH — display only.</div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        <span>DTS TERMINAL · PRATINJAU TAMPILAN</span>
+        <span>Angka bergerak di halaman ini animasi demo untuk keperluan pratinjau — bukan data live.</span>
+      </footer>
+    </div>
+
+    <!-- ======= SKIN DEFAULT: replika dts.html asli (DTS Simple Smart) ======= -->
+    <div id="wrapDefault">
+      <header class="dts-header">
+        <h1>XAUUSD · DTS Simple Smart</h1>
+        <span style="flex:1"></span>
+        <span class="dts-clock" id="clockD">--:--:-- WIB</span>
+        <label class="dts-skin-label" for="skinSelectD">SKIN</label>
+        <select class="dts-select js-skin" id="skinSelectD" aria-label="Pilih skin tampilan">
+          <option value="default">Default — Asli</option>
+          <option value="futuristik">Futuristik</option>
+        </select>
+      </header>
+      <main class="dts-main">
+        <div class="dts-sbar">
+          <span class="dts-chipx">XAUUSD</span><span class="dts-chipx">M15</span><span class="dts-chipx">SUPERSCALPING</span>
+          <span class="dts-pill on">● Live</span>
+          <span style="flex:1"></span><span class="dts-sbgo">⚙ Pengaturan</span>
+        </div>
+
+        <section class="dts-sigcard">
+          <div class="dts-sig-head">
+            <div class="dts-olpx"><span class="lbl">NOW</span><b class="v" id="dPrice">2,914.62</b><span class="ba" id="dChg">+0.42% sesi ini</span></div>
+            <span class="dts-agree ok" id="dAgree">SEARAH · KONSENSUS ✓</span>
+          </div>
+          <div class="dts-outline buy" id="dOutline">
+            <div class="dts-line"><span class="dts-mst g" id="dMst">BUY</span>XAUUSD @ <b id="dEntry">2,914.20</b> · SL <b id="dSl">2,909.85</b> · TP1 <b id="dTp">2,925.05</b> · RR 1:2.50</div>
+            <div class="dts-olsub">Gate F6 <span class="okc">LOLOS</span> · Fade M15 searah — close di atas EMA30 (<span id="dEma">2,908.40</span>) · Struktur BOS bullish · Sesi London → New York · Spread $0.38
+              <div class="mut">Sinyal SuperScalping M15 · SL 0,3×ATR · TP1 RR 2,5 · kap harian −1,5R (posisi sesi −0,64R)</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="dts-mapcard">
+          <div class="dts-sm buy" id="dSm">
+            <div class="dts-pnh"><span class="dts-pntag">KONSENSUS · DTS</span><span class="dts-pntime" id="dKnTime">M15 · — WIB · 4/5 setuju</span></div>
+            <div class="dts-smtop">
+              <div class="dts-smar g" id="dArrow">↗</div>
+              <div>
+                <div class="dts-smdir g">BUY <small id="dShare">80% bobot</small></div>
+                <div class="dts-smst" id="dStatus">✅ VALID — 4/5 setuju · bobot 80%</div>
+              </div>
+            </div>
+            <div class="dts-smg">
+              <div><span>ENTRY IDEAL</span><b id="dKnEntry">2,914.20</b></div>
+              <div><span>STOP LOSS</span><b class="r" id="dKnSl">2,909.85</b></div>
+              <div><span>TARGET 1</span><b class="g" id="dKnTp">2,925.05</b></div>
+            </div>
+            <div class="dts-smsub">Koridor 2,913.10–2,915.30 · TP2 2,929.40 · RR 1:2.50</div>
+            <div class="dts-smwhy">Batal bila close di bawah SL.</div>
+            <div class="dts-smc" id="dVoters">
+              <i class="ok">SMC Struktur BUY · 25%</i><i class="ok">SuperScalping BUY · 25%</i><i class="ok">Fade M15 BUY · 20%</i><i class="bad">Momentum SELL · 15%</i><i class="ok">EasyTrendline BUY · 15%</i><i>Quant M1 —</i>
+            </div>
+            <div class="dts-smwhy" id="dAgainst">Melawan: Momentum SELL — konsensus penguat arah, bukan jaminan.</div>
+          </div>
+        </section>
+
+        <section class="dts-mapcard">
+          <div class="dts-pnh"><span class="dts-pntag">LEVEL &amp; ZONA</span><span class="dts-pntime">M15 · <span id="dLzTime">—</span> WIB</span></div>
+          <div class="dts-smwhy"><b>S/R</b></div>
+          <div class="dts-smc">
+            <i class="ok">R1 2,918.40 (+3.78) · reject · 2×</i><i>R2 2,924.90 (+10.28) · belum disentuh</i><i class="ok">S1 2,908.10 (−6.52) · reject · 1×</i><i>S2 2,901.35 (−13.27) · belum disentuh</i>
+          </div>
+          <div class="dts-smwhy"><b>SND / POI</b></div>
+          <div class="dts-smc">
+            <i class="down">Supply RBD 2,919.00–2,921.50 · skor 7.2 · aktif</i><i class="up">Demand DBR 2,905.30–2,907.80 · skor 6.8 · aktif</i>
+          </div>
+          <div class="dts-smwhy"><b>FVG</b></div>
+          <div class="dts-smc">
+            <i class="up">bull 2,910.20–2,912.05 · belum terisi</i><i class="down">bear 2,917.60–2,918.90 · terisi 40%</i>
+          </div>
+          <div class="dts-smwhy"><b>IFVG</b></div>
+          <div class="dts-smc"><i>—</i></div>
+          <div class="dts-smwhy"><b>Pivot harian</b></div>
+          <table class="dts-lvtbl">
+            <tr class="down"><td><b>R1</b></td><td class="num">2,922.75</td><td class="num mut">+8.13</td><td class="num">1×</td></tr>
+            <tr class="up"><td><b>P</b></td><td class="num">2,906.30</td><td class="num mut">−8.32</td><td class="num warn">3× ⚠</td></tr>
+            <tr class="up"><td><b>S1</b></td><td class="num">2,897.55</td><td class="num mut">−17.07</td><td class="num">—</td></tr>
+          </table>
+          <div class="dts-smwhy"><b>Camarilla</b></div>
+          <table class="dts-lvtbl">
+            <tr class="down"><td><b>R3</b></td><td class="num">2,919.85</td><td class="num mut">+5.23</td><td class="num">2×</td></tr>
+            <tr class="up"><td><b>S3</b></td><td class="num">2,909.40</td><td class="num mut">−5.22</td><td class="num">1×</td></tr>
+          </table>
+        </section>
+
+        <section class="dts-rspanel">
+          <div class="dts-pnh"><span class="dts-pntag rs">RESEARCH · PAPER</span><span class="dts-pntime">display only</span></div>
+          <div class="dts-smwhy"><b>EasyTrendline</b> — H1 · pivot-7 · RSI-50 · trail 2,0×ATR · PF IS 2.17 / OOS 2.46 · Max DD 5.5R · status RESEARCH.</div>
+          <div class="dts-smwhy"><b>Quant M1 C1</b> — M1 · hold-12h · trail +2R · PF IS 1.62 / OOS 1.73 · n=364 · walk-forward 5/5 tahun positif · status RESEARCH.</div>
+        </section>
+
+        <footer class="dts-footer">DTS Simple Smart · mode pratinjau — angka demo bergerak, bukan data live.</footer>
+      </main>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+        var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        /* ---------- paper panel toggle ---------- */
+        var pToggle = document.getElementById("paperToggle"), pBody = document.getElementById("paperBody");
+        pToggle.addEventListener("click", function () {
+          var open = pBody.classList.toggle("open");
+          pToggle.setAttribute("aria-expanded", open ? "true" : "false");
+        });
+        var fmt = function (n, d) { return n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }); };
+
+        /* ---------- skin switcher (dropdown di atas) ---------- */
+        var SKINS = {
+          futuristik: { heat: true, grid: "rgba(30,50,63,.55)", label: "#4b626e", up: "#34d399", down: "#f87171", emas: ["rgba(34,211,238,.9)", "rgba(52,211,153,.85)", "rgba(251,191,36,.85)", "rgba(251,146,60,.85)", "rgba(248,113,113,.85)"], lastLine: "rgba(215,230,238,.4)", tagTxt: "#04070a", globeRing: "rgba(34,211,238,.18)", globeDot: "45,212,191", node: "#22d3ee" },
+          "default": { heat: false, grid: "rgba(30,43,30,.6)", label: "#7d9b7d", up: "#089981", down: "#f23645", emas: ["rgba(245,158,11,.95)", "rgba(8,153,129,.9)", "rgba(251,191,36,.9)", "rgba(52,211,153,.85)", "rgba(242,54,69,.85)"], lastLine: "rgba(233,242,233,.4)", tagTxt: "#070b07", globeRing: "rgba(245,158,11,.22)", globeDot: "125,155,125", node: "#f59e0b" }
+        };
+        var skin = SKINS[document.documentElement.getAttribute("data-skin")] || SKINS.default;
+        /* dua dropdown (bar Futuristik + header Default) tersinkron */
+        var skinSelects = document.querySelectorAll(".js-skin");
+        function applySkin(name) {
+          if (!SKINS[name]) name = "futuristik";
+          document.documentElement.setAttribute("data-skin", name);
+          skin = SKINS[name];
+          skinSelects.forEach(function (s) { s.value = name; });
+          if (typeof draw === "function") draw();
+          if (typeof drawGlobe === "function") drawGlobe();
+        }
+        skinSelects.forEach(function (sel) {
+          sel.addEventListener("change", function () { applySkin(sel.value); });
+        });
+
+        /* ---------- clock (WIB) ---------- */
+        var clockEl = document.getElementById("clock");
+        var clockD = document.getElementById("clockD"), lzTime = document.getElementById("dLzTime");
+        function tickClock() {
+          var t;
+          try {
+            t = new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour12: false });
+          } catch (e) {
+            t = new Date().toLocaleTimeString("id-ID", { hour12: false });
+          }
+          clockEl.textContent = t;
+          if (clockD) clockD.textContent = t + " WIB";
+          if (lzTime) lzTime.textContent = t.slice(0, 5);
+        }
+        tickClock(); setInterval(tickClock, 1000);
+
+        /* ---------- candle engine ---------- */
+        var price = 2914.62, open0 = 2902.40;
+        var candles = [], N = 64;
+        var p = 2889.0;
+        for (var i = 0; i < N; i++) {
+          var drift = 0.42 + Math.sin(i / 9) * 0.35;
+          var o = p, c = o + drift + (Math.random() - 0.44) * 2.6;
+          var h = Math.max(o, c) + Math.random() * 1.5, l = Math.min(o, c) - Math.random() * 1.5;
+          candles.push({ o: o, h: h, l: l, c: c }); p = c;
+        }
+        price = p;
+        var cur = { o: p, h: p, l: p, c: p }, ticks = 0;
+
+        var canvas = document.getElementById("chart"), ctx = canvas.getContext("2d");
+        var priceEl = document.getElementById("priceNow"), chgEl = document.getElementById("priceChg");
+        var badge = document.getElementById("sigBadge");
+
+        function emaSeries(period) {
+          var k = 2 / (period + 1), out = [], e = candles[0].c;
+          for (var j = 0; j < candles.length; j++) { e = candles[j].c * k + e * (1 - k); out.push(e); }
+          return out;
+        }
+        /* garis EMA di chart: 30 · 75 · 200 · 330 · 550 (warna seurutan dgn skin.emas) */
+        var EMA_PERIODS = [30, 75, 200, 330, 550];
+
+        /* ---------- heatmap layer (khusus skin Futuristik) ----------
+           Grid sel di belakang candle: warna = seberapa sering harga
+           menyentuh level itu (biru dingin → cyan → kuning → merah panas),
+           plus gelombang shimmer halus supaya terasa hidup. */
+        var heatPhase = 0;
+        function heatColor(t) {
+          var hue = 215 - 215 * t; /* 215 biru → 120 hijau → 55 kuning → 0 merah */
+          var alpha = 0.05 + t * 0.42;
+          return "hsla(" + hue.toFixed(0) + ",92%,52%," + alpha.toFixed(3) + ")";
+        }
+        /* ---------- peta entry: zona-zona ala panel Level & Zona dts ----------
+           Nilai sama persis dengan panel Level & Zona di skin Default:
+           Supply RBD, FVG, koridor entry Konsensus, SL, Demand DBR, TP1. */
+        var ZONES = [
+          { lo: 2919.00, hi: 2921.50, boost: .34, fill: "rgba(248,113,113,.13)", edge: "rgba(248,113,113,.55)", txt: "#fca5a5", label: "SUPPLY RBD · 2919.00–2921.50" },
+          { lo: 2917.60, hi: 2918.90, boost: .22, fill: "rgba(251,191,36,.10)", edge: "rgba(251,191,36,.45)", txt: "#fcd34d", label: "FVG BEAR · 2917.60–2918.90" },
+          { lo: 2913.10, hi: 2915.30, boost: .42, fill: "rgba(34,211,238,.13)", edge: "rgba(34,211,238,.75)", txt: "#67e8f9", label: "ZONA ENTRY · 2913.10–2915.30", pulse: true },
+          { lo: 2910.20, hi: 2912.05, boost: .22, fill: "rgba(251,191,36,.10)", edge: "rgba(251,191,36,.45)", txt: "#fcd34d", label: "FVG BULL · 2910.20–2912.05" },
+          { lo: 2905.30, hi: 2907.80, boost: .30, fill: "rgba(52,211,153,.12)", edge: "rgba(52,211,153,.50)", txt: "#6ee7b7", label: "DEMAND DBR · 2905.30–2907.80" }
+        ];
+        var ZLINES = [
+          { v: 2925.05, color: "#4ade80", label: "TP1 · 2925.05" },
+          { v: 2909.85, color: "#f87171", label: "SL · 2909.85" }
+        ];
+        function drawZones(Y, w) {
+          var right = w - 62;
+          ctx.font = "700 9px 'IBM Plex Mono', monospace";
+          ZONES.forEach(function (zn) {
+            var yT = Y(zn.hi), yB = Y(zn.lo);
+            if (yB < 0 || yT > 4000) return;
+            ctx.fillStyle = zn.fill;
+            ctx.fillRect(0, yT, right, Math.max(2, yB - yT));
+            ctx.strokeStyle = zn.edge; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(0, yT); ctx.lineTo(right, yT); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, yB); ctx.lineTo(right, yB); ctx.stroke();
+            if (zn.pulse) {
+              ctx.strokeStyle = "rgba(34,211,238," + (0.35 + 0.3 * (0.5 + 0.5 * Math.sin(heatPhase * 1.3))).toFixed(2) + ")";
+              ctx.strokeRect(0.5, yT + 0.5, right - 1, Math.max(2, yB - yT) - 1);
+            }
+            var tw = ctx.measureText(zn.label).width;
+            var ly = (yT + yB) / 2;
+            ctx.fillStyle = "rgba(3,9,13,.78)";
+            ctx.fillRect(7, ly - 7, tw + 8, 14);
+            ctx.fillStyle = zn.txt;
+            ctx.fillText(zn.label, 11, ly + 3);
+          });
+          ZLINES.forEach(function (ln) {
+            var y = Y(ln.v);
+            ctx.strokeStyle = ln.color; ctx.setLineDash([6, 4]); ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(right, y); ctx.stroke();
+            ctx.setLineDash([]); ctx.lineWidth = 1;
+            var tw = ctx.measureText(ln.label).width;
+            ctx.fillStyle = "rgba(3,9,13,.78)";
+            ctx.fillRect(right - tw - 14, y - 15, tw + 8, 13);
+            ctx.fillStyle = ln.color;
+            ctx.fillText(ln.label, right - tw - 10, y - 5);
+          });
+        }
+        function drawHeatmap(all, min, max, w, h, X, Y) {
+          var rows = 18, slotW = (w - 76) / all.length;
+          var bandH = (h - 30) / rows, range = max - min;
+          var sigma = range * 0.055;
+          for (var r = 0; r < rows; r++) {
+            var rc = min + (r + 0.5) * range / rows; /* harga tengah baris */
+            var yTop = Y(min + (r + 1) * range / rows);
+            for (var cix = 0; cix < all.length; cix++) {
+              var cd = all[cix];
+              var mid = (cd.h + cd.l) / 2, d = rc - mid;
+              var base = Math.exp(-(d * d) / (2 * sigma * sigma));
+              if (rc >= cd.l && rc <= cd.h) base = Math.max(base, 0.72);
+              var shimmer = 0.82 + 0.18 * Math.sin(heatPhase + cix * 0.55 + r * 1.15);
+              var zb = 0;
+              for (var zi = 0; zi < ZONES.length; zi++) {
+                if (rc >= ZONES[zi].lo && rc <= ZONES[zi].hi) zb = Math.max(zb, ZONES[zi].boost);
+              }
+              var t = Math.min(1, base * shimmer + zb * (0.7 + 0.3 * shimmer));
+              if (t < 0.04) continue;
+              ctx.fillStyle = heatColor(t);
+              ctx.fillRect(X(cix) - slotW / 2 + 0.5, yTop + 0.5, slotW - 1, bandH - 1);
+            }
+          }
+        }
+
+        function draw() {
+          var dpr = window.devicePixelRatio || 1;
+          var w = canvas.clientWidth, h = canvas.clientHeight;
+          if (canvas.width !== w * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, w, h);
+          var all = candles.concat([cur]);
+          var min = Infinity, max = -Infinity;
+          all.forEach(function (cd) { min = Math.min(min, cd.l); max = Math.max(max, cd.h); });
+          var pad = (max - min) * 0.12 + 1; min -= pad; max += pad;
+          var X = function (idx) { return 8 + (idx + 0.5) * ((w - 76) / all.length); };
+          var Y = function (v) { return 12 + (max - v) / (max - min) * (h - 30); };
+          /* heatmap mengisi area grafik — hanya di skin Futuristik */
+          if (skin.heat) drawHeatmap(all, min, max, w, h, X, Y);
+          /* grid + price labels */
+          ctx.strokeStyle = skin.grid; ctx.fillStyle = skin.label;
+          ctx.font = "10px 'IBM Plex Mono', monospace"; ctx.lineWidth = 1;
+          for (var g = 0; g <= 4; g++) {
+            var v = min + (max - min) * g / 4, y = Y(v);
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w - 62, y); ctx.stroke();
+            ctx.fillText(fmt(v, 1), w - 56, y + 3);
+          }
+          if (skin.heat) {
+            /* skin Futuristik: chart-nya adalah peta entry — zona digambar di atas
+               heat, lalu jalur harga menembus peta (tanpa badan candle) */
+            drawZones(Y, w);
+            ctx.save();
+            ctx.strokeStyle = "#eafcff"; ctx.lineWidth = 1.6;
+            ctx.shadowColor = "rgba(34,211,238,.8)"; ctx.shadowBlur = 6;
+            ctx.beginPath();
+            all.forEach(function (cd, idx) { var px = X(idx), py = Y(cd.c); idx ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
+            ctx.stroke(); ctx.restore();
+          } else {
+            /* candles */
+            var cw = Math.max(3, (w - 76) / all.length * 0.62);
+            all.forEach(function (cd, idx) {
+              var up = cd.c >= cd.o, col = up ? skin.up : skin.down;
+              ctx.strokeStyle = col; ctx.fillStyle = col;
+              ctx.beginPath(); ctx.moveTo(X(idx), Y(cd.h)); ctx.lineTo(X(idx), Y(cd.l)); ctx.stroke();
+              var yO = Y(cd.o), yC = Y(cd.c);
+              ctx.fillRect(X(idx) - cw / 2, Math.min(yO, yC), cw, Math.max(1.4, Math.abs(yC - yO)));
+            });
+          }
+          /* garis EMA 30 · 75 · 200 · 330 · 550 */
+          var emaLast = {};
+          EMA_PERIODS.forEach(function (per, pi) {
+            var s = emaSeries(per);
+            emaLast[per] = s[s.length - 1];
+            ctx.strokeStyle = skin.emas[pi]; ctx.lineWidth = pi === 0 ? 1.5 : 1.1; ctx.beginPath();
+            s.forEach(function (v, idx) { var x = X(idx), y = Y(v); idx ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+            ctx.stroke();
+          });
+          ctx.lineWidth = 1;
+          /* last price dashed line + tag */
+          var ly = Y(cur.c);
+          ctx.strokeStyle = skin.lastLine; ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(w - 62, ly); ctx.stroke(); ctx.setLineDash([]);
+          ctx.fillStyle = cur.c >= cur.o ? skin.up : skin.down;
+          ctx.fillRect(w - 60, ly - 9, 58, 18);
+          ctx.fillStyle = skin.tagTxt; ctx.font = "bold 10.5px 'IBM Plex Mono', monospace";
+          ctx.fillText(fmt(cur.c, 2), w - 55, ly + 3.5);
+          EMA_PERIODS.forEach(function (per) {
+            var el = document.getElementById("emaV" + per);
+            if (el) el.textContent = fmt(emaLast[per], 2);
+          });
+          var dEma = document.getElementById("dEma");
+          if (dEma) dEma.textContent = fmt(emaLast[30], 2);
+        }
+
+        function stepCandle() {
+          ticks++;
+          heatPhase += 0.45;
+          var move = (Math.random() - 0.47) * 1.15;
+          cur.c += move; cur.h = Math.max(cur.h, cur.c); cur.l = Math.min(cur.l, cur.c);
+          price = cur.c;
+          if (ticks >= 5) {
+            candles.push({ o: cur.o, h: cur.h, l: cur.l, c: cur.c });
+            if (candles.length > N) candles.shift();
+            cur = { o: price, h: price, l: price, c: price }; ticks = 0;
+          }
+          priceEl.textContent = fmt(price, 2);
+          var chg = (price - open0) / open0 * 100;
+          chgEl.textContent = (chg >= 0 ? "+" : "−") + Math.abs(chg).toFixed(2) + "%";
+          chgEl.className = "price-chg " + (chg >= 0 ? "pos" : "neg");
+          var dPrice = document.getElementById("dPrice"), dChg = document.getElementById("dChg");
+          if (dPrice) { dPrice.textContent = fmt(price, 2); dPrice.className = "v " + (chg >= 0 ? "g" : "r"); }
+          if (dChg) dChg.textContent = (chg >= 0 ? "+" : "−") + Math.abs(chg).toFixed(2) + "% sesi ini";
+          draw();
+        }
+        draw();
+        if (!reduced) setInterval(stepCandle, 650);
+        window.addEventListener("resize", draw);
+
+        /* signal badge flips occasionally */
+        var sigStates = [
+          { t: "BUY", cls: "buy", e: "2,914.20", sl: "2,909.85", tp: "2,925.05" },
+          { t: "BUY", cls: "buy", e: "2,916.40", sl: "2,912.10", tp: "2,927.15" },
+          { t: "WAIT", cls: "wait", e: "—", sl: "—", tp: "—" },
+          { t: "SELL", cls: "sell", e: "2,911.80", sl: "2,916.30", tp: "2,900.55" }
+        ], sigIdx = 0;
+        setInterval(function () {
+          if (reduced) return;
+          sigIdx = (sigIdx + 1) % sigStates.length;
+          var s = sigStates[sigIdx];
+          badge.textContent = s.t; badge.className = "sig-badge " + s.cls;
+          document.getElementById("lvEntry").textContent = s.e;
+          document.getElementById("lvSl").textContent = s.sl;
+          document.getElementById("lvTp").textContent = s.tp;
+          /* cerminkan ke kartu sinyal skin Default (ala dts.html) */
+          var dO = document.getElementById("dOutline"), dM = document.getElementById("dMst"), dA = document.getElementById("dAgree");
+          if (dO) {
+            dO.className = "dts-outline" + (s.cls === "wait" ? "" : " " + s.cls);
+            dM.textContent = s.t;
+            dM.className = "dts-mst " + (s.cls === "buy" ? "g" : s.cls === "sell" ? "r" : "y");
+            document.getElementById("dEntry").textContent = s.e;
+            document.getElementById("dSl").textContent = s.sl;
+            document.getElementById("dTp").textContent = s.tp;
+            if (s.cls === "buy") { dA.textContent = "SEARAH · KONSENSUS ✓"; dA.className = "dts-agree ok"; }
+            else if (s.cls === "sell") { dA.textContent = "BERLAWANAN · KONSENSUS"; dA.className = "dts-agree bad"; }
+            else { dA.textContent = "MENUNGGU ARAH"; dA.className = "dts-agree mid"; }
+            if (s.cls !== "wait") {
+              document.getElementById("dKnEntry").textContent = s.e;
+              document.getElementById("dKnSl").textContent = s.sl;
+              document.getElementById("dKnTp").textContent = s.tp;
+            }
+          }
+        }, 9000);
+
+        /* ---------- KPI drift ---------- */
+        var pnl = 4.82, usd = 1204, cap = -0.64, wr = 68.4;
+        var pnlEl = document.getElementById("kpiPnl"), usdEl = document.getElementById("kpiUsd"),
+            capEl = document.getElementById("kpiCap"), wrEl = document.getElementById("kpiWr"),
+            ring = document.getElementById("ringProg"), latEl = document.getElementById("latency");
+        setInterval(function () {
+          if (reduced) return;
+          pnl = Math.max(3.4, Math.min(6.4, pnl + (Math.random() - 0.44) * 0.22));
+          usd = Math.round(pnl * 250);
+          cap = Math.max(-1.2, Math.min(-0.2, cap + (Math.random() - 0.5) * 0.05));
+          wr = Math.max(66.5, Math.min(70.2, wr + (Math.random() - 0.5) * 0.3));
+          pnlEl.textContent = "+" + pnl.toFixed(2) + "R";
+          usdEl.textContent = "+$" + usd.toLocaleString("en-US");
+          capEl.textContent = "−" + Math.abs(cap).toFixed(2) + "R";
+          wrEl.textContent = wr.toFixed(1) + "%";
+          ring.style.strokeDashoffset = (131.9 * (1 - wr / 100)).toFixed(1);
+          latEl.textContent = (30 + Math.round(Math.random() * 22)) + "ms";
+        }, 2400);
+
+        /* ---------- signal cards drift ---------- */
+        var confBase = [82, 64, 57];
+        setInterval(function () {
+          if (reduced) return;
+          for (var i = 0; i < 3; i++) {
+            var v = Math.max(48, Math.min(92, confBase[i] + Math.round((Math.random() - 0.5) * 10)));
+            confBase[i] = v;
+            document.querySelector('[data-conf="' + i + '"]').style.width = v + "%";
+            document.querySelector('[data-confv="' + i + '"]').textContent = v + "%";
+          }
+          /* heatmap jitter */
+          document.querySelectorAll("[data-heat]").forEach(function (el) {
+            var cur2 = parseFloat(el.textContent.replace("%", "").replace("−", "-").replace("+", ""));
+            var nv = cur2 + (Math.random() - 0.5) * 0.08;
+            el.textContent = (nv >= 0 ? "+" : "−") + Math.abs(nv).toFixed(2) + "%";
+            var cell = el.parentElement;
+            cell.className = "cell " + (nv > 0.08 ? "up" : nv < -0.08 ? "dn" : "mid");
+          });
+        }, 3600);
+
+        /* ---------- consensus shuffle ---------- */
+        var voterSets = [
+          { html: ["v-buy|SMC Struktur|BUY", "v-buy|SuperScalping|BUY", "v-buy|Fade M15|BUY", "v-sell|Momentum|SELL", "v-buy|EasyTrendline|BUY", "v-flat|Quant M1|—"], label: "4 BUY · 1 SELL", pct: 80,
+            dst: "✅ VALID — 4/5 setuju · bobot 80%", dagree: "4/5",
+            dchips: [["ok", "SMC Struktur BUY · 25%"], ["ok", "SuperScalping BUY · 25%"], ["ok", "Fade M15 BUY · 20%"], ["bad", "Momentum SELL · 15%"], ["ok", "EasyTrendline BUY · 15%"], ["", "Quant M1 —"]],
+            dagainst: "Melawan: Momentum SELL — konsensus penguat arah, bukan jaminan." },
+          { html: ["v-buy|SMC Struktur|BUY", "v-buy|SuperScalping|BUY", "v-sell|Fade M15|SELL", "v-sell|Momentum|SELL", "v-buy|EasyTrendline|BUY", "v-buy|Quant M1|BUY"], label: "4 BUY · 2 SELL", pct: 67,
+            dst: "⏳ Menunggu — 4/6 setuju · bobot 67%", dagree: "4/6",
+            dchips: [["ok", "SMC Struktur BUY · 22%"], ["ok", "SuperScalping BUY · 22%"], ["bad", "Fade M15 SELL · 12%"], ["bad", "Momentum SELL · 12%"], ["ok", "EasyTrendline BUY · 16%"], ["ok", "Quant M1 BUY · 16%"]],
+            dagainst: "Melawan: Fade M15 SELL, Momentum SELL — konsensus penguat arah, bukan jaminan." },
+          { html: ["v-buy|SMC Struktur|BUY", "v-buy|SuperScalping|BUY", "v-buy|Fade M15|BUY", "v-buy|Momentum|BUY", "v-buy|EasyTrendline|BUY", "v-flat|Quant M1|—"], label: "5 BUY · 0 SELL", pct: 100,
+            dst: "✅ VALID — 5/5 setuju · bobot 100%", dagree: "5/5",
+            dchips: [["ok", "SMC Struktur BUY · 25%"], ["ok", "SuperScalping BUY · 25%"], ["ok", "Fade M15 BUY · 20%"], ["ok", "Momentum BUY · 15%"], ["ok", "EasyTrendline BUY · 15%"], ["", "Quant M1 —"]],
+            dagainst: "" }
+        ], vIdx = 0;
+        setInterval(function () {
+          if (reduced) return;
+          vIdx = (vIdx + 1) % voterSets.length;
+          var set = voterSets[vIdx], box = document.getElementById("voters");
+          box.innerHTML = set.html.map(function (s) {
+            var parts = s.split("|");
+            return '<div class="voter ' + parts[0] + '"><i></i>' + parts[1] + '<span class="v">' + parts[2] + "</span></div>";
+          }).join("");
+          document.getElementById("consLabel").textContent = set.label;
+          document.getElementById("consBar").style.width = set.pct + "%";
+          document.getElementById("consPct").textContent = set.pct + "%";
+          /* cerminkan ke kartu Konsensus skin Default (ala dts.html) */
+          var dV = document.getElementById("dVoters");
+          if (dV) {
+            dV.innerHTML = set.dchips.map(function (c) {
+              return "<i" + (c[0] ? ' class="' + c[0] + '"' : "") + ">" + c[1] + "</i>";
+            }).join("");
+            document.getElementById("dShare").textContent = set.pct + "% bobot";
+            document.getElementById("dStatus").textContent = set.dst;
+            var kt = document.getElementById("dKnTime");
+            if (kt) kt.textContent = "M15 · " + (lzTime ? lzTime.textContent : "—") + " WIB · " + set.dagree + " setuju";
+            var dAg = document.getElementById("dAgainst");
+            dAg.textContent = set.dagainst;
+            dAg.style.display = set.dagainst ? "" : "none";
+          }
+        }, 11000);
+
+        /* ---------- rotating globe ---------- */
+        var gc = document.getElementById("globe"), gx = gc.getContext("2d");
+        var pts = [];
+        for (var a = 0; a < 340; a++) {
+          var yy = 1 - (a / 339) * 2, rr = Math.sqrt(1 - yy * yy), th = a * 2.39996;
+          pts.push({ x: Math.cos(th) * rr, y: yy, z: Math.sin(th) * rr });
+        }
+        var rot = 0;
+        function drawGlobe() {
+          var dpr = window.devicePixelRatio || 1;
+          var w = gc.clientWidth, h = gc.clientHeight;
+          if (gc.width !== w * dpr) { gc.width = w * dpr; gc.height = h * dpr; }
+          gx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          gx.clearRect(0, 0, w, h);
+          var cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.42;
+          gx.strokeStyle = skin.globeRing; gx.lineWidth = 1;
+          gx.beginPath(); gx.arc(cx, cy, R, 0, Math.PI * 2); gx.stroke();
+          gx.beginPath(); gx.ellipse(cx, cy, R, R * 0.34, 0, 0, Math.PI * 2); gx.stroke();
+          var cs = Math.cos(rot), sn = Math.sin(rot);
+          pts.forEach(function (pt) {
+            var x = pt.x * cs - pt.z * sn, z = pt.x * sn + pt.z * cs;
+            if (z < -0.15) return;
+            var alpha = 0.25 + (z + 0.15) * 0.55;
+            gx.fillStyle = "rgba(" + skin.globeDot + "," + alpha.toFixed(2) + ")";
+            gx.fillRect(cx + x * R, cy + pt.y * R, 1.8, 1.8);
+          });
+          /* orbit nodes */
+          for (var n = 0; n < 3; n++) {
+            var ang = rot * 1.7 + n * 2.09;
+            var ox = cx + Math.cos(ang) * R * 1.14, oy = cy + Math.sin(ang) * R * 0.4;
+            gx.fillStyle = skin.node;
+            gx.beginPath(); gx.arc(ox, oy, 2.4, 0, Math.PI * 2); gx.fill();
+          }
+          rot += 0.0055;
+        }
+        drawGlobe();
+        if (!reduced) setInterval(drawGlobe, 50);
+
+        /* ---------- live journal feed ---------- */
+        var feed = document.getElementById("feed");
+        var templates = [
+          ["buy", "BUY", "XAUUSD entry {P} · gate F6 lolos · fade searah", "+2.50R", "pos"],
+          ["info", "SCAN", "Struktur H1 tetap bullish · BOS di {P}", "", ""],
+          ["sell", "SELL", "ETHUSD rejection supply · confidence 57%", "−0.42R", "neg"],
+          ["buy", "BUY", "BTCUSD momentum lanjut · di atas EMA50 H1", "+1.30R", "pos"],
+          ["warn", "GATE", "Kandidat SELL XAU diblokir — berlawanan Fade M15", "", ""],
+          ["info", "SWING", "Swing H1 terbuka · SL 0,3×ATR · target RR 2,5", "", ""],
+          ["buy", "TP1", "XAUUSD TP1 kena di {P} · partial close 50%", "+1.25R", "pos"],
+          ["info", "CAP", "Drawdown sesi −0,64R · jauh dari kap −1,5R", "", ""]
+        ];
+        function now() {
+          try { return new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour12: false }); }
+          catch (e) { return new Date().toLocaleTimeString("id-ID", { hour12: false }); }
+        }
+        function addRow(t) {
+          var row = document.createElement("div"); row.className = "row";
+          row.innerHTML = '<span class="t">' + now() + '</span><span class="tag ' + t[0] + '">' + t[1] + '</span>' +
+            '<span class="msg">' + t[2].replace("{P}", fmt(price, 2)) + "</span>" +
+            (t[3] ? '<span class="r ' + t[4] + '">' + t[3] + "</span>" : "");
+          feed.insertBefore(row, feed.firstChild);
+          while (feed.children.length > 7) feed.removeChild(feed.lastChild);
+        }
+        var seedOrder = [0, 3, 1, 6, 4, 2, 7];
+        seedOrder.forEach(function (i) { addRow(templates[i]); });
+        var tIdx = 0;
+        setInterval(function () {
+          if (reduced) return;
+          addRow(templates[tIdx % templates.length]); tIdx++;
+        }, 4200);
+      })();
+    </script>
+  </body>
+</html>
