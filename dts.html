@@ -3777,6 +3777,29 @@ function dtsSkinSet(name) {
    poll harga terakhir (S._pollMs), dan sumber harga (S.priceHost). */
 var dtsGlobePts = (function () { var p = []; for (var a = 0; a < 340; a++) { var yy = 1 - (a / 339) * 2, rr = Math.sqrt(1 - yy * yy), th = a * 2.39996; p.push({ x: Math.cos(th) * rr, y: yy, z: Math.sin(th) * rr }); } return p; })();
 var dtsGlobeRot = 0, dtsGlobeTimer = null;
+var dtsGlobePulse = 1;   /* denyut Winamp (Dody 3 Des 2026): 1 = normal, >1 = volume naik */
+/* Denyut volume ala Winamp: volume bar tutup terakhir vs rata-rata 20 bar
+   sebelumnya (TF dasar halaman). Di-smoothing supaya membal, bukan loncat.
+   Tanpa data candle → 1 (globe persis seperti sebelumnya). */
+function dtsGlobeVolPulse() {
+  try {
+    var key = (typeof baseTFKey === 'function') ? baseTFKey() : 'M5';
+    var rec = (typeof S !== 'undefined' && S.candles) ? S.candles[key] : null;
+    if (!rec || !rec.asc || rec.asc.length < 25) return dtsGlobePulse;
+    var bars = rec.asc, n = bars.length;
+    var end = bars[n - 1].complete ? n - 1 : n - 2;   /* bar tutup terakhir */
+    if (end < 21) return dtsGlobePulse;
+    var v = bars[end].v || 0, sum = 0;
+    for (var i = end - 20; i < end; i++) sum += bars[i].v || 0;
+    var avg = sum / 20;
+    if (!(avg > 0)) return dtsGlobePulse;
+    var target = v / avg;
+    if (target < 0.3) target = 0.3;
+    if (target > 3) target = 3;
+    dtsGlobePulse += (target - dtsGlobePulse) * 0.25;
+    return dtsGlobePulse;
+  } catch (e) { return dtsGlobePulse; }
+}
 function dtsGlobeDraw() {
   var gc = $('dtsGlobe'); if (!gc || dtsSkinGet() !== 'futuristik') return;
   var gx = gc.getContext('2d'); if (!gx) return;
@@ -3786,7 +3809,9 @@ function dtsGlobeDraw() {
   gx.setTransform(dpr, 0, 0, dpr, 0, 0);
   gx.clearRect(0, 0, w, h);
   var cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.42;
-  gx.strokeStyle = 'rgba(34,211,238,.18)'; gx.lineWidth = 1;
+  var pulse = dtsGlobeVolPulse();
+  R = R * (1 + 0.16 * (pulse - 1));   /* volume naik → bola membesar */
+  gx.strokeStyle = 'rgba(34,211,238,' + Math.min(0.18 + 0.08 * (pulse - 1), 0.4).toFixed(2) + ')'; gx.lineWidth = 1;
   gx.beginPath(); gx.arc(cx, cy, R, 0, Math.PI * 2); gx.stroke();
   gx.beginPath(); gx.ellipse(cx, cy, R, R * 0.34, 0, 0, Math.PI * 2); gx.stroke();
   var cs = Math.cos(dtsGlobeRot), sn = Math.sin(dtsGlobeRot);
@@ -3800,9 +3825,9 @@ function dtsGlobeDraw() {
   for (var n = 0; n < 3; n++) {
     var ang = dtsGlobeRot * 1.7 + n * 2.09;
     gx.fillStyle = '#22d3ee';
-    gx.beginPath(); gx.arc(cx + Math.cos(ang) * R * 1.14, cy + Math.sin(ang) * R * 0.4, 2.4, 0, Math.PI * 2); gx.fill();
+    gx.beginPath(); gx.arc(cx + Math.cos(ang) * R * 1.14, cy + Math.sin(ang) * R * 0.4, 2.4 * (0.8 + 0.2 * pulse), 0, Math.PI * 2); gx.fill();
   }
-  dtsGlobeRot += 0.011;
+  dtsGlobeRot += 0.011 * (0.7 + 0.3 * pulse);   /* volume naik → putaran ikut kencang */
   var gp = $('globePair'); if (gp) gp.textContent = (typeof INS !== 'undefined' ? INS : 'XAU_USD').replace('_', '');
   var gl = $('globeLat'); if (gl) gl.textContent = (S._pollMs != null ? S._pollMs + 'ms' : '—');
   var gf = $('globeFeed'); if (gf) gf.textContent = S.priceHost || '—';
