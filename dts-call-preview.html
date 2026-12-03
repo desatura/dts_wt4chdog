@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="brain">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview — Call Aktif di DTS</title>
+<style>
+:root{
+  --bg:#070b07; --panel:#0c120c; --panel2:#101a10; --ink:#e9f2e9; --mut:#7d9b7d;
+  --line:#1e2b1e; --acc:#f59e0b; --grn:#089981; --red:#f23645;
+}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;margin:0;padding:14px;max-width:560px}
+h1{font-size:18px;margin:4px 0}
+h2{font-size:13px;letter-spacing:1px;color:var(--mut);margin:18px 0 8px}
+p{font-size:13px;line-height:1.5}
+.mut{color:var(--mut);font-size:11px}
+.callcard{border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:12px;background:var(--panel);padding:12px 14px;margin:6px 0}
+.callcard.buy{border-left-color:var(--grn)}
+.callcard.sell{border-left-color:var(--red)}
+.callcard.none{border-left-color:var(--acc)}
+.callhead{font-size:20px;font-weight:800;letter-spacing:.5px}
+.calltbl{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}
+.calltbl td{padding:3px 6px;border-bottom:1px solid var(--line)}
+.calltbl td.num{text-align:right;font-variant-numeric:tabular-nums}
+.note{border:1px dashed var(--line);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--mut)}
+</style>
+</head>
+<body>
+<h1>Preview — Call Aktif di DTS</h1>
+<p>Kartu ini nanti tampil di atas panel SuperScalping di dts.html: entry call daemon yang sudah fire tetap kelihatan sampai TP/SL/batal — tidak hilang begitu sinyal live jadi NO TRADE. Datanya dari <b>live-state.json</b> (feed daemon, refresh 30 detik).</p>
+
+<h2>LIVE — DARI DAEMON SEKARANG</h2>
+<div id="callLive">Memuat feed live-call…</div>
+
+<h2>CONTOH — SAAT ADA CALL AKTIF</h2>
+<div id="callDemo"></div>
+<p class="mut">Contoh di atas pakai data call SELL 14:15 tadi (3668,39 → TP2 kena +$13,20), seolah-olah masih aktif — supaya kelihatan bentuk kartunya saat ada entry.</p>
+
+<div class="note">Bila disetujui: kartu ini dipindah ke dts.html (di atas SuperScalping) + cron publish live-state.json tiap 2 menit dihidupkan lagi — push hanya bila isi feed berubah (call baru / TP1 / TP2 / SL / batal). Tiap push minta satu ketukan persetujuan di kartu GitHub, seperti push dts.html selama ini.</div>
+
+<script>
+function f2(x, d) { if (x == null || !isFinite(x)) return '—'; return (+x).toLocaleString('id-ID', { useGrouping: false, minimumFractionDigits: (d == null ? 2 : d), maximumFractionDigits: (d == null ? 2 : d) }); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+/* Kartu call aktif (Dody 3 Des 2026): render dari feed live-state.json.
+   Sama polanya dengan renderLiveBanner di Tri.html — active[] = call daemon yang
+   masih jalan (entry/SL/TP dikunci daemon); kosong = tampil call terakhir. */
+function dtsCallCardHtml(feed) {
+  if (!feed || !feed.updatedAt) return '<div class="callcard none">Feed live-call belum tersedia.</div>';
+  var ageMin = Math.max(0, Math.round((Date.now() - new Date(feed.updatedAt).getTime()) / 60000));
+  var stale = ageMin >= 30 ? '<div class="mut">Feed terakhir update ' + ageMin + ' menit lalu — bisa basi bila push belum jalan.</div>' : '';
+  var act = feed.active || [];
+  if (act.length) {
+    return act.map(function (x) {
+      /* Risiko awal dipulihkan dari RR (SL bisa sudah geser ke entry saat TP1 kena,
+         jadi |entry−SL| tidak bisa dipakai — RR = |TP1−entry| / risiko awal). */
+      var risk = (x.rr && x.tp1 != null) ? Math.abs(x.tp1 - x.entry) / x.rr : Math.abs(x.entry - x.sl);
+      if (!(risk > 0)) risk = 1e-9;
+      var dir = x.side === 'BUY' ? 1 : -1;
+      var r = (feed.price != null) ? ((feed.price - x.entry) * dir / risk) : null;
+      var rows = '<tr><td>Entry</td><td class="num"><b>' + f2(x.entry) + '</b></td></tr>'
+        + '<tr><td>SL' + (x.tp1Hit ? ' (geser ke entry)' : '') + '</td><td class="num">' + f2(x.sl) + '</td></tr>'
+        + '<tr><td>TP1</td><td class="num">' + f2(x.tp1) + '</td></tr>'
+        + (x.tp2 != null ? '<tr><td>TP2</td><td class="num">' + f2(x.tp2) + '</td></tr>' : '')
+        + '<tr><td>RR</td><td class="num">1 : ' + f2(x.rr, 2) + '</td></tr>'
+        + (r != null ? '<tr><td>Posisi dari entry</td><td class="num"><b>' + (r >= 0 ? '+' : '') + r.toFixed(2) + 'R</b></td></tr>' : '');
+      return '<div class="callcard ' + (x.side === 'BUY' ? 'buy' : 'sell') + '">'
+        + '<div class="callhead">' + (x.side === 'BUY' ? '🟢 BUY AKTIF' : '🔴 SELL AKTIF') + ' <span class="mut">· ' + esc(x.style || '') + ' · ' + esc(x.via || '') + '</span></div>'
+        + '<table class="calltbl">' + rows + '</table>'
+        + '<div class="mut">Sejak ' + esc(x.timeWIB) + ' WIB' + (x.tp1Hit ? ' · TP1 kena — SL geser ke entry' : '') + ' · harga kini ' + f2(feed.price) + '</div>'
+        + '</div>';
+    }).join('') + stale;
+  }
+  var L = feed.last;
+  var lastLine = L ? ('Terakhir: ' + (L.side === 'BUY' ? 'BUY' : 'SELL') + ' ' + esc(L.style || '') + ' ' + esc(L.timeWIB) + ' WIB' + (L.tp1Hit ? ' (TP1 kena)' : '') + (L.result ? ' — ' + esc(L.result) : '') + '.') : 'Belum ada call hari ini.';
+  return '<div class="callcard none"><b>⚪ TIDAK ADA ENTRY AKTIF</b> <span class="mut">(live-call' + (feed.market === 'closed' ? ' · pasar tutup' : '') + ')</span><div class="mut">' + lastLine + '</div></div>' + stale;
+}
+/* Demo: call SELL 14:15 tadi seolah masih aktif, harga di TP1 (3660,58). */
+var DEMO = { updatedAt: new Date().toISOString(), market: 'open', price: 3660.58, active: [{ side: 'SELL', style: 'Scalp', entry: 3668.39, sl: 3668.39, tp1: 3660.58, tp2: 3655.19, timeWIB: '14:15', rr: 2.15, via: 'break', tp1Hit: true }], last: null };
+document.getElementById('callDemo').innerHTML = dtsCallCardHtml(DEMO);
+function loadLive() {
+  fetch('live-state.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (j) {
+    document.getElementById('callLive').innerHTML = dtsCallCardHtml(j);
+  }).catch(function () {
+    document.getElementById('callLive').innerHTML = '<div class="callcard none">Feed live-call belum tersedia (live-state.json tidak bisa dibaca).</div>';
+  });
+}
+loadLive();
+setInterval(loadLive, 30000);
+</script>
+</body>
+</html>

@@ -1,21 +1,30 @@
 {
- "updatedAt": "2026-11-29T15:55:38+07:00",
- "market": "closed",
- "price": 3652.32,
- "lastCheck": "2026-11-29 03:46",
+ "updatedAt": "2026-12-03T15:34:09+07:00",
+ "market": "open",
+ "price": 3656.86,
+ "lastCheck": {
+  "timeWIB": "2026-12-03 15:30",
+  "price": 3656.855,
+  "bar": "M5 15:25-15:30 C 3656,86",
+  "basicTF": "M5 (range 10 bar $12.38 < 3x ATR M15 $32.26 -> SEMPIT)",
+  "verdict": "BATAL SELL Scalp 15:25; crossing marginal $0.28 — DIAM, tercatat",
+  "rsiM15": 46.5,
+  "trendM15": "-3 NETRAL",
+  "trendH1": "+6 BULLISH"
+ },
  "active": [],
  "last": {
-  "side": "BUY",
+  "side": "SELL",
   "style": "Scalp",
-  "entry": 3637.1,
-  "sl": 3637.1,
-  "tp1": 3643.04,
-  "tp2": 3649.99,
-  "level": 3636.6,
-  "timeWIB": "00:55",
-  "rr": 2.38,
+  "entry": 3655.73,
+  "sl": 3658.7,
+  "tp1": 3646.65,
+  "tp2": 3638.96,
+  "level": 3656.7,
+  "timeWIB": "15:25",
+  "rr": 3.06,
   "via": "break",
-  "result": "M15 close balik di bawah 3636,60",
-  "tp1Hit": true
+  "result": "M15 close balik di atas 3656,70",
+  "tp1Hit": false
  }
 }
