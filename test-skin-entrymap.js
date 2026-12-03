@@ -88,7 +88,7 @@ dtsSkinSet('default');
 // ── 2. String statis: dropdown + CSS skin + legenda ada di file ──
 check('dropdown #skinSel ada', src.indexOf('id="skinSel"') >= 0, true);
 check('opsi Default ada (tanpa embel Asli)', src.indexOf('>Default<') >= 0 && src.indexOf('Default — Asli') < 0, true);
-check('opsi Futuristik ada', src.indexOf('>Futuristik<') >= 0, true);
+check('opsi Cyber ada', src.indexOf('>Cyber<') >= 0, true);
 check('label SKIN · WARNA dihapus (pemilih segaris)', src.indexOf('SKIN · WARNA') < 0, true);
 check('kotak warna swatch dihapus (dropdown saja)', src.indexOf('class="skin-sw"') < 0, true);
 check('CSS html[data-skin="futuristik"] ada', src.indexOf('html[data-skin="futuristik"]') >= 0, true);
