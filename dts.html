@@ -21,10 +21,6 @@ html[data-theme="light"]{
    localStorage 'dts_skin' (pola 'dts_tf'), default saat pertama dibuka. ── */
 .skinpick{display:inline-flex;gap:6px;align-items:center;font-size:11px;color:var(--mut);white-space:nowrap}
 .skinpick select{padding:4px 6px}
-.skin-sw{display:inline-flex;gap:3px}
-.skin-sw i{width:12px;height:12px;border-radius:3px;display:block;border:1px solid rgba(127,127,127,.45)}
-.skin-sw .sw-default{background:linear-gradient(135deg,#070b07 50%,#f59e0b 50%)}
-.skin-sw .sw-future{background:linear-gradient(135deg,#04070a 50%,#22d3ee 50%)}
 .ema-lg span{margin-right:10px;white-space:nowrap}
 .ema-lg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px}
 html[data-skin="futuristik"]{
@@ -3641,7 +3637,7 @@ function hmDraw(cv,lev,extra){if(!cv)return;var x=cv.getContext('2d'),W=cv.width
  x.fillStyle=bg;x.fillRect(0,0,W,H);
  x.font=fs+'px ui-monospace,Menlo,Consolas,monospace';x.textBaseline='middle';
  if(n<2||!SMC.bin){x.fillStyle=mut;x.textAlign='center';x.fillText('menunggu data Binance…',W/2,H/2);return}
- var mid=S_[n-1].mid,off=(S.live!=null&&isFinite(S.live)&&Math.abs(S.live-mid)/mid<.02)?S.live-mid:0,c=mid+off,span=c*0.0025,lo=c-span,hi=c+span,bn=SMC.bin,L=lev?lev():[];
+ var mid=S_[n-1].mid,off=(S.live!=null&&isFinite(S.live)&&Math.abs(S.live-mid)/mid<.02)?S.live-mid:0,c=mid+off,span=c*0.0025,lo=c-span,hi=c+span,bn=SMC.bin,L=lev?(typeof lev==='function'?lev():lev):[];
  L.forEach(function(q){if(isFinite(q.p)&&Math.abs(q.p-c)<4*span){lo=Math.min(lo,q.p-.1*span);hi=Math.max(hi,q.p+.1*span)}});
  /* tembok besar (pending order tebal) dari snapshot terakhir: ikut masuk rentang tampilan bila <0,6% dari harga */
  var WL=[];try{var lastS=S_[n-1],ws=SMC.walls||{b:[],a:[]};
@@ -4071,9 +4067,9 @@ function mapDraw(){flowDraw();var cv=g('smcHm2'),card=g('mapCard');if(!cv||!card
   var tag=document.querySelector('#mapCard .pn-tag');if(tag)tag.textContent=skin==='futuristik'?'PETA ENTRY · HEATMAP':'PETA ENTRY · LIKUIDITAS';
   if(skin==='futuristik'){
     var em=null;try{em=dtsEntryMapData()}catch(e){em=null}
-    if(!(em&&dtsEntryMapDraw(cv,em))){hmDraw(cv,mapLv())} /* fail-open: data peta tak lengkap → Bookmap */
+    if(!(em&&dtsEntryMapDraw(cv,em))){hmDraw(cv,mapLv)} /* fail-open: data peta tak lengkap → Bookmap */
   }else{
-    hmDraw(cv,mapLv(),dtsEmaLevelLines()); /* Default: Bookmap persis seperti sebelumnya + level EMA tipis */
+    hmDraw(cv,mapLv,dtsEmaLevelLines()); /* Default: Bookmap persis seperti sebelumnya + level EMA tipis */
   }
   var n=(SMC.hm||[]).length,nt=g('mapNote');if(nt)nt.textContent=n&&S.live!=null?BIN_SYM+' · selisih '+((S.live-SMC.hm[n-1].mid)>=0?'+':'')+(S.live-SMC.hm[n-1].mid).toFixed(2):(n>=2?'NOW~ = mid PAXG (quote OANDA tidak ada)':'')}catch(e){console.error(e)}}
 var busy=0,kT=0;setInterval(async function(){if(!SMC.on||busy||typeof BIN_SYM==='undefined'||!BIN_SYM)return;busy=1;

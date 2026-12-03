@@ -299,5 +299,21 @@ const hm3 = mockCanvas(760, 320);
 hmDraw(hm3.cv, null, [{ p: 99999, c: '#22d3ee', d: 1 }]);
 check('garis extra di luar jangkauan harga diabaikan', !hm3.calls.stroke.some(s => s.style === '#22d3ee'), true);
 
+// ── 10. REGRESI 3 Des 2026: chart Default kosong — mapDraw pernah memanggil
+//    hmDraw(cv, mapLv()) dengan HASIL array, padahal hmDraw memanggil lev() sebagai
+//    fungsi → TypeError diam-diam → canvas krem kosong. mapDraw harus oper FUNGSI. ──
+global.TFS = () => []; // hmDraw butuh TFS() saat lev truthy (zona SnD); di halaman asli ada
+check('mapDraw Default oper mapLv (fungsi), bukan mapLv()', src.indexOf('hmDraw(cv,mapLv,dtsEmaLevelLines())') >= 0, true);
+check('mapDraw fail-open Futuristik oper mapLv (fungsi)', src.indexOf('hmDraw(cv,mapLv)}') >= 0, true);
+check('tidak ada pemanggilan hmDraw(cv,mapLv()) di mapDraw', src.indexOf('hmDraw(cv,mapLv())') < 0, true);
+const hmArr = mockCanvas(760, 320);
+let threwArr = null;
+try { hmDraw(hmArr.cv, [{ n: 'NOW', p: 3610.5, c: '#1c241c', d: 1 }], null); } catch (e) { threwArr = e.message; }
+check('hmDraw terima lev array tanpa throw (pengaman)', threwArr, null);
+check('hmDraw lev array → garis NOW tergambar', hmArr.calls.stroke.some(s => s.style === '#1c241c'), true);
+const hmFn = mockCanvas(760, 320);
+hmDraw(hmFn.cv, () => [{ n: 'NOW', p: 3610.5, c: '#1c241c', d: 1 }], null);
+check('hmDraw lev fungsi tetap jalan (perilaku lama)', hmFn.calls.stroke.some(s => s.style === '#1c241c'), true);
+
 console.log('\n' + pass + ' lolos, ' + fail + ' gagal');
 process.exit(fail ? 1 : 0);
