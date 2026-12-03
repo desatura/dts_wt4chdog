@@ -269,26 +269,26 @@ check('EMA semua null → garis harga tetap ada', mNull.calls.stroke.some(s => s
 // ── 8b. Tembok BID/ASK di chart Futuristik (Dody 3 Des 2026: di Default ada, di Futuristik tidak ada) ──
 check('helper dtsEntryWalls ada', src.indexOf('function dtsEntryWalls(live)') >= 0, true);
 check('dtsEntryMapData kembalikan walls', src.indexOf('walls: walls') >= 0, true);
-check('chip tembok tampilkan harga saja (tanpa tulisan BID/ASK)', src.indexOf('var tx = fx(w.p)') >= 0, true);
+check('chip tembok tampilkan harga + jumlah (tanpa tulisan BID/ASK)', src.indexOf("var tx = fx(w.p) + ' · '") >= 0, true);
 const wcLast = c120[c120.length - 1].c;
 const mWall = mockCanvas(760, 320);
 let threwW = null, okW = false;
 try { okW = dtsEntryMapDraw(mWall.cv, Object.assign({}, mapData, { walls: [{ s: 'b', p: wcLast - 2, q: 250 }, { s: 'a', p: wcLast + 2, q: 120 }] })); } catch (e) { threwW = e.message; }
 check('peta entry + walls → true tanpa throw', [okW, threwW], [true, null]);
-check('chip BID tampil sebagai harga tembok', mWall.calls.text.some(t => t[0] === fx(wcLast - 2)), true);
-check('chip ASK tampil sebagai harga tembok', mWall.calls.text.some(t => t[0] === fx(wcLast + 2)), true);
+check('chip BID tampil sebagai harga + jumlah', mWall.calls.text.some(t => t[0] === fx(wcLast - 2) + ' · 250'), true);
+check('chip ASK tampil sebagai harga + jumlah', mWall.calls.text.some(t => t[0] === fx(wcLast + 2) + ' · 120'), true);
 check('tidak ada tulisan BID/ASK di chip tembok', !mWall.calls.text.some(t => t[0].indexOf('BID ') === 0 || t[0].indexOf('ASK ') === 0), true);
 check('garis tembok BID hijau putus-putus [2,3]', mWall.calls.stroke.some(s => s.style === '#34d399' && JSON.stringify(s.dash) === JSON.stringify([2, 3])), true);
 check('garis tembok ASK merah putus-putus [2,3]', mWall.calls.stroke.some(s => s.style === '#f87171' && JSON.stringify(s.dash) === JSON.stringify([2, 3])), true);
 const mNoWall = mockCanvas(760, 320);
 dtsEntryMapDraw(mNoWall.cv, mapData);
-check('tanpa walls → tidak ada chip harga tembok', !mNoWall.calls.text.some(t => t[0] === fx(wcLast - 2) || t[0] === fx(wcLast + 2)), true);
+check('tanpa walls → tidak ada chip harga tembok', !mNoWall.calls.text.some(t => t[0] === fx(wcLast - 2) + ' · 250' || t[0] === fx(wcLast + 2) + ' · 120'), true);
 check('chip BID di kolom label kanan (x=650, lebar 110) — tidak menutup plot', mWall.calls.rect.some(r => r[0] === 650 && r[2] === 110 && r[4] === '#34d399'), true);
 check('tidak ada chip BID/ASK di dalam plot (x<648)', !mWall.calls.rect.some(r => (r[4] === '#34d399' || r[4] === '#f87171') && r[0] < 648), true);
 const mClash = mockCanvas(760, 320);
 dtsEntryMapDraw(mClash.cv, Object.assign({}, mapData, { lines: [{ n: 'ENTRY', p: wcLast, c: '#fbbf24' }], walls: [{ s: 'a', p: wcLast, q: 250 }] }));
 const tEntry = mClash.calls.text.find(t => t[0].indexOf('ENTRY') === 0);
-const tAsk = mClash.calls.text.find(t => t[0] === fx(wcLast) && t[1] === 653); /* chip tembok di x=653; tag harga terakhir di x=655 */
+const tAsk = mClash.calls.text.find(t => t[0] === fx(wcLast) + ' · 250' && t[1] === 653); /* chip tembok di x=653; tag harga terakhir di x=655 */
 check('tembok sejajar level → chip digeser, tidak menumpuk', tEntry && tAsk && Math.abs(tAsk[2] - tEntry[2]) >= 17, true);
 
 // ── 9. hmDraw param extra: garis level EMA di Bookmap Default, tanpa extra = perilaku lama ──

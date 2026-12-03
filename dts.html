@@ -3676,9 +3676,9 @@ function hmDraw(cv,lev,extra){if(!cv)return;var x=cv.getContext('2d'),W=cv.width
  // zona SnD/FVG (lev): lebih tipis dari sebelumnya supaya tidak melawan heat
  if(lev){TFS().forEach(function(tf){var z=SMC.z[tf];if(!z)return;var bd_=function(q,a,b,nm){var l1=Math.min(a,b),h1=Math.max(a,b);if(h1<lo||l1>hi)return;var y1=Y(Math.min(h1,hi)),y2=Y(Math.max(l1,lo));x.fillStyle=q.d>0?'rgba(8,153,129,.08)':'rgba(242,54,69,.07)';x.fillRect(0,y1,PW,Math.max(2,y2-y1));x.fillStyle=q.d>0?'#089981':'#f23645';x.fillText(nm+' '+tf,4,y1+Math.max(2,y2-y1)/2)};
   z.s.forEach(function(q){bd_(q,q.prox,q.dist,q.d>0?'Demand':'Supply')});z.f.forEach(function(q){bd_(q,q.lo,q.hi,'FVG')})})}
- // penanda tembok besar: garis + chip 'BID/ASK qty' supaya kelihatan di mana pending order tebal
+ // penanda tembok besar: garis + chip 'harga · qty' supaya kelihatan di mana pending order tebal
  WL.forEach(function(w){var y=Y(w.p);if(y<0||y>H)return;var col=w.s==='b'?'#089981':'#f23645';x.strokeStyle=col;x.lineWidth=1.5;x.setLineDash([2,3]);x.beginPath();x.moveTo(0,y);x.lineTo(PW,y);x.stroke();x.setLineDash([]);
-  var tx=(w.s==='b'?'BID ':'ASK ')+(w.q>=100?w.q.toFixed(0):w.q.toFixed(1)),tw=x.measureText(tx).width+8;x.fillStyle=col;x.fillRect(PW-tw-2,y-fs/2-2,tw,fs+4);x.fillStyle='#fff';x.textAlign='left';x.fillText(tx,PW-tw+2,y)});
+  var tx=fx(w.p)+' · '+(w.q>=100?w.q.toFixed(0):w.q.toFixed(1)),tw=x.measureText(tx).width+8;x.fillStyle=col;x.fillRect(PW-tw-2,y-fs/2-2,tw,fs+4);x.fillStyle='#fff';x.textAlign='left';x.fillText(tx,PW-tw+2,y)});
  // garis harga kini: gelap #1c241c di atas krem (dulu tertulis "putih" — komentar basi, diperbaiki 2 Des 2026)
  x.strokeStyle='#1c241c';x.lineWidth=2;x.beginPath();for(var i6=0;i6<cols;i6++){var y6=Y(S_[start+i6].mid+off);i6?x.lineTo(i6*cw,y6):x.moveTo(i6*cw,y6)}x.stroke();
  x.fillStyle='#f23645';SMC.pulls.forEach(function(p){var i7=S_.findIndex(function(s){return s.t>=p.t});if(i7<0)i7=n-1;if(i7<start)return;x.fillRect((i7-start)*cw,Y(p.k*bn+off)-2,3,3)});
@@ -4083,7 +4083,7 @@ function dtsEntryMapDraw(cv, o) {   /* gambar peta entry heatmap; false bila dat
       var col = w.s === 'b' ? '#34d399' : '#f87171';
       x.strokeStyle = col; x.lineWidth = 1.5; x.setLineDash([2, 3]);
       x.beginPath(); x.moveTo(0, y); x.lineTo(right, y); x.stroke(); x.setLineDash([]);
-      var tx = fx(w.p); /* harga tembok saja — tanpa tulisan BID/ASK (warna hijau/merah sudah mewakili; muat di mobile) */
+      var tx = fx(w.p) + ' · ' + (w.q >= 100 ? w.q.toFixed(0) : w.q.toFixed(1)); /* harga + jumlah tembok — tanpa tulisan BID/ASK (warna hijau/merah sudah mewakili; muat di mobile) */
       var gap = fs + 6, cy = y, tries = 0;
       var clash = function (v) { return taken.some(function (ty) { return Math.abs(ty - v) < gap; }); };
       while (clash(cy) && tries < 3) { cy += gap; tries++; }
