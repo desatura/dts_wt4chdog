@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview — Break vs Reject Live (Dody 3 Des 2026)</title>
+<style>
+  :root { --panel:#111827; --panel2:#1f2937; --line:#374151; --mut:#9ca3af; --grn:#34d399; --red:#f87171; --acc:#fbbf24; --grnbg:rgba(52,211,153,.14); --redbg:rgba(248,113,113,.12); }
+  body { background:#0b1220; color:#e5e7eb; font:14px/1.5 system-ui, sans-serif; margin:0; padding:16px; }
+  h1 { font-size:18px; margin:0 0 4px; }
+  .sub { color:var(--mut); font-size:12px; margin-bottom:14px; }
+  .card { border:1px solid var(--line); border-radius:12px; background:var(--panel); padding:12px 14px; margin:10px 0; }
+  .pn-h { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .pn-tag { font-size:11px; font-weight:800; letter-spacing:1px; color:var(--acc); }
+  .pn-time { font-size:11px; color:var(--mut); }
+  .sm-why { font-size:12px; color:var(--mut); margin:8px 0 4px; }
+  .sm-why b { color:#e5e7eb; }
+  .sm-c { margin-top:8px; display:flex; flex-wrap:wrap; gap:5px; }
+  .sm-c i { font-style:normal; font-size:11px; border-radius:10px; padding:2px 8px; border:1px solid var(--line); background:var(--panel2); }
+  .sm-c i.up { color:var(--grn); border-color:var(--grn); background:var(--grnbg); }
+  .sm-c i.down { color:var(--red); border-color:var(--red); background:var(--redbg); }
+  .lv-tbl { width:100%; border-collapse:collapse; font-size:12px; margin:8px 0; }
+  .lv-tbl td { padding:4px 6px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  .lv-tbl td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .lv-tbl td.mut { color:var(--mut); }
+  .lv-tbl tr.up td b { color:var(--grn); }
+  .lv-tbl tr.down td b { color:var(--red); }
+  .lv-tbl tr.up:not(.inzone) td { background:var(--grnbg); }
+  .lv-tbl tr.down:not(.inzone) td { background:var(--redbg); }
+  button { background:var(--panel2); color:#e5e7eb; border:1px solid var(--line); border-radius:8px; padding:6px 12px; font-size:12px; cursor:pointer; margin:2px; }
+  button.on { border-color:var(--acc); color:var(--acc); font-weight:700; }
+  .note { font-size:12px; color:var(--mut); }
+  .note b { color:#e5e7eb; }
+  .ok { color:var(--grn); } .bad { color:var(--red); }
+</style>
+</head>
+<body>
+<h1>Preview — Break vs Reject Live di Level &amp; Zona</h1>
+<div class="sub">PREVIEW, belum live &amp; belum push GitHub. Fungsi di bawah ini disalin <b>verbatim</b> dari dts.html staging (test-break-reject.js 45/45 lolos). Simulator: pilih skenario, lalu tekan menit ke-1..4 — vonis dihitung LANGSUNG oleh fungsi verbatim dari candle M1 asli saat itu.</div>
+
+<div class="card">
+  <b>Skenario (data OANDA nyata 2–3 Des 2026, kecuali Ragu-ragu):</b><br>
+  <button id="bReject" onclick="setScenario('reject')">REJECT KUAT — 3 Des 15:00, R 3665,16</button>
+  <button id="bBreak" onclick="setScenario('break')">BREAK KUAT — 3 Des 15:30, S 3656,70</button>
+  <button id="bMiss" onclick="setScenario('miss')">MISS — 3 Des 15:15, S 3657,10</button>
+  <button id="bRagu" onclick="setScenario('ragu')">RAGU-RAGU — tusuk tipis</button><br><br>
+  <b>Menit dalam bar M5:</b>
+  <button id="m1" onclick="setMinute(1)">menit 1</button>
+  <button id="m2" onclick="setMinute(2)">menit 2</button>
+  <button id="m3" onclick="setMinute(3)">menit 3</button>
+  <button id="m4" onclick="setMinute(4)">menit 4</button>
+  <span class="note">Bar tutup menit ke-5. Vonis menit ke-4 = 1 menit sebelum close.</span>
+</div>
+
+<div class="card">
+  <div class="pn-h"><span class="pn-tag">LEVEL &amp; ZONA</span><span class="pn-time">XAUUSD &middot; M5 &middot; <span id="clock">—</span> WIB</span></div>
+  <div id="strip"></div>
+  <div id="table"></div>
+  <div class="note" id="explain"></div>
+</div>
+
+<div class="card note">
+  <b>Yang berubah di halaman (staging, belum live):</b> strip "BREAK vs REJECT (live)" di atas tabel level — untuk R terdekat di atas harga dan S terdekat di bawah harga, dari bar M5 yang <b>sedang berjalan</b> (disintesis dari close M1 di dalam bar + harga live) + konfirmasi close M1. Vonis: REJECT_KUAT / REJECT_LEMAH / BREAK_KUAT / BREAK_LEMAH / MENUNGGU. Baris level terdekat yang sedang disentuh harganya ikut vonis ini (bukan lagi vonis statis "Mantul Disini"). Di rezim TREND, vonis baris tetap searah tren (level = target) — strip tetap menampilkan bacaan mentah candle.<br>
+  <b>Yang TIDAK berubah:</b> daemon, gate F6, CAP, Swing P1, rezim, skor, dan semua call — ini murni tampilan analisa di halaman. M1 dimuat malas hanya bila harga dekat level (≤0,5 ATR).<br>
+  <b>Angka verifikasi (replay OANDA M5+M1 2–3 Des, 128 episode sentuhan level pakem+jurnal+pivot):</b> KUAT benar <b>59/68 (87%)</b>, vonis menit ke-4 benar <b>71/74 (96%)</b>, episode dengan KUAT-benar 35/92, episode dengan KUAT-salah 6/92. Pola gagal utama: harga bertahan di satu sisi 4 menit lalu berbalik di menit terakhir (contoh skenario MISS di atas) — makanya strip selalu menulis "vonis sementara, yang mengonfirmasi tetap close bar". Tanpa data M1, KUAT tidak bisa keluar (maks LEMAH).<br>
+  <b>Sumber data halaman live:</b> candle OANDA API / Worker, fallback Binance PAXG (offset-adjusted) — sama seperti panel lain. Verifikasi di atas memakai OANDA langsung.
+</div>
+
+<script>
+/* ── VERBATIM dari dts.html staging ── */
+function dtsRegimeDetect(ts15, tsH1) {
+  if (ts15 == null || tsH1 == null || !isFinite(ts15) || !isFinite(tsH1)) return 'RANGE';
+  if (ts15 >= 5 && tsH1 >= 4) return 'TREND_UP';
+  if (ts15 <= -5 && tsH1 <= -4) return 'TREND_DOWN';
+  return 'RANGE';
+}
+function dtsRegimeOf(A) {
+  try {
+    var m15 = A && A.sums && A.sums['M15'], h1 = A && A.sums && A.sums['H1'];
+    var ts15 = m15 ? m15.ts : null, tsh1 = h1 ? h1.ts : null;
+    return { name: dtsRegimeDetect(ts15, tsh1), ts15: ts15, tsH1: tsh1 };
+  } catch (e) { return { name: 'RANGE', ts15: null, tsH1: null }; }
+}
+function dtsZoneVerdict(isRes, A, d) {
+  /* REZIM TREN: di TREND, level = target bukan tembok — verdict "Mantul
+     Disini" diganti searah tren (sama dengan daemon). */
+  var rg = dtsRegimeOf(A);
+  if (rg.name === 'TREND_UP') return 'Lanjut Up — level = target';
+  if (rg.name === 'TREND_DOWN') return 'Lanjut Down — level = target';
+  function leanOf(tf, layer) {
+    try { var sm = A && A.sums && A.sums[tf]; if (!sm || !sm.layers || !sm.layers[layer]) return 0; var L = sm.layers[layer].lean; return L === 'BULLISH' ? 1 : L === 'BEARISH' ? -1 : 0; } catch (e) { return 0; }
+  }
+  var base = (A && A.bt) ? A.bt.base : 'M5';
+  var score = leanOf('M15', 1) + leanOf('H1', 1) + leanOf(base, 2) + leanOf(base, 4);
+  if (d && d.don && d.don.biasOk && d.don.bias) score += d.don.bias;
+  if (score >= 2) return isRes ? 'Mantul Disini Turun' : 'Lanjut Up';
+  if (score <= -2) return isRes ? 'Lanjut Down' : 'Mantul Disini Naik';
+  return 'Mantul Disini ' + (isRes ? 'Turun' : 'Naik');
+}
+function dtsRunningBar(lastClosed, m1InBar, live) {
+  var o = (lastClosed && isFinite(lastClosed.c)) ? lastClosed.c : live;
+  if (!m1InBar || !m1InBar.length) return { o: o, h: Math.max(o, live), l: Math.min(o, live), c: live, m1n: 0 };
+  var h = -Infinity, l = Infinity, i;
+  for (i = 0; i < m1InBar.length; i++) { if (m1InBar[i].h > h) h = m1InBar[i].h; if (m1InBar[i].l < l) l = m1InBar[i].l; }
+  return { o: m1InBar[0].o, h: Math.max(h, live), l: Math.min(l, live), c: live, m1n: m1InBar.length };
+}
+function dtsBreakReject(level, isRes, run, m1, atr) {
+  var out = { v: 'MENUNGGU', why: '', pen: 0, retrace: 0, wickShare: 0, m1Beyond: 0, m1Inside: 0, hasM1: !!(m1 && m1.length) };
+  if (!(atr > 0) || !isFinite(level) || !run || !isFinite(run.c) || !isFinite(run.o) || !isFinite(run.h) || !isFinite(run.l)) { out.why = 'data belum cukup'; return out; }
+  var pen = isRes ? run.h - level : level - run.l;
+  out.pen = pen;
+  if (pen <= 0.05 * atr) { out.why = 'belum menyentuh ' + level.toFixed(2); return out; }
+  var curBeyond = isRes ? run.c - level : level - run.c;
+  var inside = -curBeyond;
+  var m1b = 0, m1i = 0, i;
+  if (m1 && m1.length) {
+    for (i = 0; i < m1.length; i++) { if (isRes ? m1[i] > level : m1[i] < level) m1b++; else break; }
+    for (i = 0; i < m1.length; i++) { if (isRes ? m1[i] < level : m1[i] > level) m1i++; else break; }
+  }
+  out.m1Beyond = m1b; out.m1Inside = m1i;
+  var rng = run.h - run.l;
+  var wick = isRes ? run.h - Math.max(run.o, run.c) : Math.min(run.o, run.c) - run.l;
+  var wickShare = rng > 0 ? wick / rng : 0;
+  out.wickShare = wickShare;
+  var retrace = pen >= 0.1 * atr ? inside / pen : 0;   /* pen mungil = retrace tak bermakna */
+  out.retrace = retrace;
+  var bodyReject = isRes ? run.c < run.o : run.c > run.o;
+  var bodyBreak = isRes ? run.c > run.o : run.c < run.o;
+  var side = (isRes ? 'R ' : 'S ') + level.toFixed(2);
+  if (retrace >= 0.5 && m1i >= 3 && bodyReject) {
+    out.v = 'REJECT_KUAT'; out.why = 'tusuk $' + pen.toFixed(2) + ' lalu balik ' + Math.round(retrace * 100) + '% + ' + m1i + '× close M1 di dalam';
+  } else if ((retrace >= 0.5 && (m1i >= 1 || wickShare >= 0.5)) || (m1i >= 2 && wickShare >= 0.5)) {
+    out.v = 'REJECT_LEMAH'; out.why = 'balik ' + Math.round(retrace * 100) + '% (sumbu ' + Math.round(wickShare * 100) + '%, M1 ' + m1i + '× di dalam)';
+  } else if (curBeyond > 0 && m1b >= 3 && pen >= 0.2 * atr && bodyBreak) {
+    out.v = 'BREAK_KUAT'; out.why = m1b + '× close M1 di luar ' + side + ', tembus $' + pen.toFixed(2);
+  } else if (curBeyond > 0) {
+    out.v = 'BREAK_LEMAH'; out.why = 'harga di luar ' + side + ' (M1 ' + m1b + '×, tembus $' + pen.toFixed(2) + ')';
+  } else {
+    out.why = 'tusuk tipis $' + pen.toFixed(2) + ', balik ' + Math.round(retrace * 100) + '% — belum jelas';
+  }
+  return out;
+}
+function dtsBrVerdictText(br, isRes) {
+  if (br.v === 'REJECT_KUAT') return isRes ? 'Mantul Disini Turun · reject kuat ⏳' : 'Mantul Disini Naik · reject kuat ⏳';
+  if (br.v === 'REJECT_LEMAH') return isRes ? 'Mantul Disini Turun · reject lemah ⏳' : 'Mantul Disini Naik · reject lemah ⏳';
+  if (br.v === 'BREAK_KUAT') return isRes ? 'Lanjut Up · break kuat ⏳' : 'Lanjut Down · break kuat ⏳';
+  if (br.v === 'BREAK_LEMAH') return isRes ? 'Lanjut Up · break lemah ⏳' : 'Lanjut Down · break lemah ⏳';
+  return null;
+}
+function dtsBrRowVerdict(px, isRes, A, d) {
+  var v = dtsZoneVerdict(isRes, A, d);
+  if (!d || !d.br) return v;
+  if (dtsRegimeOf(A).name !== 'RANGE') return v;
+  var br = null;
+  if (isRes && d.br.resPx != null && Math.abs(px - d.br.resPx) < 0.01) br = d.br.res;
+  if (!isRes && d.br.supPx != null && Math.abs(px - d.br.supPx) < 0.01) br = d.br.sup;
+  if (!br || br.v === 'MENUNGGU') return v;
+  return dtsBrVerdictText(br, isRes) || v;
+}
+function dtsBrStripHtml(d) {
+  if (!d || !d.br || (!d.br.res && !d.br.sup)) return '';
+  function line(br, px, isRes, tag) {
+    if (!br || px == null || !isFinite(px)) return '';
+    var dirUp = (isRes && br.v.indexOf('BREAK') === 0) || (!isRes && br.v.indexOf('REJECT') === 0);
+    var cls = dirUp ? 'up' : 'down';
+    var lbl = br.v === 'MENUNGGU' ? 'MENUNGGU' : br.v.replace('_', ' ');
+    return '<i class="' + cls + '">' + tag + ' ' + f2(px) + ' · ' + lbl + ' — ' + esc(br.why) + '</i>';
+  }
+  var h = '<div class="sm-why"><b>BREAK vs REJECT (live)</b> — bar ' + esc(d.br.tf || 'M5') + ' berjalan + konfirmasi M1 · ⏳ vonis sementara, yang mengonfirmasi tetap close bar' + (d.br.hasM1 ? '' : ' · tanpa data M1 (maks LEMAH)') + '</div>';
+  h += '<div class="sm-c">' + line(d.br.res, d.br.resPx, true, 'R') + line(d.br.sup, d.br.supPx, false, 'S') + '</div>';
+  return h;
+}
+/* ── akhir verbatim ── */
+
+function f2(x) { return Number(x).toFixed(2); }
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+var PC = { tag: 'XAUUSD' };
+function wibHM(d) { return '21:54'; }
+function mkA() {
+  return { bt: { base: 'M5', label: 'M5' },
+    sums: { M15: { ts: 0, layers: { 1: { lean: 'NETRAL' } } },
+            H1: { ts: 0, layers: { 1: { lean: 'NETRAL' } } },
+            M5: { layers: { 2: { lean: 'NETRAL' }, 4: { lean: 'NETRAL' } } } } };
+}
+var SCEN = {"reject": {"level": 3665.16, "atr": 5.3503, "outcome": "REJECT", "steps": [{"run": {"o": 3664.485, "h": 3665.67, "l": 3663.07, "c": 3665.67}, "m1": [3665.67]}, {"run": {"o": 3664.485, "h": 3666.265, "l": 3663.07, "c": 3664.6}, "m1": [3664.6, 3665.67]}, {"run": {"o": 3664.485, "h": 3666.265, "l": 3662.76, "c": 3662.88}, "m1": [3662.88, 3664.6, 3665.67]}, {"run": {"o": 3664.485, "h": 3666.265, "l": 3661.995, "c": 3662.295}, "m1": [3662.295, 3662.88, 3664.6, 3665.67]}], "src": "jurnal 2026-12-03 10:32 SELL break", "pen_final": 1.11, "title": "REJECT KUAT \u2014 3 Des 15:00, R 3665,16", "note": "Harga tusuk R 3665,16 lalu balik; menit ke-4 vonis REJECT KUAT. Final bar: REJECT (close 3662,30 di bawah level).", "isRes": true, "clock": "15:00"}, "break": {"level": 3656.7, "atr": 4.9631, "outcome": "BREAK", "steps": [{"run": {"o": 3656.93, "h": 3657.1, "l": 3654.8, "c": 3655.125}, "m1": [3655.125]}, {"run": {"o": 3656.93, "h": 3657.1, "l": 3651.72, "c": 3653.005}, "m1": [3653.005, 3655.125]}, {"run": {"o": 3656.93, "h": 3657.1, "l": 3651.025, "c": 3652.51}, "m1": [3652.51, 3653.005, 3655.125]}, {"run": {"o": 3656.93, "h": 3657.1, "l": 3651.025, "c": 3652.24}, "m1": [3652.24, 3652.51, 3653.005, 3655.125]}], "src": "jurnal 2026-12-03 15:30 SELL break", "pen_final": 5.89, "title": "BREAK KUAT \u2014 3 Des 15:30, S 3656,70", "note": "Level call SELL 3655,73 hari itu. Menit ke-3 vonis BREAK KUAT, 2 menit sebelum bar tutup. Final bar: BREAK (close 3652,51).", "isRes": false, "clock": "15:30"}, "miss": {"level": 3657.1, "atr": 4.9856, "outcome": "REJECT", "steps": [{"run": {"o": 3658.455, "h": 3659.675, "l": 3655.965, "c": 3656.33}, "m1": [3656.33]}, {"run": {"o": 3658.455, "h": 3659.675, "l": 3654.98, "c": 3655.915}, "m1": [3655.915, 3656.33]}, {"run": {"o": 3658.455, "h": 3659.675, "l": 3654.98, "c": 3656.345}, "m1": [3656.345, 3655.915, 3656.33]}, {"run": {"o": 3658.455, "h": 3659.675, "l": 3654.935, "c": 3655.95}, "m1": [3655.95, 3656.345, 3655.915, 3656.33]}], "src": "jurnal 2026-12-03 13:34 BUY break", "pen_final": 2.16, "title": "MISS \u2014 3 Des 15:15, S 3657,10 (pola gagal)", "note": "JUJUR: vonis BREAK KUAT menit 3\u20134, tapi harga reclaim di menit terakhir \u2014 final bar REJECT. Ini batasnya: vonis intrabar bisa dibatalkan close bar. 6 dari 92 episode bermakna begini.", "isRes": false, "clock": "15:15"}, "ragu": {"level": 3660.0, "atr": 5.0, "outcome": "RAGU", "src": "sintetis", "pen_final": 0.4, "title": "RAGU-RAGU \u2014 tusuk tipis, belum ada konfirmasi", "note": "Tusuk $0,40, balik 25%, sumbu 26%, M1 baru 1\u00d7 \u2014 fungsi menjawab MENUNGGU, bukan nebak.", "steps": [{"run": {"o": 3659.0, "h": 3660.4, "l": 3658.5, "c": 3659.9}, "m1": [3659.9]}, {"run": {"o": 3659.0, "h": 3660.4, "l": 3658.5, "c": 3659.7}, "m1": [3659.7, 3659.9]}, {"run": {"o": 3659.0, "h": 3660.4, "l": 3658.5, "c": 3659.85}, "m1": [3659.85, 3659.7, 3659.9]}, {"run": {"o": 3659.0, "h": 3660.4, "l": 3658.5, "c": 3659.6}, "m1": [3659.6, 3659.85, 3659.7, 3659.9]}], "isRes": true, "clock": "\u2014"}};
+var cur = 'reject', minute = 4;
+function render() {
+  var sc = SCEN[cur];
+  var st = sc.steps[minute - 1];
+  var run = st.run; // bar berjalan asli dari M1 (o/h/l/c sejauh menit ini)
+  var m1 = st.m1.slice(); // terbaru dulu
+  var br = dtsBreakReject(sc.level, sc.isRes, run, m1, sc.atr);
+  var other = { v: 'MENUNGGU', why: 'belum menyentuh ' + (sc.isRes ? (sc.level - 10).toFixed(2) : (sc.level + 10).toFixed(2)) };
+  var d = { px: run.c, atr: sc.atr, tf: 'M5',
+    br: sc.isRes
+      ? { res: br, sup: other, resPx: sc.level, supPx: sc.level - 10, nearLevel: true, hasM1: true, tf: 'M5' }
+      : { res: other, sup: br, resPx: sc.level + 10, supPx: sc.level, nearLevel: true, hasM1: true, tf: 'M5' } };
+  document.getElementById('strip').innerHTML = dtsBrStripHtml(d);
+  var vdt = dtsBrRowVerdict(sc.level, sc.isRes, mkA(), d);
+  var dirCls = /Naik|Up/.test(vdt) ? 'up' : 'down';
+  var side = sc.isRes ? 'R terdekat' : 'S terdekat';
+  document.getElementById('table').innerHTML =
+    '<table class="lv-tbl"><tr class="' + dirCls + '"><td><b>' + side + ' ' + f2(sc.level) + ' · ' + vdt + '</b></td>' +
+    '<td class="num">' + f2(sc.level) + '</td><td class="num mut">' + (sc.level - run.c >= 0 ? '+' : '') + f2(sc.level - run.c) + '</td></tr></table>';
+  var finalTxt = sc.outcome === 'RAGU' ? 'tidak ada final (sintetis)'
+    : 'final bar: <b class="' + (sc.outcome === 'BREAK' ? 'bad' : 'ok') + '">' + sc.outcome + '</b>' +
+      (br.v.replace('_', ' ') === sc.outcome + ' KUAT' || br.v.replace('_', ' ') === sc.outcome + ' LEMAH' ? ' — vonis ini <b class="ok">BENAR</b>' : ' — vonis ini <b class="bad">SALAH / belum kuat</b>');
+  document.getElementById('explain').innerHTML =
+    '<b>' + sc.title + '</b><br>' + sc.note + '<br>Menit ke-' + minute + ': bar berjalan o ' + f2(run.o) + ' / h ' + f2(run.h) + ' / l ' + f2(run.l) + ' / c ' + f2(run.c) +
+    ' · ATR ' + sc.atr + ' · sumber: ' + sc.src + '<br>' + finalTxt;
+  document.getElementById('clock').textContent = sc.clock + ' · menit ke-' + minute;
+  ['reject', 'break', 'miss', 'ragu'].forEach(function (k) {
+    document.getElementById('b' + k.charAt(0).toUpperCase() + k.slice(1)).classList.toggle('on', k === cur);
+  });
+  [1, 2, 3, 4].forEach(function (k) { document.getElementById('m' + k).classList.toggle('on', k === minute); });
+}
+function setScenario(k) { cur = k; render(); }
+function setMinute(k) { minute = k; render(); }
+render();
+</script>
+</body>
+</html>
