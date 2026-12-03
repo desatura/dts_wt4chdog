@@ -2503,14 +2503,12 @@ function dtsSrPanelHtml(d, A) {
     h += '<div class="sm-why"><b>' + esc(label) + '</b></div>';
     h += '<div class="sm-c">' + (chips.length ? chips.join('') : chip('&mdash;')) + '</div>';
   }
-  /* Tabel level ringkas (Dody 1 Des 2026: 15 chip berderet bikin puyeng): hanya 2 level terdekat
-     di atas + 2 di bawah harga, urut dari yang terdekat. Kolom: level | harga | jarak | sentuh
-     (N×; ⚠ bila >=3 = sering ditabrak, makin tipis). Level jauh disembunyikan. */
+  /* Tabel level LENGKAP (Dody 3 Des 2026: "tampilin semua level" — membatalkan
+     potongan 2 atas + 2 bawah dari 1 Des): semua baris tampil, urut harga
+     tertinggi di atas. Kolom: level | harga | jarak | sentuh
+     (N×; ⚠ bila >=3 = sering ditabrak, makin tipis). */
   function lvlTable(label, rows) {
-    var above = rows.filter(function (r) { return r.px > d.px; }).sort(function (a, b) { return a.px - b.px; }).slice(0, 2);
-    var below = rows.filter(function (r) { return r.px < d.px; }).sort(function (a, b) { return b.px - a.px; }).slice(0, 2);
-    /* Susun harga tertinggi di atas, terendah di bawah (Dody 1 Des 2026). */
-    var list = above.concat(below).sort(function (a, b) { return b.px - a.px; });
+    var list = rows.slice().sort(function (a, b) { return b.px - a.px; });
     if (!list.length) { group(label, []); return; }
     var t = '<div class="sm-why"><b>' + esc(label) + '</b></div><table class="lv-tbl">';
     list.forEach(function (r) {
