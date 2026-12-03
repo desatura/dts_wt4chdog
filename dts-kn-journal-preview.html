@@ -40,6 +40,17 @@
     <div class="note">Tombol di atas cuma simulasi dengan data contoh — di halaman live, jurnal terisi otomatis tiap kali arah / status / entry konsensus berubah (bukan tiap render, supaya tidak spam). Tersimpan di HP ini (localStorage), maks 10 entri, display-only.</div>
   </div>
 
+  <div class="panel">
+    <div class="note" style="margin-top:0">Harga demo: <b id="pxNow" style="color:#e5e7eb">3660.10</b> — kolom <b>Hasil</b> di tabel mengikuti harga ini (di halaman live, harga asli). Coba gerakkan harga ke level entri terbaru:</div>
+    <div style="margin-top:8px">
+      <button id="btnEntry" class="ghost">Ke entry</button>
+      <button id="btnTp1" class="ghost">Ke TP1</button>
+      <button id="btnTp2" class="ghost">Ke TP2</button>
+      <button id="btnSl" class="ghost">Ke SL</button>
+    </div>
+    <div class="note">Hasil akhir (TP1/TP2/SL kena) langsung terkunci di entrinya — harga balik pun tidak mengubahnya. Entri yang masih MENUNGGU ENTRY / MASIH AKTIF terus ikut harga.</div>
+  </div>
+
   <div class="panel" id="out"></div>
 
   <p class="note">Cara pakai nanti: buka dts.html, biarkan jalan — tiap kali konsensus berubah (mis. BUY VALID → WAIT, atau berbalik jadi SELL), satu baris baru muncul di atas tabel. Bandingkan kolom Entry/SL/TP1 dengan harga setelahnya untuk menilai: voter mana yang paling sering benar.</p>
@@ -97,20 +108,49 @@
     dtsKnJournalSave(list);
     return list;
   }
+  /* Hasil tiap entri terhadap harga live (px) — disalin dari dts.html staging.
+     TP/SL yang sudah kena DIKUNCI (x.out) supaya tidak berubah lagi. */
+  function dtsKnJournalOutcome(x, px) {
+    var none = { label: '—', cls: 'mut', r: null, term: false };
+    if (!x || (x.side !== 'BUY' && x.side !== 'SELL')) return none;
+    if (x.entry == null || x.sl == null || x.tp == null || px == null || !isFinite(px)) return none;
+    var risk = Math.abs(x.entry - x.sl);
+    if (!(risk > 0)) return none;
+    var dir = x.side === 'BUY' ? 1 : -1;
+    if (x.tp2 != null && (px - x.tp2) * dir >= 0) return { label: 'TP2 KENA', cls: 'g', r: Math.abs(x.tp2 - x.entry) / risk, term: true };
+    if ((px - x.tp) * dir >= 0) return { label: 'TP1 KENA', cls: 'g', r: Math.abs(x.tp - x.entry) / risk, term: true };
+    if ((x.sl - px) * dir >= 0) return { label: 'SL KENA', cls: 'r', r: -1, term: true };
+    if ((px - x.entry) * dir >= 0) return { label: 'MASIH AKTIF', cls: 'y', r: null, term: false };
+    return { label: 'MENUNGGU ENTRY', cls: 'mut', r: null, term: false };
+  }
+  function dtsKnJournalRefresh(list, px) {
+    if (!list || px == null) return list;
+    var changed = false;
+    list.forEach(function (x) {
+      if (x.out) return;
+      var o = dtsKnJournalOutcome(x, px);
+      if (o.term) { x.out = o.label; x.outT = Date.now(); x.outR = o.r; changed = true; }
+    });
+    if (changed) dtsKnJournalSave(list);
+    return list;
+  }
   function dtsKnJournalClear() {
     knJCache = [];
     try { localStorage.removeItem(KNJ_KEY); } catch (e) {}
     var w = document.getElementById('knJWrap');
     if (w) w.innerHTML = dtsKnJournalHtml([]);
   }
-  function dtsKnJournalHtml(list) {
-    var h = '<div id="knJWrap"><div class="sm-why"><b>📓 JURNAL KONSENSUS</b> — 10 terakhir, tersimpan di HP ini. Dicatat saat arah / status / entry berubah, jadi bisa dipelajari: siapa voternya, apa katanya, lalu harga ke mana.</div>';
+  function dtsKnJournalHtml(list, px) {
+    dtsKnJournalRefresh(list, px);
+    var h = '<div id="knJWrap"><div class="sm-why"><b>📓 JURNAL KONSENSUS</b> — 10 terakhir, tersimpan di HP ini. Dicatat saat arah / status / entry berubah, jadi bisa dipelajari: siapa voternya, apa katanya, lalu harga ke mana. Kolom <b>Hasil</b> mengikuti harga live: MENUNGGU ENTRY / MASIH AKTIF / TP1–TP2 KENA / SL KENA.</div>';
     if (!list || !list.length) return h + '<div class="sm-why">Belum ada entri — jurnal terisi begitu konsensus berubah.</div></div>';
-    h += '<div class="jw"><table class="jt"><tr><th>WIB</th><th>Arah</th><th>Setuju</th><th>Entry</th><th>SL</th><th>TP1</th><th>RR</th><th>Status</th></tr>';
+    h += '<div class="jw"><table class="jt"><tr><th>WIB</th><th>Arah</th><th>Setuju</th><th>Entry</th><th>SL</th><th>TP1</th><th>RR</th><th>Status</th><th>Hasil</th></tr>';
     list.forEach(function (x) {
       var dirC = x.side === 'BUY' ? 'g' : x.side === 'SELL' ? 'r' : 'y';
-      h += '<tr><td>' + esc(wibDT(x.t)) + '</td><td class="' + dirC + '"><b>' + (x.side || '—') + '</b></td><td>' + x.nA + '/' + x.nU + ' · ' + Math.round(x.share * 100) + '%</td><td>' + f2(x.entry) + '</td><td>' + f2(x.sl) + '</td><td>' + f2(x.tp) + '</td><td>' + (x.rr != null ? '1:' + x.rr.toFixed(2) : '—') + '</td><td>' + esc(x.st) + (x.score != null ? ' · ' + x.score : '') + '</td></tr>';
-      h += '<tr><td colspan="8" style="text-align:left;color:#9ca3af">Voter: ' + esc(x.votes || '—') + ' · harga saat itu ' + f2(x.px) + '</td></tr>';
+      var o = x.out ? { label: x.out, cls: x.out.indexOf('SL') === 0 ? 'r' : 'g', r: x.outR } : dtsKnJournalOutcome(x, px);
+      var outTxt = o.label + (o.r != null ? ' ' + (o.r > 0 ? '+' : '') + o.r.toFixed(2) + 'R' : '');
+      h += '<tr><td>' + esc(wibDT(x.t)) + '</td><td class="' + dirC + '"><b>' + (x.side || '—') + '</b></td><td>' + x.nA + '/' + x.nU + ' · ' + Math.round(x.share * 100) + '%</td><td>' + f2(x.entry) + '</td><td>' + f2(x.sl) + '</td><td>' + f2(x.tp) + '</td><td>' + (x.rr != null ? '1:' + x.rr.toFixed(2) : '—') + '</td><td>' + esc(x.st) + (x.score != null ? ' · ' + x.score : '') + '</td><td class="' + o.cls + '"><b>' + esc(outTxt) + '</b></td></tr>';
+      h += '<tr><td colspan="9" style="text-align:left;color:#9ca3af">Voter: ' + esc(x.votes || '—') + ' · harga saat itu ' + f2(x.px) + (x.outT ? ' · hasil ' + esc(wibDT(x.outT)) : '') + '</td></tr>';
     });
     h += '</table></div><div class="sm-why"><a id="knJClear">Hapus jurnal</a></div></div>';
     return h;
@@ -147,11 +187,23 @@
     { at: now - 3 * 60000, px: 3660.10, res: mkRes('BUY', 3660.10, 3657.30, 3665.80, 3671.20, 2.04, 76, 'SIAP — 3/6 engine setuju BUY — tunggu harga masuk koridor', 3, 6, 0.75, ROWS_BUY) }
   ];
   var idx = 0;
+  var demoPx = 3660.10;
   function render(list) {
-    document.getElementById('out').innerHTML = dtsKnJournalHtml(list);
+    document.getElementById('out').innerHTML = dtsKnJournalHtml(list, demoPx);
+    document.getElementById('pxNow').textContent = f2(demoPx);
     var cb = document.getElementById('knJClear');
     if (cb) cb.onclick = function () { dtsKnJournalClear(); render(dtsKnJournalLoad()); };
   }
+  function moveDemoTo(key) {
+    var list = dtsKnJournalLoad();
+    if (!list.length || list[0][key] == null) return;
+    demoPx = list[0][key];
+    render(list);
+  }
+  document.getElementById('btnEntry').addEventListener('click', function () { moveDemoTo('entry'); });
+  document.getElementById('btnTp1').addEventListener('click', function () { moveDemoTo('tp'); });
+  document.getElementById('btnTp2').addEventListener('click', function () { moveDemoTo('tp2'); });
+  document.getElementById('btnSl').addEventListener('click', function () { moveDemoTo('sl'); });
   function pushNext() {
     if (idx >= SAMPLES.length) return null;
     var s = SAMPLES[idx++];
