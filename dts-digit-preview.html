@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tester Digit — Pantul saat Sideways (Preview)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b1220; color: #e5e7eb; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 14px 12px 40px; }
+  h1 { font-size: 20px; margin: 4px 0 2px; }
+  .sub { color: #9ca3af; font-size: 13px; margin: 0 0 12px; line-height: 1.5; }
+  .sub b { color: #fbbf24; }
+  .panel { background: #111827; border: 1px solid #1f2937; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+  .fld { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #9ca3af; }
+  .fld input { background: #0b1220; color: #e5e7eb; border: 1px solid #374151; border-radius: 6px; padding: 7px 8px; font-size: 14px; width: 110px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .fld input.wide { width: 150px; }
+  button { background: #22d3ee; color: #082f49; border: 0; border-radius: 8px; padding: 9px 18px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: wait; }
+  #st { font-size: 13px; color: #9ca3af; margin-left: 8px; }
+  #st.err { color: #f87171; }
+  .verdict { border-radius: 10px; padding: 12px; margin-bottom: 12px; font-size: 15px; line-height: 1.5; }
+  .verdict b { font-size: 18px; }
+  .verdict.ok { background: #052e1b; border: 1px solid #34d399; }
+  .verdict.no { background: #2e0a0a; border: 1px solid #f87171; }
+  .verdict.na { background: #2e2305; border: 1px solid #fbbf24; }
+  .meta { font-size: 13px; color: #9ca3af; line-height: 1.7; }
+  .meta b { color: #e5e7eb; }
+  h2 { font-size: 15px; margin: 16px 0 6px; color: #22d3ee; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border-bottom: 1px solid #1f2937; padding: 5px 6px; text-align: right; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: #9ca3af; font-weight: 600; }
+  .note { font-size: 12px; color: #9ca3af; line-height: 1.6; margin-top: 10px; }
+  .src { font-size: 12px; color: #fbbf24; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🔢 Tester Digit — Pantul saat Sideways</h1>
+  <p class="sub">Preview — nantinya jadi tab seperti Paper di dts.html. Uji klaim digit harga apa pun ke data asli.
+  Data: <b>PAXG (proxy XAU) — Binance, bukan OANDA</b>.</p>
+
+  <div class="panel">
+    <div class="row">
+      <label class="fld">Digit yang diuji
+        <input id="inDigits" class="wide" value="3,7" spellcheck="false">
+      </label>
+      <label class="fld">Hari ke belakang
+        <input id="inDays" type="number" value="90" min="5" max="365">
+      </label>
+      <label class="fld">K sideways (×ATR)
+        <input id="inK" type="number" step="0.5" value="3.0">
+      </label>
+      <label class="fld">B pantul (×ATR)
+        <input id="inB" type="number" step="0.25" value="0.75">
+      </label>
+      <label class="fld">N bar pantul
+        <input id="inN" type="number" value="6" min="1" max="24">
+      </label>
+      <label class="fld">Toleransi ($)
+        <input id="inTol" type="number" step="0.1" value="0.5">
+      </label>
+      <label class="fld">Simulasi MC
+        <input id="inMc" type="number" step="1000" value="10000">
+      </label>
+      <button id="btnUji">Uji</button>
+      <span id="st"></span>
+    </div>
+  </div>
+
+  <div id="out"></div>
+</div>
+
+<script id="digit-core">
+/* ── Tester Digit — logika inti (port EXACT digit-tester.py) ──
+   Fungsi pure, tanpa DOM — bisa diekstrak & dites di node.
+   Metode: ATR14 Wilder; sideways = range 20 bar terakhir < K x ATR14;
+   sentuhan = pendekatan baru (bar sebelumnya belum menyentuh) dalam toleransi
+   dari level bulat; pantul = berbalik >= B x ATR14 dalam N bar berikut;
+   event yang melewati gap > 4 jam dibuang. */
+var DIGIT_MC_SEED = 20261203;
+var DIGIT_MAX_BARS = 5000;
+
+function digitRoundHalfEven(x) {
+  var f = Math.floor(x), d = x - f;
+  if (d < 0.5) return f;
+  if (d > 0.5) return f + 1;
+  return (f % 2 === 0) ? f : f + 1;
+}
+function digitFmtG(v) { return String(v); }
+function digitPct(b, n) { return n ? 100 * b / n : 0; }
+function digitErf(x) {
+  var s = x < 0 ? -1 : 1;
+  x = Math.abs(x);
+  var t = 1 / (1 + 0.3275911 * x);
+  var y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+  return s * y;
+}
+function digitNormSf(z) { return 1 - 0.5 * (1 + digitErf(z / Math.SQRT2)); }
+function digitZtest(p1, n1, p2, n2) {
+  if (n1 < 5 || n2 < 5) return [NaN, NaN];
+  var p = (p1 * n1 + p2 * n2) / (n1 + n2);
+  var se = Math.sqrt(p * (1 - p) * (1 / n1 + 1 / n2));
+  if (!se) return [NaN, NaN];
+  var z = (p1 - p2) / se;
+  return [z, 2 * digitNormSf(Math.abs(z))];
+}
+function digitBhQvalues(pvals) {
+  var m = pvals.length;
+  var vals = pvals.map(function (p) { return (p !== p) ? 1 : p; });
+  var order = [];
+  for (var i = 0; i < m; i++) order.push(i);
+  order.sort(function (a, b) { return vals[a] - vals[b]; });
+  var q = [];
+  for (var k = 0; k < m; k++) q.push(0);
+  var prev = 1;
+  for (var rank = m; rank >= 1; rank--) {
+    var idx = order[rank - 1];
+    var v = Math.min(prev, vals[idx] * m / rank);
+    q[idx] = v; prev = v;
+  }
+  return q;
+}
+function digitMulberry32(seed) {
+  var a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    var t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function digitAtrWilder(cs, n) {
+  n = n || 14;
+  var trs = [], atr = [], i;
+  if (cs.length < n) { for (i = 0; i < cs.length; i++) atr.push(null); return atr; }
+  for (i = 0; i < cs.length; i++) {
+    if (i === 0) trs.push(cs[i].h - cs[i].l);
+    else {
+      var pc = cs[i - 1].c;
+      trs.push(Math.max(cs[i].h - cs[i].l, Math.abs(cs[i].h - pc), Math.abs(cs[i].l - pc)));
+    }
+  }
+  for (i = 0; i < cs.length; i++) atr.push(null);
+  var s = 0;
+  for (i = 0; i < n; i++) s += trs[i];
+  atr[n - 1] = s / n;
+  for (i = n; i < cs.length; i++) atr[i] = (atr[i - 1] * (n - 1) + trs[i]) / n;
+  return atr;
+}
+function digitParseDigits(s) {
+  if (s === null || s === undefined) return null;
+  var parts = String(s).split(',');
+  var out = [], seen = {};
+  for (var i = 0; i < parts.length; i++) {
+    var t = parts[i].trim();
+    if (!/^[0-9]$/.test(t)) return null;
+    var d = +t;
+    if (!seen[d]) { seen[d] = 1; out.push(d); }
+  }
+  out.sort(function (a, b) { return a - b; });
+  return out.length ? out : null;
+}
+function digitCollectEvents(cs, atr, ratio, thrGrid, multGrid, bars, tol) {
+  var n = cs.length, res = {};
+  function hasBigGap(i) {
+    var end = Math.min(i + bars, n - 1);
+    for (var j = i; j < end; j++) {
+      if (cs[j + 1].t - cs[j].t > 4 * 3600 * 1000) return true;
+    }
+    return false;
+  }
+  for (var i = 20; i < n - bars; i++) {
+    if (hasBigGap(i)) continue;
+    var a = atr[i];
+    if (!a) continue;
+    var touches = [];
+    var L = digitRoundHalfEven(cs[i].l);
+    if (Math.abs(cs[i].l - L) <= tol && Math.abs(cs[i - 1].l - L) > tol) touches.push([L % 10, 'sup']);
+    L = digitRoundHalfEven(cs[i].h);
+    if (Math.abs(cs[i].h - L) <= tol && Math.abs(cs[i - 1].h - L) > tol) touches.push([L % 10, 'res']);
+    if (!touches.length) continue;
+    var hiFwd = -Infinity, loFwd = Infinity;
+    for (var k = i + 1; k <= i + bars; k++) {
+      if (cs[k].h > hiFwd) hiFwd = cs[k].h;
+      if (cs[k].l < loFwd) loFwd = cs[k].l;
+    }
+    for (var ti = 0; ti < thrGrid.length; ti++) {
+      var thr = thrGrid[ti];
+      var reg = ((ratio[i] !== null && ratio[i] !== undefined && ratio[i] < thr) ? 'sideways' : 'non-sideways') + '@' + digitFmtG(thr);
+      for (var mi = 0; mi < multGrid.length; mi++) {
+        var mult = multGrid[mi];
+        for (var q = 0; q < touches.length; q++) {
+          var d = touches[q][0], side = touches[q][1];
+          var bounced = side === 'sup' ? (hiFwd >= cs[i].l + mult * a) : (loFwd <= cs[i].h - mult * a);
+          var key = reg + '|' + mult + '|' + d;
+          var e = res[key] || (res[key] = [0, 0]);
+          e[0]++; e[1] += bounced ? 1 : 0;
+        }
+      }
+    }
+  }
+  return res;
+}
+function digitAgg(res, reg, mult, digits) {
+  var nn = 0, bb = 0;
+  for (var i = 0; i < digits.length; i++) {
+    var e = res[reg + '|' + mult + '|' + digits[i]] || [0, 0];
+    nn += e[0]; bb += e[1];
+  }
+  return [nn, bb];
+}
+function digitMonteCarlo(ns, pooled, obsBestSingle, obsTargetRate, targetN, sims) {
+  var rng = digitMulberry32(DIGIT_MC_SEED);
+  var cntSingle = 0, cntPair = 0, bestSingles = [], bestPairs = [];
+  for (var s = 0; s < sims; s++) {
+    var rates = [];
+    for (var d = 0; d < 10; d++) {
+      var nn = ns[d], c = 0;
+      if (nn === 0) { rates.push(0); continue; }
+      for (var k = 0; k < nn; k++) { if (rng() < pooled) c++; }
+      rates.push(c / nn);
+    }
+    var mx = Math.max.apply(null, rates);
+    bestSingles.push(mx);
+    if (mx >= obsBestSingle) cntSingle++;
+    if (targetN >= 100) {
+      var bestPair = 0;
+      for (var a = 0; a < 10; a++) for (var b = a + 1; b < 10; b++) {
+        var nn2 = ns[a] + ns[b];
+        if (nn2 < 100) continue;
+        var r2 = (rates[a] * ns[a] + rates[b] * ns[b]) / nn2;
+        if (r2 > bestPair) bestPair = r2;
+      }
+      bestPairs.push(bestPair);
+      if (bestPair >= obsTargetRate) cntPair++;
+    }
+  }
+  bestSingles.sort(function (a, b) { return a - b; });
+  bestPairs.sort(function (a, b) { return a - b; });
+  return {
+    pSingle: cntSingle / sims,
+    pPair: targetN >= 100 ? cntPair / sims : null,
+    medianBestSingle: bestSingles[Math.floor(sims / 2)],
+    medianBestPair: targetN >= 100 ? bestPairs[Math.floor(bestPairs.length / 2)] : null,
+    method: 'binomial eksak (seeded)'
+  };
+}
+function digitAnalyze(csIn, o) {
+  var cs = csIn.slice().sort(function (a, b) { return a.t - b.t; });
+  var digits = o.digits, K = o.sideways, B = o.bounce, bars = o.bars, tol = o.tolerance, sims = o.mc;
+  var n = cs.length;
+  var others = [];
+  for (var d0 = 0; d0 < 10; d0++) if (digits.indexOf(d0) < 0) others.push(d0);
+  var dlabel = digits.join('&');
+  if (n < 100) {
+    return { verdict: 'BELUM BISA DISIMPULKAN', why: 'hanya ' + n + ' bar, data terlalu sedikit.', tooFew: true, n: n, digits: digits, dlabel: dlabel };
+  }
+  var atr = digitAtrWilder(cs, 14);
+  var atrVals = atr.filter(function (a) { return a !== null; }).sort(function (a, b) { return a - b; });
+  var atrMed = atrVals[Math.floor(atrVals.length / 2)];
+  var ratio = [], i, j;
+  for (i = 0; i < n; i++) ratio.push(null);
+  for (i = 19; i < n; i++) {
+    var hi = -Infinity, lo = Infinity;
+    for (j = i - 19; j <= i; j++) { if (cs[j].h > hi) hi = cs[j].h; if (cs[j].l < lo) lo = cs[j].l; }
+    if (atr[i]) ratio[i] = (hi - lo) / atr[i];
+  }
+  var thrGrid = [], seen = {};
+  [K, K + 0.5].forEach(function (v) { var k = String(v); if (!seen[k]) { seen[k] = 1; thrGrid.push(v); } });
+  thrGrid.sort(function (a, b) { return a - b; });
+  var multGrid = []; seen = {};
+  [0.5, 0.75, 1.0, B].forEach(function (v) { var k = String(v); if (!seen[k]) { seen[k] = 1; multGrid.push(v); } });
+  multGrid.sort(function (a, b) { return a - b; });
+  var res = digitCollectEvents(cs, atr, ratio, thrGrid, multGrid, bars, tol);
+  var regP = 'sideways@' + digitFmtG(K);
+  var regPns = 'non-sideways@' + digitFmtG(K);
+  var all10 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+  var tb = digitAgg(res, regP, B, digits);
+  var nt = tb[0], bt = tb[1];
+  var tt = digitAgg(res, regP, B, all10);
+  var totN = tt[0], totB = tt[1];
+  var no = totN - nt, bo = totB - bt;
+  var pt = digitPct(bt, nt), po = digitPct(bo, no);
+  var p1 = nt ? bt / nt : 0, p2 = no ? bo / no : 0;
+  var zp = digitZtest(p1, nt, p2, no);
+  var z = zp[0], pRaw = zp[1];
+  var pBonf = (pRaw !== pRaw) ? NaN : Math.min(1, pRaw * 10);
+  var diff = 100 * (p1 - p2);
+  var pvals = [], rows = [];
+  for (var d = 0; d < 10; d++) {
+    var e = res[regP + '|' + B + '|' + d] || [0, 0];
+    var nn = e[0], bb = e[1];
+    var nO = totN - nn, bO = totB - bb;
+    var r1 = nn ? bb / nn : 0, r2 = nO ? bO / nO : 0;
+    var zd = digitZtest(r1, nn, r2, nO);
+    pvals.push(zd[1]);
+    rows.push({ d: d, n: nn, b: bb, rate: digitPct(bb, nn), otherRate: digitPct(bO, nO), diff: 100 * (r1 - r2), z: zd[0], p: zd[1] });
+  }
+  var qs = digitBhQvalues(pvals);
+  for (var qi = 0; qi < 10; qi++) { rows[qi].pBonf = (rows[qi].p !== rows[qi].p) ? NaN : Math.min(1, rows[qi].p * 10); rows[qi].q = qs[qi]; }
+  var obsBestSingle = 0;
+  for (var ri = 0; ri < 10; ri++) if (rows[ri].n > 0 && rows[ri].rate / 100 > obsBestSingle) obsBestSingle = rows[ri].rate / 100;
+  var ns = [];
+  for (var ni = 0; ni < 10; ni++) ns.push((res[regP + '|' + B + '|' + ni] || [0, 0])[0]);
+  var pooled = totN ? totB / totN : 0;
+  var mc = totN ? digitMonteCarlo(ns, pooled, obsBestSingle, p1, nt, sims) : null;
+  var tc = digitAgg(res, regPns, B, digits);
+  var ntC = tc[0], btC = tc[1];
+  var ttc = digitAgg(res, regPns, B, all10);
+  var totNC = ttc[0], totBC = ttc[1];
+  var noC = totNC - ntC, boC = totBC - btC;
+  var p1c = ntC ? btC / ntC : 0, p2c = noC ? boC / noC : 0;
+  var zc = digitZtest(p1c, ntC, p2c, noC);
+  var diffC = 100 * (p1c - p2c);
+  var verdict, why;
+  if (nt < 30) {
+    verdict = 'BELUM BISA DISIMPULKAN';
+    why = 'n target hanya ' + nt + ' (< 30) — sampel terlalu kecil untuk memutuskan.';
+  } else if (diff > 0 && pRaw < 0.05 && pBonf < 0.05) {
+    verdict = 'TERBUKTI';
+    why = 'digit ' + dlabel + ' memantul ' + diff.toFixed(1) + ' poin lebih sering (p mentah ' + pRaw.toFixed(4) + ', p Bonferroni ' + pBonf.toFixed(4) + ').';
+  } else {
+    verdict = 'TIDAK TERBUKTI';
+    if (diff <= 0) {
+      why = 'digit ' + dlabel + ' malah memantul ' + Math.abs(diff).toFixed(1) + ' poin LEBIH JARANG dari digit lain (p = ' + pRaw.toFixed(3) + ') — arahnya berlawanan dengan klaim.';
+    } else if (pRaw >= 0.05) {
+      why = 'selisih hanya ' + (diff >= 0 ? '+' : '') + diff.toFixed(1) + ' poin, p mentah ' + pRaw.toFixed(3) + ' (tidak signifikan bahkan sebelum koreksi).';
+    } else {
+      why = 'signifikan mentah (p = ' + pRaw.toFixed(4) + ') tapi gugur setelah koreksi seleksi (p Bonferroni ' + pBonf.toFixed(3) + ') — kemungkinan hanya pemenang lomba 10 digit.';
+    }
+  }
+  var grid = [], nSameDir = 0;
+  for (var gi = 0; gi < thrGrid.length; gi++) {
+    for (var gj = 0; gj < multGrid.length; gj++) {
+      var thr = thrGrid[gi], mult = multGrid[gj];
+      var reg = 'sideways@' + digitFmtG(thr);
+      var ag = digitAgg(res, reg, mult, digits);
+      var tg = digitAgg(res, reg, mult, all10);
+      var ogN = tg[0] - ag[0], ogB = tg[1] - ag[1];
+      var rT = ag[0] ? ag[1] / ag[0] : 0, rO = ogN ? ogB / ogN : 0;
+      var pg = digitZtest(rT, ag[0], rO, ogN)[1];
+      var dg = 100 * (rT - rO);
+      if (dg > 0) nSameDir++;
+      grid.push({ thr: thr, mult: mult, targetRate: digitPct(ag[1], ag[0]), targetN: ag[0], otherRate: digitPct(ogB, ogN), otherN: ogN, diff: dg, p: pg });
+    }
+  }
+  var maksud;
+  if (verdict === 'TERBUKTI') {
+    maksud = 'Digit ' + dlabel + ' benar-benar memantul lebih sering saat sideways di periode ini — tapi ini baru satu periode; sebelum dipakai trading perlu validasi out-of-sample dan aturan entry/SL/TP.';
+  } else if (verdict === 'BELUM BISA DISIMPULKAN') {
+    maksud = 'Data tidak cukup untuk memutuskan — tambah periode (hari lebih besar) atau longgarkan definisi sideways (K lebih besar).';
+  } else {
+    maksud = 'Digit ' + dlabel + ' tidak istimewa — jangan pakai sebagai level entry. Dari 10 digit, selalu ada yang kelihatan paling tinggi hanya karena acak; itu bukan edge.';
+  }
+  return {
+    verdict: verdict, why: why, maksud: maksud, n: n, t0: cs[0].t, t1: cs[n - 1].t,
+    atrMed: atrMed, digits: digits, others: others, dlabel: dlabel,
+    target: { n: nt, b: bt, rate: pt }, other: { n: no, b: bo, rate: po },
+    total: { n: totN, b: totB, rate: digitPct(totB, totN) },
+    diff: diff, z: z, pRaw: pRaw, pBonf: pBonf,
+    rows: rows, mc: mc, obsBestSingle: obsBestSingle,
+    control: { targetN: ntC, targetRate: digitPct(btC, ntC), otherN: noC, otherRate: digitPct(boC, noC), diff: diffC, z: zc[0], p: zc[1] },
+    grid: grid, nSameDir: nSameDir,
+    defs: { K: K, B: B, bars: bars, tol: tol, sims: sims }
+  };
+}
+</script>
+
+<script id="digit-ui">
+/* ── UI + fetch Binance (pola sama seperti dts.html: BIN_HOSTS vision dulu) ── */
+(function () {
+  var BIN_HOSTS = ['https://data-api.binance.vision', 'https://api.binance.com', 'https://api1.binance.com', 'https://api2.binance.com'];
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function fnum(v, dec) { return (v === null || v === undefined || v !== v) ? '—' : (+v).toFixed(dec === undefined ? 1 : dec); }
+  function fmtWIB(ms) {
+    try { return new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(ms)); }
+    catch (e) { return new Date(ms).toISOString().slice(0, 16).replace('T', ' '); }
+  }
+  function setSt(msg, err) { var el = $('st'); el.textContent = msg; el.className = err ? 'err' : ''; }
+  async function binRest(path) {
+    var last = 'jaringan';
+    for (var i = 0; i < BIN_HOSTS.length; i++) {
+      try {
+        var c = new AbortController();
+        var to = setTimeout(function () { c.abort(); }, 6500);
+        var r = await fetch(BIN_HOSTS[i] + path, { signal: c.signal });
+        clearTimeout(to);
+        if (r.ok) return r;
+        last = BIN_HOSTS[i] + ' HTTP ' + r.status;
+      } catch (e) { last = BIN_HOSTS[i] + ': ' + e.message; }
+    }
+    throw new Error('Binance gagal (' + last + ')');
+  }
+  async function fetchPaxg(days) {
+    var want = Math.ceil(days * 96), cap = DIGIT_MAX_BARS, need = Math.min(want, cap);
+    var all = [], endTime = null, guard = 0;
+    while (all.length < need && guard < 10) {
+      guard++;
+      var path = '/api/v3/klines?symbol=PAXGUSDT&interval=15m&limit=1000' + (endTime ? '&endTime=' + endTime : '');
+      var kk = await (await binRest(path)).json();
+      if (!kk.length) break;
+      var chunk = kk.map(function (x) { return { t: +x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4], v: +(x[5] || 0), complete: true }; });
+      all = chunk.concat(all);
+      endTime = chunk[0].t - 1;
+      setSt('Mengambil PAXG M15 dari Binance… (' + all.length + ' bar)');
+      if (chunk.length < 1000) break;
+    }
+    var now = Date.now();
+    all = all.filter(function (c) { return c.t + 900000 <= now; });
+    all.sort(function (a, b) { return a.t - b.t; });
+    if (all.length > need) all = all.slice(all.length - need);
+    return { candles: all, capped: want > cap, requested: want };
+  }
+  function render(r, meta) {
+    var cls = r.verdict === 'TERBUKTI' ? 'ok' : (r.verdict === 'TIDAK TERBUKTI' ? 'no' : 'na');
+    var h = '';
+    h += '<div class="verdict ' + cls + '"><b>VONIS: ' + esc(r.verdict) + '</b> — ' + esc(r.why) + '<br>Maksudnya: ' + esc(r.maksud) + '</div>';
+    h += '<div class="panel meta">'
+      + 'Digit yang diuji: <b>' + esc(r.dlabel) + '</b> (vs digit lain: ' + esc(r.others.join(',')) + ')<br>'
+      + 'Data: <b>' + meta.candles.length + ' bar M15</b> | ' + esc(fmtWIB(r.t0)) + ' .. ' + esc(fmtWIB(r.t1)) + ' WIB'
+      + (meta.capped ? '<br>Diminta ' + meta.requested + ' bar, dibatasi 5.000 bar — jangkauan di atas adalah yang dipakai.' : '')
+      + '<br>ATR14 median: <b>$' + fnum(r.atrMed, 2) + '</b>'
+      + '<br>Definisi primer: sideways = range 20 bar &lt; ' + r.defs.K + '× ATR14 | pantul ≥ ' + r.defs.B + '× ATR dalam ' + r.defs.bars + ' bar | toleransi $' + r.defs.tol
+      + '</div>';
+    h += '<h2>Target vs Lain — sideways primer</h2><div class="panel"><table>'
+      + '<tr><th>Kelompok</th><th>n</th><th>Pantul</th><th>Rate</th></tr>'
+      + '<tr><td>digit ' + esc(r.dlabel) + '</td><td>' + r.target.n + '</td><td>' + r.target.b + '</td><td>' + fnum(r.target.rate) + '%</td></tr>'
+      + '<tr><td>digit lain</td><td>' + r.other.n + '</td><td>' + r.other.b + '</td><td>' + fnum(r.other.rate) + '%</td></tr>'
+      + '<tr><td>TOTAL</td><td>' + r.total.n + '</td><td>' + r.total.b + '</td><td>' + fnum(r.total.rate) + '%</td></tr>'
+      + '</table><p class="note">Selisih: ' + (r.diff >= 0 ? '+' : '') + fnum(r.diff) + ' poin | z = ' + fnum(r.z, 2) + ' | p mentah (dua-arah) = ' + fnum(r.pRaw, 4)
+      + ' | p Bonferroni (×10) = ' + fnum(r.pBonf, 4)
+      + '<br>Konsistensi grid sensitivitas: ' + r.nSameDir + '/' + r.grid.length + ' sel searah klaim.</p></div>';
+    h += '<h2>Tabel per digit — sideways primer</h2><div class="panel"><table>'
+      + '<tr><th>Digit</th><th>n</th><th>Pantul</th><th>Rate</th><th>Lain</th><th>Selisih</th><th>z</th><th>p mentah</th><th>p Bonf</th><th>q BH</th></tr>';
+    r.rows.forEach(function (row) {
+      h += '<tr><td>' + row.d + '</td><td>' + row.n + '</td><td>' + row.b + '</td><td>' + fnum(row.rate) + '%</td><td>' + fnum(row.otherRate) + '%</td><td>' + (row.diff >= 0 ? '+' : '') + fnum(row.diff) + '</td><td>' + fnum(row.z, 2) + '</td><td>' + fnum(row.p, 4) + '</td><td>' + fnum(row.pBonf, 4) + '</td><td>' + fnum(row.q, 4) + '</td></tr>';
+    });
+    h += '</table></div>';
+    if (r.mc) {
+      h += '<h2>Monte Carlo — hipotesis nol: semua digit rate sama (' + fnum(r.total.rate) + '%)</h2><div class="panel meta">'
+        + 'Digit tunggal tertinggi yang teramati: <b>' + fnum(r.obsBestSingle * 100) + '%</b> | median pemenang-acakan: ' + fnum(r.mc.medianBestSingle * 100) + '% | P(pemenang acak ≥ yang teramati) = <b>' + fnum(r.mc.pSingle, 3) + '</b><br>'
+        + (r.mc.pPair !== null
+          ? 'Pasangan digit terbaik (n≥100) yang teramati: ' + fnum(r.target.rate) + '% | P(pasangan acak ≥ yang teramati) = <b>' + fnum(r.mc.pPair, 3) + '</b><br>'
+          : 'Pasangan terbaik: tidak dihitung (n target gabungan &lt; 100).<br>')
+        + 'Artinya: P besar (~0,5+) berarti angka “tertinggi” setinggi ini biasa muncul dari data acak — bukan bukti level sakti.'
+        + '</div>';
+    }
+    h += '<h2>Kontrol — di luar sideways</h2><div class="panel meta">'
+      + 'non-sideways: digit ' + esc(r.dlabel) + ' n=' + r.control.targetN + ' ' + fnum(r.control.targetRate) + '% | lain n=' + r.control.otherN + ' ' + fnum(r.control.otherRate) + '% | selisih ' + (r.control.diff >= 0 ? '+' : '') + fnum(r.control.diff) + ' poin | z = ' + fnum(r.control.z, 2) + ' p = ' + fnum(r.control.p, 4)
+      + '<br>Bila efek nyata dan khusus sideways, kontrol ini harusnya datar; bila kontrol ikut positif, efeknya bukan khusus sideways.'
+      + '</div>';
+    h += '<h2>Grid sensitivitas — target vs lain, sideways</h2><div class="panel"><table>'
+      + '<tr><th>Sideways</th><th>Pantul</th><th>Digit ' + esc(r.dlabel) + '</th><th>Lain</th><th>Selisih</th><th>p</th></tr>';
+    r.grid.forEach(function (g) {
+      h += '<tr><td>&lt; ' + g.thr + '×</td><td>≥' + g.mult + '×</td><td>' + fnum(g.targetRate) + '% (n=' + g.targetN + ')</td><td>' + fnum(g.otherRate) + '% (n=' + g.otherN + ')</td><td>' + (g.diff >= 0 ? '+' : '') + fnum(g.diff) + '</td><td>' + fnum(g.p, 4) + '</td></tr>';
+    });
+    h += '</table><p class="note">Catatan: tingkat pantul absolut tinggi (70–92%) di semua digit karena retracement 0,5–1,0× ATR dalam beberapa bar adalah noise yang umum — yang diuji adalah PERBANDINGAN antar digit.</p></div>';
+    h += '<p class="src">Data: PAXG (proxy XAU) — Binance, bukan OANDA. Hasil di halaman ini memakai data Binance; cek Python memakai OANDA — angka bisa sedikit berbeda.</p>';
+    $('out').innerHTML = h;
+  }
+  async function onUji() {
+    var btn = $('btnUji');
+    var digits = digitParseDigits($('inDigits').value);
+    if (!digits) { setSt('Digit tidak valid — isi angka 0–9 pisah koma, mis. "1,6".', true); return; }
+    var days = Math.max(5, Math.min(365, parseInt($('inDays').value, 10) || 90));
+    var K = parseFloat($('inK').value) || 3.0;
+    var B = parseFloat($('inB').value) || 0.75;
+    var bars = Math.max(1, Math.min(24, parseInt($('inN').value, 10) || 6));
+    var tol = parseFloat($('inTol').value);
+    if (!(tol >= 0)) tol = 0.5;
+    var sims = Math.max(100, Math.min(50000, parseInt($('inMc').value, 10) || 10000));
+    btn.disabled = true;
+    $('out').innerHTML = '';
+    try {
+      setSt('Mengambil PAXG M15 dari Binance…');
+      var data = await fetchPaxg(days);
+      if (data.candles.length < 100) { setSt('Data terlalu sedikit (' + data.candles.length + ' bar) — coba hari lebih besar.', true); btn.disabled = false; return; }
+      setSt('Menghitung…');
+      await new Promise(function (res) { setTimeout(res, 30); });
+      var r = digitAnalyze(data.candles, { digits: digits, sideways: K, bounce: B, bars: bars, tolerance: tol, mc: sims });
+      render(r, data);
+      setSt('Selesai — ' + data.candles.length + ' bar.');
+    } catch (e) {
+      setSt('Gagal: ' + e.message, true);
+    }
+    btn.disabled = false;
+  }
+  $('btnUji').addEventListener('click', onUji);
+})();
+</script>
+</body>
+</html>
