@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="brain">
+<html lang="id" data-theme="brain" data-skin="default">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,6 +16,28 @@ html[data-theme="light"]{
   --line:#e2dccb; --acc:#b45309; --acc2:#92400e; --grn:#067a66; --red:#d92b38;
   --grnbg:rgba(8,153,129,.12); --redbg:rgba(242,54,69,.10); --yelbg:rgba(245,158,11,.12);
 }
+/* ── SKIN (Dody 3 Des 2026): Default = tampilan asli (tidak ada override);
+   Futuristik = neon cyan ala preview. Dipilih lewat dropdown #skinSel, tersimpan di
+   localStorage 'dts_skin' (pola 'dts_tf'), default saat pertama dibuka. ── */
+.skinpick{display:inline-flex;gap:6px;align-items:center;font-size:11px;color:var(--mut);white-space:nowrap}
+.skinpick select{padding:4px 6px}
+.skin-sw{display:inline-flex;gap:3px}
+.skin-sw i{width:12px;height:12px;border-radius:3px;display:block;border:1px solid rgba(127,127,127,.45)}
+.skin-sw .sw-default{background:linear-gradient(135deg,#070b07 50%,#f59e0b 50%)}
+.skin-sw .sw-future{background:linear-gradient(135deg,#04070a 50%,#22d3ee 50%)}
+.ema-lg span{margin-right:10px;white-space:nowrap}
+.ema-lg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px}
+html[data-skin="futuristik"]{
+  --bg:#04070a; --panel:#0a1116; --panel2:#0d161d; --ink:#d7e6ee; --mut:#7d97a5;
+  --line:#16242e; --acc:#22d3ee; --acc2:#2dd4bf; --grn:#34d399; --red:#f87171;
+  --grnbg:rgba(52,211,153,.14); --redbg:rgba(248,113,113,.12); --yelbg:rgba(34,211,238,.10);
+}
+html[data-skin="futuristik"] body{background-image:linear-gradient(rgba(34,211,238,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(34,211,238,.045) 1px,transparent 1px);background-size:28px 28px}
+html[data-skin="futuristik"] header h1{color:var(--acc);text-shadow:0 0 14px rgba(34,211,238,.45)}
+html[data-skin="futuristik"] .mapcard,html[data-skin="futuristik"] .sigcard{border-color:rgba(34,211,238,.35);box-shadow:0 0 18px rgba(34,211,238,.10),inset 0 0 24px rgba(34,211,238,.04)}
+html[data-skin="futuristik"] .outline{border-color:rgba(34,211,238,.5);box-shadow:0 0 22px rgba(34,211,238,.14)}
+html[data-skin="futuristik"] .pn-tag{color:var(--acc)}
+html[data-skin="futuristik"] button{background:var(--acc);color:#04070a}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--mono);font-size:13px;line-height:1.5}
 header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
@@ -223,6 +245,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
   
   <span id="stAi" class="st off" title="AI"></span><span id="stBc" class="st off" title="Broadcast"></span>
   <button id="btnHelp" class="hbtn help" type="button" title="Bantuan: cara pakai aplikasi ini">❓<span class="tx"> Bantuan</span></button>
+  <label class="skinpick" for="skinSel" title="Skin tampilan"><span>SKIN · WARNA</span><span class="skin-sw"><i class="sw-default"></i><i class="sw-future"></i></span><select id="skinSel"><option value="default">Default — Asli</option><option value="futuristik">Futuristik</option></select></label>
   <button id="btnTheme" class="ghost hbtn" type="button" title="Ganti tema terang / gelap">🌓<span class="tx"> Tema</span></button>
   <button id="dxGear" class="ghost hbtn" type="button" title="Menu: broadcast, jurnal, AI, berita, adzan">⚙<span class="tx"> Menu</span></button>
 </header>
@@ -247,6 +270,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
   <section id="mapCard" class="mapcard" style="display:none">
     <div class="pn-h"><span class="pn-tag">PETA ENTRY · LIKUIDITAS</span><span class="pn-h-r"><span class="sig-agree idle" id="flNote">mengumpulkan data…</span><span class="pn-time" id="mapNote"></span></span></div>
     <canvas id="smcHm2" width="760" height="320" style="background:#fbf7ee"></canvas>
+    <div class="small ema-lg" id="emaLegend">EMA —</div>
     <div class="fl-row">
       <div class="fl" id="flObi"><div class="fl-h"><b>OBI</b><span class="fl-v" id="obiV">—</span></div><canvas id="obiCv" width="240" height="34"></canvas><i hidden id="obiR"></i><i hidden id="obiS"></i></div>
       <div class="fl" id="flOfi"><div class="fl-h"><b>OFI</b><span class="fl-v" id="ofiV">—</span></div><canvas id="ofiCv" width="240" height="34"></canvas><i hidden id="ofiR"></i><i hidden id="ofiS"></i></div>
@@ -2584,6 +2608,7 @@ function dtsSrRender(A) {
   }
   var d = null;
   try { d = dtsSrCollect(A); } catch (e) { d = null; }
+  try { S._srLast = { d: d, at: Date.now() }; } catch (e) {}   /* cache zona untuk chart peta entry (mapDraw) */
   box.innerHTML = dtsSrPanelHtml(d, A);
 }
 
@@ -2807,6 +2832,7 @@ function init() {
     var cur = document.documentElement.dataset.theme === 'brain' ? 'light' : 'brain';
     document.documentElement.dataset.theme = cur; try { localStorage.setItem('dts_theme', cur); } catch (e) {}
   });
+  dtsSkinInit();
   $('tier').addEventListener('change', function () {
     S.tier = $('tier').value; try { localStorage.setItem('dts_tier', S.tier); } catch (e) {}
     setTierHint(); S.cacheT = {}; refreshCandles(true);
@@ -3596,7 +3622,7 @@ function hmTx(c){ /* warna teks chip level: kontras vs teks #111 / #fbf7ee, amba
  var m=/^#([0-9a-f]{6})$/i.exec(c||'');if(!m)return'#111';
  var r=parseInt(m[1].slice(0,2),16)/255,g=parseInt(m[1].slice(2,4),16)/255,b=parseInt(m[1].slice(4,6),16)/255;
  return (0.2126*r+0.7152*g+0.0722*b)>0.3?'#111':'#fbf7ee'}
-function hmDraw(cv,lev){if(!cv)return;var x=cv.getContext('2d'),W=cv.width,H=cv.height,S_=(SMC.hm||[]),n=S_.length; /* guard: SMC.hm undefined tidak boleh throw sebelum fillRect krem (kanvas hitam) */
+function hmDraw(cv,lev,extra){if(!cv)return;var x=cv.getContext('2d'),W=cv.width,H=cv.height,S_=(SMC.hm||[]),n=S_.length; /* guard: SMC.hm undefined tidak boleh throw sebelum fillRect krem (kanvas hitam) */
  var mut='#6b7a6b',bg='#fbf7ee',fs=Math.max(9,Math.round(W/60)),M=lev?112:56,PW=W-M; // latar krem terang — elegan, bukan hitam
  x.fillStyle=bg;x.fillRect(0,0,W,H);
  x.font=fs+'px ui-monospace,Menlo,Consolas,monospace';x.textBaseline='middle';
@@ -3640,7 +3666,12 @@ function hmDraw(cv,lev){if(!cv)return;var x=cv.getContext('2d'),W=cv.width,H=cv.
  x.strokeStyle='#1c241c';x.lineWidth=2;x.beginPath();for(var i6=0;i6<cols;i6++){var y6=Y(S_[start+i6].mid+off);i6?x.lineTo(i6*cw,y6):x.moveTo(i6*cw,y6)}x.stroke();
  x.fillStyle='#f23645';SMC.pulls.forEach(function(p){var i7=S_.findIndex(function(s){return s.t>=p.t});if(i7<0)i7=n-1;if(i7<start)return;x.fillRect((i7-start)*cw,Y(p.k*bn+off)-2,3,3)});
  L.forEach(function(q){if(!(q.p>=lo&&q.p<=hi))return;var y=Y(q.p);x.strokeStyle=q.c;x.lineWidth=(q.n&&q.n.indexOf('NOW')===0)?2:1.5;x.setLineDash(q.d?[6,4]:[]);x.beginPath();x.moveTo(0,y);x.lineTo(PW,y);x.stroke();x.setLineDash([]);
-  var tx=q.n+' '+fx(q.p);x.fillStyle=q.c;x.fillRect(PW+2,y-fs/2-2,M-2,fs+4);x.fillStyle=hmTx(q.c);x.fillText(tx,PW+5,y)})}
+  var tx=q.n+' '+fx(q.p);x.fillStyle=q.c;x.fillRect(PW+2,y-fs/2-2,M-2,fs+4);x.fillStyle=hmTx(q.c);x.fillText(tx,PW+5,y)})
+ /* garis level tambahan (opsional): garis tipis putus-putus TANPA chip — dipakai
+    skin Default untuk level EMA 30/75/200/330/550 (nilainya ada di legenda #emaLegend).
+    Tanpa 'extra' perilaku hmDraw persis seperti sebelumnya. */
+ if(extra){extra.forEach(function(q){if(!q||!isFinite(q.p)||q.p<lo||q.p>hi)return;var y=Y(q.p);x.strokeStyle=q.c;x.lineWidth=1;x.setLineDash([3,3]);x.beginPath();x.moveTo(0,y);x.lineTo(PW,y);x.stroke();x.setLineDash([])})}
+}
 function hm(){hmDraw(g('smcHm'),null)}
 function mapLv(){var A=SMC.A||S.analysis,L=[];var v=A?A.verdict:null,V=SMC.show?SMC.V:null,p=V&&V.p,sv=0;
  try{if(V){var st=stat(V);sv=(!V.wait&&p&&p.ok&&st[0]!=='wait')?V.d:0}}catch(e){}
@@ -3694,8 +3725,285 @@ function flowDraw(){if(!g('flNote'))return;var on=SMC.on&&typeof BIN_SYM!=='unde
  var nt=g('flNote');if(nt){nt.className='sig-agree '+c;nt.textContent=t}
  [['obi','flObi'],['ofi','flOfi'],['cvd','flCvd']].forEach(function(k){var e=g(k[1]),r=g(k[0]+'R'),d=g(k[0]+'S');if(e)e.title=((r?r.textContent:'')+(d&&d.textContent?' · '+d.textContent:'')).trim()})
  }catch(e){console.error(e)}}
+/* ══ SKIN + CHART PETA ENTRY (Dody 3 Des 2026: gabung desain preview ke dts.html, data tetap live) ══
+   - Skin: dropdown #skinSel (Default — Asli / Futuristik), localStorage 'dts_skin'.
+     Default TIDAK mengubah apa pun (tanpa override CSS); Futuristik restyle via variabel
+     html[data-skin="futuristik"] + chart peta entry di bawah.
+   - Chart Futuristik = peta entry heatmap dari DATA LIVE: heat sentuhan harga dari candle
+     TF dasar, pita zona dari dtsSrCollect (Supply/Demand/FVG + koridor Entry ±0,1 ATR),
+     garis ENTRY/SL/TP/NOW dari mapLv, garis harga live bercahaya, garis EMA 30/75/200/
+     330/550 dari candle live. Skin Default tetap heatmap Bookmap (hmDraw) + level EMA.
+   - EMA 200/330/550 butuh >550 bar — candle TF dasar cuma 140 bar (TFCFG), jadi modul ini
+     memuat seri panjang 700 bar TF dasar sekali per 10 menit (dtsLoadLongTF, rantai fetch
+     yang sama dengan loadTF: OANDA API → Worker → Binance+offset). Bila gagal, seri
+     pendek dipakai (EMA 30/75 saja, sisanya '—' di legenda) — chart tidak pernah kosong.
+   - Fail-open: bila data peta entry tidak tersedia, chart kembali ke Bookmap (hmDraw). */
+var DTS_EMA_PERIODS = [30, 75, 200, 330, 550];
+var DTS_EMA_COLORS = ['#22d3ee', '#34d399', '#fbbf24', '#fb923c', '#f87171'];
+function dtsSkinGet() {
+  return (typeof document !== 'undefined' && document.documentElement && document.documentElement.dataset && document.documentElement.dataset.skin === 'futuristik') ? 'futuristik' : 'default';
+}
+function dtsSkinSet(name) {
+  if (name !== 'futuristik') name = 'default';
+  document.documentElement.dataset.skin = name;
+  try { localStorage.setItem('dts_skin', name); } catch (e) {}
+  var s = $('skinSel'); if (s) s.value = name;
+  try { mapDraw(); } catch (e) {}
+  return name;
+}
+function dtsSkinInit() {
+  var sk = 'default';
+  try { sk = localStorage.getItem('dts_skin') || 'default'; } catch (e) { sk = 'default'; }
+  if (sk !== 'futuristik') sk = 'default';
+  document.documentElement.dataset.skin = sk;
+  var s = $('skinSel');
+  if (s) { s.value = sk; s.addEventListener('change', function () { dtsSkinSet(s.value); }); }
+}
+function dtsHeatColor(t) {   /* biru dingin → hijau → kuning → merah panas (ala preview) */
+  t = Math.max(0, Math.min(1, t));
+  var hue = 215 - 215 * t, alpha = 0.05 + t * 0.42;
+  return 'hsla(' + hue.toFixed(0) + ',92%,52%,' + alpha.toFixed(3) + ')';
+}
+function dtsEmaSeries(cl, periods) {   /* EMA kanonis file (ema): null bila bar < periode */
+  var out = {};
+  (periods || DTS_EMA_PERIODS).forEach(function (p) {
+    var s = ema(cl, p);
+    out[p] = { series: s, last: last(s) };
+  });
+  return out;
+}
+function dtsChartSeries(tf) {   /* seri panjang (700 bar) bila ada, kalau tidak seri TF biasa */
+  var lg = (typeof S !== 'undefined' && S.longCandles) ? S.longCandles[tf] : null;
+  if (lg && lg.asc && lg.asc.length >= 30) return lg.asc;
+  var rec = (typeof S !== 'undefined' && S.candles) ? S.candles[tf] : null;
+  return (rec && rec.asc) || null;
+}
+function dtsEmaLast() {
+  try {
+    var cs = dtsChartSeries(baseTFKey());
+    if (!cs || cs.length < 30) return null;
+    var cl = closes(cs), r = {};
+    DTS_EMA_PERIODS.forEach(function (p) { r[p] = last(ema(cl, p)); });
+    return r;
+  } catch (e) { return null; }
+}
+function dtsEmaLevelLines() {   /* level EMA untuk overlay tipis di Bookmap Default */
+  var last = null; try { last = dtsEmaLast(); } catch (e) { last = null; }
+  if (!last) return null;
+  var out = [];
+  DTS_EMA_PERIODS.forEach(function (p, i) {
+    var v = last[p];
+    if (v != null && isFinite(v)) out.push({ p: v, c: DTS_EMA_COLORS[i], d: 1, n: 'EMA' + p });
+  });
+  return out.length ? out : null;
+}
+function dtsEmaLegendHtml(last) {
+  var parts = [];
+  DTS_EMA_PERIODS.forEach(function (p, i) {
+    var v = last ? last[p] : null;
+    parts.push('<span><i style="background:' + DTS_EMA_COLORS[i] + '"></i>EMA' + p + ' <b>' + f2(v) + '</b></span>');
+  });
+  return parts.join(' · ');
+}
+function dtsEmaLegendUpdate() {
+  var el = $('emaLegend'); if (!el) return;
+  var last = null; try { last = dtsEmaLast(); } catch (e) { last = null; }
+  el.innerHTML = dtsEmaLegendHtml(last);
+}
+async function dtsLoadLongTF(gran) {   /* 700 bar TF dasar — rantai fetch sama dengan loadTF */
+  var limit = 700, out = null, src = '—';
+  try {
+    if (!PC.binOnly && S.tok && S.acc && oandaTier() !== 'worker') {
+      try { out = normCandles(await oandaApiCandles(gran, limit)); src = 'OANDA API'; } catch (e) { out = null; }
+    }
+    if (!out && !PC.binOnly && oandaTier() !== 'api') {
+      var wc = await workerCandles(INS, gran, limit);
+      if (wc) { out = normCandles(wc); src = 'Worker'; }
+    }
+    if (!out) {
+      if (oandaTier() === 'api' && !PC.binOnly) throw new Error('OANDA API butuh token');
+      if (!BIN_SYM) throw new Error('tanpa cadangan Binance');
+      var kb = await binanceKlines(gran, limit);
+      out = normCandles(kb.filter(function (q) { return q.t + TF_MS[gran] <= Date.now(); }));
+      var ref = out.length ? last(out) : null;
+      var off = PC.binOnly ? 0 : (oaDelta(ref ? ref.c : null, ref ? ref.t : null) || 0);
+      if (off) out = out.map(function (q) { return { t: q.t, o: q.o + off, h: q.h + off, l: q.l + off, c: q.c + off, v: q.v, complete: true }; });
+      src = 'Binance ' + BIN_SYM;
+    }
+    if (out && out.length >= 30) {
+      S.longCandles = S.longCandles || {};
+      S.longCandles[gran] = { asc: out, src: src, fetchedAt: Date.now() };
+      S.longCandlesT = S.longCandlesT || {};
+      S.longCandlesT[gran] = Date.now();
+    }
+  } catch (e) { /* fail-open: seri pendek tetap dipakai */ }
+  S.longCandlesBusy = S.longCandlesBusy || {};
+  S.longCandlesBusy[gran] = false;
+}
+function dtsEnsureLongTF(tf) {   /* picu muat seri panjang bila belum ada / basi 10 mnt; non-blocking */
+  try {
+    if (!tf) return;
+    S.longCandles = S.longCandles || {}; S.longCandlesT = S.longCandlesT || {}; S.longCandlesBusy = S.longCandlesBusy || {};
+    var now = Date.now();
+    if (S.longCandles[tf] && now - (S.longCandlesT[tf] || 0) < 600000) return;
+    if (S.longCandlesBusy[tf]) return;
+    S.longCandlesBusy[tf] = true;
+    dtsLoadLongTF(tf).then(function () {}, function () {});
+  } catch (e) {}
+}
+function dtsEntryZones(d, lv) {   /* pita zona live dari dtsSrCollect + koridor Entry ±0,1 ATR */
+  var z = [];
+  function add(lo, hi, kind, label, boost, fill, edge, txt, pulse) {
+    if (!isFinite(lo) || !isFinite(hi) || hi <= lo) return;
+    z.push({ lo: lo, hi: hi, kind: kind, label: label, boost: boost || 0, fill: fill, edge: edge, txt: txt, pulse: !!pulse });
+  }
+  (d.sndSup || []).forEach(function (q) { add(q.lo, q.hi, 'supply', 'SUPPLY ' + (q.type || '') + ' · ' + f2(q.lo) + '–' + f2(q.hi), 0.34, 'rgba(248,113,113,.13)', 'rgba(248,113,113,.55)', '#fca5a5'); });
+  (d.sndDem || []).forEach(function (q) { add(q.lo, q.hi, 'demand', 'DEMAND ' + (q.type || '') + ' · ' + f2(q.lo) + '–' + f2(q.hi), 0.30, 'rgba(52,211,153,.12)', 'rgba(52,211,153,.50)', '#6ee7b7'); });
+  if (d.fvgBear) add(d.fvgBear.lo, d.fvgBear.hi, 'fvg', 'FVG BEAR · ' + f2(d.fvgBear.lo) + '–' + f2(d.fvgBear.hi), 0.22, 'rgba(251,191,36,.10)', 'rgba(251,191,36,.45)', '#fcd34d');
+  if (d.fvgBull) add(d.fvgBull.lo, d.fvgBull.hi, 'fvg', 'FVG BULL · ' + f2(d.fvgBull.lo) + '–' + f2(d.fvgBull.hi), 0.22, 'rgba(251,191,36,.10)', 'rgba(251,191,36,.45)', '#fcd34d');
+  var e = null, atr = d.atr || 0;
+  (lv || []).forEach(function (q) { if (q.n === 'ENTRY') e = q.p; });
+  if (e != null && isFinite(e) && atr > 0) {
+    var tol = 0.1 * atr;
+    z.push({ lo: e - tol, hi: e + tol, kind: 'entry', label: 'ZONA ENTRY · ' + f2(e - tol) + '–' + f2(e + tol), boost: 0.42, fill: 'rgba(34,211,238,.13)', edge: 'rgba(34,211,238,.75)', txt: '#67e8f9', pulse: true });
+  }
+  return z;
+}
+function dtsEntryMapData() {   /* kumpulkan input live untuk chart peta entry; null bila tak lengkap */
+  try {
+    var tf = baseTFKey();
+    var cs = dtsChartSeries(tf);
+    if (!cs || cs.length < 30) return null;
+    var candles = cs.slice(-120);
+    var A = S.analysis; if (!A) return null;
+    var d = null, st = (typeof S !== 'undefined') ? S._srLast : null;
+    if (st && st.d && st.at && Date.now() - st.at < 120000) d = st.d;
+    if (!d) { try { d = dtsSrCollect(A); } catch (e) { d = null; } }
+    if (!d) return null;
+    var lv = []; try { lv = mapLv() || []; } catch (e) { lv = []; }
+    var zones = dtsEntryZones(d, lv);
+    var cl = closes(cs);
+    var emas = dtsEmaSeries(cl, DTS_EMA_PERIODS);
+    var off = cs.length - candles.length, emasWin = {};
+    DTS_EMA_PERIODS.forEach(function (p) { emasWin[p] = emas[p].series.slice(off); });
+    var live = (S.live != null) ? S.live : null, nowLbl = 'NOW';
+    if (live == null && typeof SMC !== 'undefined' && SMC.hm && SMC.hm.length) { live = SMC.hm[SMC.hm.length - 1].mid; nowLbl = 'NOW~'; }
+    return { candles: candles, zones: zones, lines: lv, emas: emasWin, live: live, nowLabel: nowLbl };
+  } catch (e) { return null; }
+}
+function dtsEntryMapDraw(cv, o) {   /* gambar peta entry heatmap; false bila data tak cukup */
+  if (!cv || !o || !o.candles || o.candles.length < 30) return false;
+  var x = cv.getContext('2d'); if (!x) return false;
+  var W = cv.width, H = cv.height;
+  try {
+    x.save();
+    x.fillStyle = '#04070a'; x.fillRect(0, 0, W, H);
+    var all = o.candles, n = all.length, i, j;
+    var min = Infinity, max = -Infinity;
+    all.forEach(function (cd) { if (cd.l < min) min = cd.l; if (cd.h > max) max = cd.h; });
+    (o.zones || []).forEach(function (zn) { if (zn.lo < min) min = zn.lo; if (zn.hi > max) max = zn.hi; });
+    (o.lines || []).forEach(function (q) { if (isFinite(q.p)) { if (q.p < min) min = q.p; if (q.p > max) max = q.p; } });
+    if (o.live != null && isFinite(o.live)) { if (o.live < min) min = o.live; if (o.live > max) max = o.live; }
+    if (!isFinite(min) || !isFinite(max) || max <= min) { x.restore(); return false; }
+    var pad = (max - min) * 0.12 + 0.5; min -= pad; max += pad;
+    var RW = 112, fs = 11;
+    var X = function (idx) { return 8 + (idx + 0.5) * ((W - RW - 8) / n); };
+    var Y = function (v) { return 12 + (max - v) / (max - min) * (H - 30); };
+    var phase = Date.now() / 900;
+    /* 1. heat: sentuhan harga per baris (Gaussian di sekitar mid + penuh bila baris di dalam [l,h]) + boost zona + shimmer */
+    var rows = 18, range = max - min, sigma = range * 0.055;
+    var slotW = (W - RW - 8) / n, bandH = (H - 30) / rows;
+    for (var r = 0; r < rows; r++) {
+      var rc = min + (r + 0.5) * range / rows;
+      var yTop = Y(min + (r + 1) * range / rows);
+      for (var cix = 0; cix < n; cix++) {
+        var cd = all[cix];
+        var mid = (cd.h + cd.l) / 2, dd = rc - mid;
+        var base = Math.exp(-(dd * dd) / (2 * sigma * sigma));
+        if (rc >= cd.l && rc <= cd.h) base = Math.max(base, 0.72);
+        var shimmer = 0.82 + 0.18 * Math.sin(phase + cix * 0.55 + r * 1.15);
+        var zb = 0;
+        for (var zi = 0; zi < (o.zones || []).length; zi++) { var zn = o.zones[zi]; if (rc >= zn.lo && rc <= zn.hi) zb = Math.max(zb, zn.boost || 0); }
+        var t = Math.min(1, base * shimmer + zb * (0.7 + 0.3 * shimmer));
+        if (t < 0.04) continue;
+        x.fillStyle = dtsHeatColor(t);
+        x.fillRect(X(cix) - slotW / 2 + 0.5, yTop + 0.5, slotW - 1, bandH - 1);
+      }
+    }
+    /* 2. grid + label harga kanan */
+    x.strokeStyle = 'rgba(30,50,63,.55)'; x.fillStyle = '#7d97a5'; x.font = fs + 'px ui-monospace,Menlo,Consolas,monospace'; x.lineWidth = 1; x.textAlign = 'left'; x.textBaseline = 'middle';
+    for (var g2 = 0; g2 <= 4; g2++) { var v = min + (max - min) * g2 / 4, y = Y(v); x.beginPath(); x.moveTo(0, y); x.lineTo(W - RW, y); x.stroke(); x.fillText(fx(v), W - RW + 6, y + 3); }
+    /* 3. pita zona */
+    var right = W - RW;
+    x.font = '700 9px ui-monospace,Menlo,Consolas,monospace';
+    (o.zones || []).forEach(function (zn) {
+      var yT = Y(zn.hi), yB = Y(zn.lo);
+      if (yB < 0 || yT > H) return;
+      x.fillStyle = zn.fill; x.fillRect(0, yT, right, Math.max(2, yB - yT));
+      x.strokeStyle = zn.edge; x.lineWidth = 1;
+      x.beginPath(); x.moveTo(0, yT); x.lineTo(right, yT); x.stroke();
+      x.beginPath(); x.moveTo(0, yB); x.lineTo(right, yB); x.stroke();
+      if (zn.pulse) { x.strokeStyle = 'rgba(34,211,238,' + (0.35 + 0.3 * (0.5 + 0.5 * Math.sin(phase * 1.3))).toFixed(2) + ')'; x.strokeRect(0.5, yT + 0.5, right - 1, Math.max(2, yB - yT) - 1); }
+      var tw = x.measureText ? x.measureText(zn.label).width : zn.label.length * 6;
+      var ly = (yT + yB) / 2;
+      x.fillStyle = 'rgba(3,9,13,.78)'; x.fillRect(7, ly - 7, tw + 8, 14);
+      x.fillStyle = zn.txt; x.fillText(zn.label, 11, ly + 3);
+    });
+    /* 4. garis level ENTRY/SL/TP/NOW + chip label kanan */
+    (o.lines || []).forEach(function (q) {
+      if (!isFinite(q.p) || q.p < min || q.p > max) return;
+      var y = Y(q.p);
+      x.strokeStyle = q.c; x.lineWidth = (q.n && q.n.indexOf('NOW') === 0) ? 2 : 1.5; x.setLineDash([6, 4]); /* level putus-putus — beda dari garis EMA yang solid */
+      x.beginPath(); x.moveTo(0, y); x.lineTo(right, y); x.stroke(); x.setLineDash([]);
+      var tx = q.n + ' ' + fx(q.p);
+      x.fillStyle = q.c; x.fillRect(right + 2, y - fs / 2 - 2, RW - 2, fs + 4);
+      x.fillStyle = hmTx(q.c); x.fillText(tx, right + 5, y);
+    });
+    /* 5. garis harga live bercahaya */
+    x.save();
+    x.strokeStyle = '#eafcff'; x.lineWidth = 1.6; x.shadowColor = 'rgba(34,211,238,.8)'; x.shadowBlur = 6;
+    x.beginPath();
+    all.forEach(function (cd, idx) { var px = X(idx), py = Y(cd.c); idx ? x.lineTo(px, py) : x.moveTo(px, py); });
+    x.stroke(); x.restore();
+    /* 6. garis EMA 30/75/200/330/550 (hanya titik terdefinisi; putus bila null) */
+    DTS_EMA_PERIODS.forEach(function (per, pi) {
+      var s = o.emas && o.emas[per]; if (!s) return;
+      x.strokeStyle = DTS_EMA_COLORS[pi]; x.lineWidth = pi === 0 ? 1.5 : 1.1; x.beginPath();
+      var started = false, drew = false;
+      s.forEach(function (vv, idx) {
+        if (vv == null || !isFinite(vv)) { started = false; return; }
+        var px = X(idx), py = Y(vv);
+        if (!started) { x.moveTo(px, py); started = true; } else x.lineTo(px, py);
+        drew = true;
+      });
+      if (drew) x.stroke(); /* jangan stroke path kosong (EMA belum terdefinisi) */
+    });
+    x.lineWidth = 1;
+    /* 7. garis + tag harga terakhir */
+    var lastC = all[n - 1].c, ly2 = Y(lastC);
+    x.strokeStyle = 'rgba(215,230,238,.4)'; x.setLineDash([4, 4]);
+    x.beginPath(); x.moveTo(0, ly2); x.lineTo(right, ly2); x.stroke(); x.setLineDash([]);
+    x.fillStyle = lastC >= all[n - 1].o ? '#34d399' : '#f87171';
+    x.fillRect(right + 2, ly2 - 9, RW - 4, 18);
+    x.fillStyle = '#04070a'; x.font = "bold 10.5px ui-monospace,Menlo,Consolas,monospace";
+    x.fillText(fx(lastC), right + 7, ly2 + 3.5);
+    x.restore();
+    return true;
+  } catch (e) { try { x.restore(); } catch (e2) {} return false; }
+}
 function mapDraw(){flowDraw();var cv=g('smcHm2'),card=g('mapCard');if(!cv||!card)return;var on=SMC.on&&typeof BIN_SYM!=='undefined'&&BIN_SYM;card.style.display=on?'':'none';if(!on)return;
- try{hmDraw(cv,mapLv);var n=(SMC.hm||[]).length,nt=g('mapNote');if(nt)nt.textContent=n&&S.live!=null?BIN_SYM+' · selisih '+((S.live-SMC.hm[n-1].mid)>=0?'+':'')+(S.live-SMC.hm[n-1].mid).toFixed(2):(n>=2?'NOW~ = mid PAXG (quote OANDA tidak ada)':'')}catch(e){console.error(e)}}
+ try{
+  var skin=dtsSkinGet();
+  try{dtsEnsureLongTF(baseTFKey())}catch(e){}
+  try{dtsEmaLegendUpdate()}catch(e){}
+  var tag=document.querySelector('#mapCard .pn-tag');if(tag)tag.textContent=skin==='futuristik'?'PETA ENTRY · HEATMAP':'PETA ENTRY · LIKUIDITAS';
+  if(skin==='futuristik'){
+    var em=null;try{em=dtsEntryMapData()}catch(e){em=null}
+    if(!(em&&dtsEntryMapDraw(cv,em))){hmDraw(cv,mapLv())} /* fail-open: data peta tak lengkap → Bookmap */
+  }else{
+    hmDraw(cv,mapLv(),dtsEmaLevelLines()); /* Default: Bookmap persis seperti sebelumnya + level EMA tipis */
+  }
+  var n=(SMC.hm||[]).length,nt=g('mapNote');if(nt)nt.textContent=n&&S.live!=null?BIN_SYM+' · selisih '+((S.live-SMC.hm[n-1].mid)>=0?'+':'')+(S.live-SMC.hm[n-1].mid).toFixed(2):(n>=2?'NOW~ = mid PAXG (quote OANDA tidak ada)':'')}catch(e){console.error(e)}}
 var busy=0,kT=0;setInterval(async function(){if(!SMC.on||busy||typeof BIN_SYM==='undefined'||!BIN_SYM)return;busy=1;
  try{await depthP();if(Date.now()-kT>3e4){await flowK();kT=Date.now()}SMC.err=''}catch(e){SMC.err='Binance: '+e.message}busy=0;draw();mapDraw()},4000);
 setInterval(function(){try{calc();draw()}catch(e){}},5000);
