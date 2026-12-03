@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jurnal Konsensus — Preview</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b1220; color: #e5e7eb; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 14px 12px 40px; }
+  h1 { font-size: 20px; margin: 4px 0 2px; }
+  .sub { color: #9ca3af; font-size: 13px; margin: 0 0 12px; line-height: 1.5; }
+  .sub b { color: #fbbf24; }
+  .panel { background: #111827; border: 1px solid #1f2937; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  button { background: #22d3ee; color: #082f49; border: 0; border-radius: 8px; padding: 9px 18px; font-size: 15px; font-weight: 700; cursor: pointer; margin-right: 8px; margin-bottom: 6px; }
+  button.ghost { background: #1f2937; color: #e5e7eb; }
+  .note { font-size: 12px; color: #9ca3af; line-height: 1.6; margin-top: 10px; }
+  /* kelas yang dipakai dtsKnJournalHtml di dts.html (disalin gayanya) */
+  .sm-why { font-size: 12px; color: #9ca3af; line-height: 1.6; margin: 8px 0; }
+  .sm-why b { color: #e5e7eb; }
+  .sm-why a { cursor: pointer; color: #22d3ee; text-decoration: underline; }
+  .jw { overflow-x: auto; }
+  table.jt { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .jt th, .jt td { border-bottom: 1px solid #1f2937; padding: 5px 6px; text-align: right; white-space: nowrap; }
+  .jt th:first-child, .jt td:first-child { text-align: left; }
+  .jt th { color: #9ca3af; font-weight: 600; }
+  .g { color: #34d399; } .r { color: #f87171; } .y { color: #fbbf24; }
+  td.mut { color: #9ca3af; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📓 Jurnal Konsensus — Preview</h1>
+  <p class="sub">Preview — nantinya tampil di bawah kartu <b>Konsensus</b> di dts.html. Konsensus selama ini dihitung ulang tiap render tanpa riwayat; jurnal ini mencatat <b>10 konsensus terakhir</b> supaya bisa dipelajari: siapa voternya, apa katanya, lalu harga ke mana.</p>
+
+  <div class="panel">
+    <button id="btnOne">Simulasi 1 perubahan</button>
+    <button id="btnAll">Simulasi semua</button>
+    <button id="btnClear" class="ghost">Hapus jurnal (demo)</button>
+    <div class="note">Tombol di atas cuma simulasi dengan data contoh — di halaman live, jurnal terisi otomatis tiap kali arah / status / entry konsensus berubah (bukan tiap render, supaya tidak spam). Tersimpan di HP ini (localStorage), maks 10 entri, display-only.</div>
+  </div>
+
+  <div class="panel" id="out"></div>
+
+  <p class="note">Cara pakai nanti: buka dts.html, biarkan jalan — tiap kali konsensus berubah (mis. BUY VALID → WAIT, atau berbalik jadi SELL), satu baris baru muncul di atas tabel. Bandingkan kolom Entry/SL/TP1 dengan harga setelahnya untuk menilai: voter mana yang paling sering benar.</p>
+</div>
+<script>
+(function () {
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function f2(x, d) { if (x == null || !isFinite(x)) return '—'; return Number(x).toFixed(d == null ? 2 : d); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function wibDT(t) { var d = new Date(t + 252e5); return pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth() + 1) + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()); }
+
+  /* ── fungsi jurnal — disalin VERBATIM dari dts.html staging, kecuali
+     KNJ_KEY memakai kunci demo supaya entri contoh tidak mengotori jurnal
+     live di dts.html (kunci live: 'dts_kn_journal'). ── */
+  var KNJ_KEY = 'dts_kn_journal_demo', KNJ_MAX = 10, knJCache = null;
+  function dtsKnJournalLoad() {
+    if (knJCache) return knJCache;
+    var list = [];
+    try { var raw = localStorage.getItem(KNJ_KEY); if (raw) { var p = JSON.parse(raw); if (p instanceof Array) list = p; } } catch (e) {}
+    knJCache = list;
+    return list;
+  }
+  function dtsKnJournalSave(list) {
+    knJCache = list;
+    try { localStorage.setItem(KNJ_KEY, JSON.stringify(list)); } catch (e) {}
+  }
+  function dtsKnJournalStatusCat(res) {
+    if (!res.setup || !res.setup.status) return 'SERI';
+    return res.setup.status.split(' ')[0] || 'SERI';
+  }
+  function dtsKnJournalKey(res) {
+    return (res.side || 'SERI') + '|' + (res.setup ? res.setup.abs : '-') + '|' + dtsKnJournalStatusCat(res) + '|' + res.nAgree + '/' + res.nUsable;
+  }
+  var KNJ_VOTER_SHORT = { 'Gate 6': 'Gate', 'Reversal': 'Rev', 'Break': 'Break', 'Swing': 'Swing', 'SMC Struktur': 'Str', 'SMC Sweep': 'Swp' };
+  function dtsKnJournalVotes(res) {
+    return (res.rows || []).map(function (r) {
+      var nm = KNJ_VOTER_SHORT[r.name] || r.name;
+      if (!r.usable) return nm + ' —';
+      return nm + ' ' + r.side;
+    }).join(' · ');
+  }
+  function dtsKnJournalEntry(res, px) {
+    var s = res.setup;
+    return { k: dtsKnJournalKey(res), t: Date.now(), px: px, side: res.side, nA: res.nAgree, nU: res.nUsable,
+      share: res.share, score: s ? s.score : null, st: dtsKnJournalStatusCat(res),
+      entry: s ? s.entry : null, sl: s ? s.sl : null, tp: s ? s.tp : null, tp2: s ? s.tp2 : null, rr: s ? s.rr : null,
+      votes: dtsKnJournalVotes(res) };
+  }
+  function dtsKnJournalPush(res, px) {
+    var list = dtsKnJournalLoad();
+    var e = dtsKnJournalEntry(res, px);
+    if (list.length && list[0].k === e.k) return list;
+    list.unshift(e);
+    if (list.length > KNJ_MAX) list.length = KNJ_MAX;
+    dtsKnJournalSave(list);
+    return list;
+  }
+  function dtsKnJournalClear() {
+    knJCache = [];
+    try { localStorage.removeItem(KNJ_KEY); } catch (e) {}
+    var w = document.getElementById('knJWrap');
+    if (w) w.innerHTML = dtsKnJournalHtml([]);
+  }
+  function dtsKnJournalHtml(list) {
+    var h = '<div id="knJWrap"><div class="sm-why"><b>📓 JURNAL KONSENSUS</b> — 10 terakhir, tersimpan di HP ini. Dicatat saat arah / status / entry berubah, jadi bisa dipelajari: siapa voternya, apa katanya, lalu harga ke mana.</div>';
+    if (!list || !list.length) return h + '<div class="sm-why">Belum ada entri — jurnal terisi begitu konsensus berubah.</div></div>';
+    h += '<div class="jw"><table class="jt"><tr><th>WIB</th><th>Arah</th><th>Setuju</th><th>Entry</th><th>SL</th><th>TP1</th><th>RR</th><th>Status</th></tr>';
+    list.forEach(function (x) {
+      var dirC = x.side === 'BUY' ? 'g' : x.side === 'SELL' ? 'r' : 'y';
+      h += '<tr><td>' + esc(wibDT(x.t)) + '</td><td class="' + dirC + '"><b>' + (x.side || '—') + '</b></td><td>' + x.nA + '/' + x.nU + ' · ' + Math.round(x.share * 100) + '%</td><td>' + f2(x.entry) + '</td><td>' + f2(x.sl) + '</td><td>' + f2(x.tp) + '</td><td>' + (x.rr != null ? '1:' + x.rr.toFixed(2) : '—') + '</td><td>' + esc(x.st) + (x.score != null ? ' · ' + x.score : '') + '</td></tr>';
+      h += '<tr><td colspan="8" style="text-align:left;color:#9ca3af">Voter: ' + esc(x.votes || '—') + ' · harga saat itu ' + f2(x.px) + '</td></tr>';
+    });
+    h += '</table></div><div class="sm-why"><a id="knJClear">Hapus jurnal</a></div></div>';
+    return h;
+  }
+
+  /* ── data contoh (konsensus nyata hari ini, diringkas) ── */
+  var ROWS_BUY = [
+    { name: 'Gate 6', usable: true, side: 'BUY' },
+    { name: 'Reversal', usable: false, side: null },
+    { name: 'Break', usable: true, side: 'BUY' },
+    { name: 'Swing', usable: false, side: null },
+    { name: 'SMC Struktur', usable: true, side: 'BUY' },
+    { name: 'SMC Sweep', usable: true, side: 'SELL' }
+  ];
+  var ROWS_SELL = [
+    { name: 'Gate 6', usable: true, side: 'SELL' },
+    { name: 'Reversal', usable: true, side: 'SELL' },
+    { name: 'Break', usable: true, side: 'SELL' },
+    { name: 'Swing', usable: false, side: null },
+    { name: 'SMC Struktur', usable: true, side: 'SELL' },
+    { name: 'SMC Sweep', usable: false, side: null }
+  ];
+  function mkRes(side, entry, sl, tp, tp2, rr, score, status, nA, nU, share, rows) {
+    return { side: side, nAgree: nA, nUsable: nU, share: share,
+      setup: side ? { abs: side + '|' + entry + '|' + sl, status: status, entry: entry, sl: sl, tp: tp, tp2: tp2, rr: rr, score: score } : null,
+      rows: rows };
+  }
+  var now = Date.now();
+  var SAMPLES = [
+    { at: now - 52 * 60000, px: 3656.86, res: mkRes('BUY', 3657.07, 3654.55, 3663.54, 3670.44, 2.56, 82, 'VALID — 3/6 engine setuju BUY', 3, 6, 0.8, ROWS_BUY) },
+    { at: now - 38 * 60000, px: 3658.20, res: mkRes('BUY', 3657.20, 3654.55, 3659.10, 3663.54, 1.10, 61, 'WAIT — RR 1:1.10 < 1:2 → JANGAN ENTRY', 3, 6, 0.8, ROWS_BUY) },
+    { at: now - 24 * 60000, px: 3656.86, res: mkRes('SELL', 3655.73, 3658.70, 3646.65, 3638.96, 3.06, 88, 'VALID — 4/6 engine setuju SELL', 4, 6, 0.86, ROWS_SELL) },
+    { at: now - 11 * 60000, px: 3657.40, res: mkRes(null, null, null, null, null, null, null, null, 0, 2, 0, ROWS_SELL.map(function (r) { return { name: r.name, usable: false, side: null }; })) },
+    { at: now - 3 * 60000, px: 3660.10, res: mkRes('BUY', 3660.10, 3657.30, 3665.80, 3671.20, 2.04, 76, 'SIAP — 3/6 engine setuju BUY — tunggu harga masuk koridor', 3, 6, 0.75, ROWS_BUY) }
+  ];
+  var idx = 0;
+  function render(list) {
+    document.getElementById('out').innerHTML = dtsKnJournalHtml(list);
+    var cb = document.getElementById('knJClear');
+    if (cb) cb.onclick = function () { dtsKnJournalClear(); render(dtsKnJournalLoad()); };
+  }
+  function pushNext() {
+    if (idx >= SAMPLES.length) return null;
+    var s = SAMPLES[idx++];
+    var list = dtsKnJournalPush(s.res, s.px);
+    if (list.length) { list[0].t = s.at; dtsKnJournalSave(list); }
+    render(list);
+    return list;
+  }
+  document.getElementById('btnOne').addEventListener('click', pushNext);
+  document.getElementById('btnAll').addEventListener('click', function () { while (idx < SAMPLES.length) pushNext(); });
+  document.getElementById('btnClear').addEventListener('click', function () { dtsKnJournalClear(); idx = 0; render([]); });
+  render(dtsKnJournalLoad());
+})();
+</script>
+</body>
+</html>
