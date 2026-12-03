@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="id" data-skin="futuristik">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Preview — Neural Shell jadi Wajah AI</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#04070a;color:#d7e6ee;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:12px}
+  .mapcard{background:#070d12;border:1px solid rgba(34,211,238,.35);border-radius:10px;box-shadow:0 0 18px rgba(34,211,238,.10),inset 0 0 24px rgba(34,211,238,.04);padding:10px 12px;max-width:760px;margin:0 auto}
+  .pn-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .pn-tag{font-weight:700;letter-spacing:.12em;color:#22d3ee}
+  .pn-time{color:#7d97a5;font-size:11px}
+  #faceCv{display:block;width:100%;height:260px;background:#04070a;border-radius:8px}
+  .globe-foot{display:flex;justify-content:space-between;color:#7d97a5;font-size:11px;padding-top:6px}
+  .globe-foot b{color:#d7e6ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;max-width:760px;margin:12px auto 0}
+  button{flex:1 1 auto;padding:12px 14px;border-radius:10px;border:1px solid rgba(34,211,238,.4);background:#0a141b;color:#d7e6ee;font:700 14px ui-monospace,Menlo,Consolas,monospace;cursor:pointer}
+  button.buy{border-color:rgba(52,211,153,.6);color:#34d399}
+  button.sell{border-color:rgba(248,113,113,.6);color:#f87171}
+  button:active{transform:scale(.97)}
+  .note{max-width:760px;margin:12px auto 0;color:#7d97a5;font-size:12px}
+  .note b{color:#d7e6ee}
+  #voiceInfo{max-width:760px;margin:8px auto 0;color:#7d97a5;font-size:12px}
+  #voiceInfo b{color:#22d3ee}
+</style>
+</head>
+<body>
+<div class="mapcard">
+  <div class="pn-h"><span class="pn-tag">NEURAL SHELL</span><span class="pn-time" id="faceState">SIAP</span></div>
+  <canvas id="faceCv"></canvas>
+  <div class="globe-foot"><span>PAIR <b>XAUUSD</b></span><span>LATENSI <b>—</b></span><span>FEED <b>PREVIEW</b></span></div>
+</div>
+<div class="btns">
+  <button class="buy" id="bBuy">Simulasikan Entry BUY</button>
+  <button class="sell" id="bSell">Simulasikan Entry SELL</button>
+  <button id="bTp">Simulasikan TP</button>
+  <button id="bStop">Diam</button>
+</div>
+<div id="voiceInfo">Suara: <b id="voiceName">memeriksa…</b></div>
+<div class="note">Preview — muka ini akan <b>menggantikan bola</b> Neural Shell di skin Futuristik. Mulutnya bergerak mengikuti suara wanita (sama seperti tombol <b>Tes suara</b> di halaman live). Tekan tombol di atas untuk dengar + lihat mulutnya ngomong. Kalau cocok, nanti dipasang ke halaman live dan mulutnya otomatis gerak tiap ada call baru, TP, atau SL.</div>
+<script>
+/* ── suara wanita (logika sama seperti dts.html) ── */
+function pickVoice(){
+  var vs=speechSynthesis.getVoices(),id=vs.filter(function(v){return/^id/i.test(v.lang)});
+  if(!id.length)return null;
+  var f=id.filter(function(v){return/gadis|damayanti|female|wanita|google/i.test(v.name)});
+  return f[0]||id[0];
+}
+function showVoice(){
+  var v=pickVoice();
+  document.getElementById('voiceName').textContent = v ? (v.name+' ('+v.lang+')') : 'tidak ada suara Indonesia di perangkat ini — pakai suara default browser';
+}
+if('speechSynthesis' in window){ showVoice(); speechSynthesis.onvoiceschanged=showVoice; }
+var mouthPulse=0; /* 1 saat batas kata, lalu meluruh — bikin mulut ikut kata, bukan sekadar buka-tutup */
+function speak(t){
+  if(!('speechSynthesis' in window))return;
+  try{
+    speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(t),v=pickVoice();
+    u.lang='id-ID'; if(v)u.voice=v; u.pitch=1.2; u.rate=1;
+    u.onboundary=function(){ mouthPulse=1; };
+    u.onstart=function(){ document.getElementById('faceState').textContent='BERBICARA'; };
+    u.onend=u.onerror=function(){ document.getElementById('faceState').textContent='SIAP'; };
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+/* ── wajah siluet ── */
+var cv=document.getElementById('faceCv'), x=cv.getContext('2d');
+var face={mouth:0,blink:0,nextBlink:2.5,t:0};
+function talking(){ return ('speechSynthesis' in window) && speechSynthesis.speaking; }
+function drawFace(){
+  var W=cv.width,H=cv.height;
+  x.clearRect(0,0,W,H);
+  x.fillStyle='#04070a'; x.fillRect(0,0,W,H);
+  var cx=W/2, cy=H*0.47, fh=H*0.60, fw=fh*0.74; /* tinggi & lebar wajah */
+  var bob=Math.sin(face.t*0.5)*1.5, tilt=(talking()?Math.sin(face.t*0.9)*0.012:Math.sin(face.t*0.3)*0.006);
+  x.save(); x.translate(cx,cy+bob); x.rotate(tilt); x.translate(-cx,-cy);
+  /* rambut belakang */
+  x.fillStyle='#0a141b';
+  x.beginPath();
+  x.moveTo(cx-fw*0.62,cy-fh*0.52);
+  x.bezierCurveTo(cx-fw*0.75,cy-fh*0.15,cx-fw*0.55,cy+fh*0.55,cx-fw*0.42,cy+fh*0.52);
+  x.lineTo(cx+fw*0.42,cy+fh*0.52);
+  x.bezierCurveTo(cx+fw*0.55,cy+fh*0.55,cx+fw*0.75,cy-fh*0.15,cx+fw*0.62,cy-fh*0.52);
+  x.bezierCurveTo(cx+fw*0.35,cy-fh*0.78,cx-fw*0.35,cy-fh*0.78,cx-fw*0.62,cy-fh*0.52);
+  x.closePath(); x.fill();
+  /* leher + bahu */
+  x.fillStyle='#0a141b';
+  x.beginPath();
+  x.moveTo(cx-fw*0.16,cy+fh*0.32);
+  x.lineTo(cx-fw*0.16,cy+fh*0.52);
+  x.bezierCurveTo(cx-fw*0.55,cy+fh*0.58,cx-fw*0.72,cy+fh*0.72,cx-fw*0.75,H+4);
+  x.lineTo(cx+fw*0.75,H+4);
+  x.bezierCurveTo(cx+fw*0.72,cy+fh*0.72,cx+fw*0.55,cy+fh*0.58,cx+fw*0.16,cy+fh*0.52);
+  x.lineTo(cx+fw*0.16,cy+fh*0.32);
+  x.closePath(); x.fill();
+  /* wajah */
+  x.fillStyle='#101d27';
+  x.beginPath();
+  x.moveTo(cx,cy-fh*0.5);
+  x.bezierCurveTo(cx+fw*0.52,cy-fh*0.5,cx+fw*0.5,cy-fh*0.05,cx+fw*0.42,cy+fh*0.22);
+  x.bezierCurveTo(cx+fw*0.36,cy+fh*0.42,cx+fw*0.18,cy+fh*0.5,cx,cy+fh*0.5);
+  x.bezierCurveTo(cx-fw*0.18,cy+fh*0.5,cx-fw*0.36,cy+fh*0.42,cx-fw*0.42,cy+fh*0.22);
+  x.bezierCurveTo(cx-fw*0.5,cy-fh*0.05,cx-fw*0.52,cy-fh*0.5,cx,cy-fh*0.5);
+  x.closePath(); x.fill();
+  /* rim light cyan di tepi wajah */
+  x.strokeStyle='rgba(34,211,238,.85)'; x.lineWidth=1.6;
+  x.shadowColor='rgba(34,211,238,.7)'; x.shadowBlur=10;
+  x.stroke(); x.shadowBlur=0;
+  var eyeY=cy-fh*0.10, eyeDX=fw*0.22, eyeW=fw*0.17, eyeH=fh*0.045;
+  var blinkK=1-face.blink; /* 1 = buka penuh */
+  /* alis */
+  x.strokeStyle='rgba(215,230,238,.75)'; x.lineWidth=1.4;
+  [-1,1].forEach(function(s){
+    x.beginPath(); x.moveTo(cx+s*eyeDX-eyeW*0.62,eyeY-eyeH*2.4);
+    x.quadraticCurveTo(cx+s*eyeDX,eyeY-eyeH*3.1,cx+s*eyeDX+eyeW*0.62,eyeY-eyeH*2.2); x.stroke();
+  });
+  /* mata */
+  [-1,1].forEach(function(s){
+    var ex=cx+s*eyeDX;
+    x.fillStyle='#eafcff';
+    x.beginPath();
+    x.moveTo(ex-eyeW/2,eyeY);
+    x.quadraticCurveTo(ex,eyeY-eyeH*blinkK,ex+eyeW/2,eyeY);
+    x.quadraticCurveTo(ex,eyeY+eyeH*0.8*blinkK,ex-eyeW/2,eyeY);
+    x.closePath(); x.fill();
+    /* iris */
+    if(blinkK>0.4){
+      x.fillStyle='#22d3ee';
+      x.beginPath(); x.arc(ex,eyeY,eyeH*0.55*blinkK,0,Math.PI*2); x.fill();
+      x.fillStyle='#04070a';
+      x.beginPath(); x.arc(ex,eyeY,eyeH*0.28*blinkK,0,Math.PI*2); x.fill();
+    }
+    /* bulu mata */
+    x.strokeStyle='rgba(215,230,238,.8)'; x.lineWidth=1.1;
+    x.beginPath(); x.moveTo(ex-eyeW*0.42,eyeY-eyeH*0.5*blinkK); x.lineTo(ex-eyeW*0.55,eyeY-eyeH*1.4*blinkK); x.stroke();
+    x.beginPath(); x.moveTo(ex+eyeW*0.42,eyeY-eyeH*0.5*blinkK); x.lineTo(ex+eyeW*0.55,eyeY-eyeH*1.4*blinkK); x.stroke();
+  });
+  /* hidung (garis halus) */
+  x.strokeStyle='rgba(125,151,165,.5)'; x.lineWidth=1.1;
+  x.beginPath(); x.moveTo(cx,eyeY+eyeH*1.6); x.quadraticCurveTo(cx+fw*0.03,cy+fh*0.12,cx-fw*0.01,cy+fh*0.16); x.stroke();
+  /* mulut */
+  var m=face.mouth, my=cy+fh*0.30, mw=fw*0.40;
+  if(m<0.06){
+    /* tertutup: senyum tipis */
+    x.strokeStyle='#f472b6'; x.lineWidth=2;
+    x.beginPath(); x.moveTo(cx-mw/2,my); x.quadraticCurveTo(cx,my+fh*0.02,cx+mw/2,my); x.stroke();
+  }else{
+    /* terbuka: rongga gelap + gigi + bibir atas/bawah */
+    var ry=mw*0.30*m;
+    x.fillStyle='#2a060d';
+    x.beginPath(); x.ellipse(cx,my,mw*0.5*(0.7+0.3*m),Math.max(1.5,ry),0,0,Math.PI*2); x.fill();
+    if(m>0.25){
+      x.fillStyle='rgba(234,252,255,.9)';
+      x.fillRect(cx-mw*0.32,my-ry,mw*0.64,Math.min(4,m*7));
+    }
+    x.strokeStyle='#f472b6'; x.lineWidth=2;
+    x.beginPath(); x.moveTo(cx-mw/2,my); x.quadraticCurveTo(cx,my-ry*0.9,cx+mw/2,my); x.stroke();
+    x.beginPath(); x.moveTo(cx-mw/2,my); x.quadraticCurveTo(cx,my+ry*1.1,cx+mw/2,my); x.stroke();
+  }
+  /* gelombang suara saat berbicara */
+  if(talking()){
+    x.strokeStyle='rgba(34,211,238,'+(0.25+0.35*m).toFixed(2)+')'; x.lineWidth=1.5;
+    for(var w=0;w<3;w++){
+      var r=fw*0.62+w*10+Math.sin(face.t*3+w)*3;
+      x.beginPath(); x.arc(cx,cy,r,-0.9,0.9); x.stroke();
+    }
+  }
+  x.restore();
+}
+function fit(){ var r=cv.getBoundingClientRect(); cv.width=Math.max(320,r.width*2); cv.height=520; }
+fit(); window.addEventListener('resize',fit);
+var last=performance.now();
+function loop(now){
+  var dt=Math.min(0.1,(now-last)/1000); last=now; face.t+=dt;
+  /* kedip tiap 2,5–5 detik */
+  face.nextBlink-=dt;
+  if(face.nextBlink<=0){ face.blink=1; face.nextBlink=2.5+Math.random()*2.5; }
+  if(face.blink>0) face.blink=Math.max(0,face.blink-dt*7);
+  /* mulut: ikut suara — gelombang suku kata + denyut batas kata */
+  var target=0;
+  if(talking()){
+    mouthPulse=Math.max(0,mouthPulse-dt*2.2);
+    var wave=0.5+0.5*Math.sin(face.t*11);
+    target=0.22+0.55*wave*(0.45+0.55*mouthPulse);
+  }
+  face.mouth+=(target-face.mouth)*Math.min(1,dt*14);
+  drawFace();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* ── tombol demo ── */
+document.getElementById('bBuy').onclick=function(){ speak('Beli emas. Entry 3651, stop loss 3645, take profit 3660. Gaya Scalp'); };
+document.getElementById('bSell').onclick=function(){ speak('Jual emas. Entry 3651, stop loss 3657, take profit 3642. Gaya Scalp'); };
+document.getElementById('bTp').onclick=function(){ speak('Take profit tercapai. Beli emas'); };
+document.getElementById('bStop').onclick=function(){ try{speechSynthesis.cancel();}catch(e){} document.getElementById('faceState').textContent='SIAP'; };
+</script>
+</body>
+</html>
