@@ -3937,6 +3937,22 @@ function dtsEntryZones(d, lv) {   /* pita zona live dari dtsSrCollect + koridor 
   }
   return z;
 }
+function dtsEntryWalls(live) {   /* tembok besar BID/ASK (top-3 tiap sisi, <0,6% dari harga) — logika sama seperti hmDraw */
+  var out = [];
+  try {
+    if (typeof SMC === 'undefined' || !SMC.hm || !SMC.hm.length || !SMC.bin) return out;
+    var lastS = SMC.hm[SMC.hm.length - 1], ws = SMC.walls || { b: [], a: [] }, bn = SMC.bin;
+    var c = (live != null && isFinite(live)) ? live : lastS.mid;
+    var off = (S.live != null && isFinite(S.live) && Math.abs(S.live - lastS.mid) / lastS.mid < 0.02) ? S.live - lastS.mid : 0;
+    [['b', lastS.B, ws.b], ['a', lastS.A, ws.a]].forEach(function (r) {
+      (r[2] || []).map(function (k) { return { s: r[0], p: k * bn + off, q: r[1][k] || 0 }; })
+        .filter(function (w) { return w.q > 0 && Math.abs(w.p - c) < c * 0.006; })
+        .sort(function (x, y) { return y.q - x.q; }).slice(0, 3)
+        .forEach(function (w) { out.push(w); });
+    });
+  } catch (e) {}
+  return out;
+}
 function dtsEntryMapData() {   /* kumpulkan input live untuk chart peta entry; null bila tak lengkap */
   try {
     var tf = baseTFKey();
@@ -3956,7 +3972,8 @@ function dtsEntryMapData() {   /* kumpulkan input live untuk chart peta entry; n
     DTS_EMA_PERIODS.forEach(function (p) { emasWin[p] = emas[p].series.slice(off); });
     var live = (S.live != null) ? S.live : null, nowLbl = 'NOW';
     if (live == null && typeof SMC !== 'undefined' && SMC.hm && SMC.hm.length) { live = SMC.hm[SMC.hm.length - 1].mid; nowLbl = 'NOW~'; }
-    return { candles: candles, zones: zones, lines: lv, emas: emasWin, live: live, nowLabel: nowLbl };
+    var walls = []; try { walls = dtsEntryWalls(live); } catch (e) { walls = []; }
+    return { candles: candles, zones: zones, lines: lv, emas: emasWin, live: live, nowLabel: nowLbl, walls: walls };
   } catch (e) { return null; }
 }
 function dtsEntryMapDraw(cv, o) {   /* gambar peta entry heatmap; false bila data tak cukup */
@@ -3971,6 +3988,7 @@ function dtsEntryMapDraw(cv, o) {   /* gambar peta entry heatmap; false bila dat
     all.forEach(function (cd) { if (cd.l < min) min = cd.l; if (cd.h > max) max = cd.h; });
     (o.zones || []).forEach(function (zn) { if (zn.lo < min) min = zn.lo; if (zn.hi > max) max = zn.hi; });
     (o.lines || []).forEach(function (q) { if (isFinite(q.p)) { if (q.p < min) min = q.p; if (q.p > max) max = q.p; } });
+    (o.walls || []).forEach(function (w) { if (isFinite(w.p)) { if (w.p < min) min = w.p; if (w.p > max) max = w.p; } });
     if (o.live != null && isFinite(o.live)) { if (o.live < min) min = o.live; if (o.live > max) max = o.live; }
     if (!isFinite(min) || !isFinite(max) || max <= min) { x.restore(); return false; }
     var pad = (max - min) * 0.12 + 0.5; min -= pad; max += pad;
@@ -4055,6 +4073,19 @@ function dtsEntryMapDraw(cv, o) {   /* gambar peta entry heatmap; false bila dat
     x.fillRect(right + 2, ly2 - 9, RW - 4, 18);
     x.fillStyle = '#04070a'; x.font = "bold 10.5px ui-monospace,Menlo,Consolas,monospace";
     x.fillText(fx(lastC), right + 7, ly2 + 3.5);
+    /* 8. tembok besar BID/ASK (sama seperti chart Default): garis putus + chip qty */
+    x.font = fs + 'px ui-monospace,Menlo,Consolas,monospace'; x.textAlign = 'left'; x.textBaseline = 'middle';
+    (o.walls || []).forEach(function (w) {
+      if (!isFinite(w.p) || w.p < min || w.p > max) return;
+      var y = Y(w.p); if (y < 0 || y > H) return;
+      var col = w.s === 'b' ? '#34d399' : '#f87171';
+      x.strokeStyle = col; x.lineWidth = 1.5; x.setLineDash([2, 3]);
+      x.beginPath(); x.moveTo(0, y); x.lineTo(right, y); x.stroke(); x.setLineDash([]);
+      var tx = (w.s === 'b' ? 'BID ' : 'ASK ') + (w.q >= 100 ? w.q.toFixed(0) : w.q.toFixed(1));
+      var tw = x.measureText ? x.measureText(tx).width : tx.length * 6;
+      x.fillStyle = col; x.fillRect(right - tw - 2, y - fs / 2 - 2, tw + 8, fs + 4);
+      x.fillStyle = '#04070a'; x.fillText(tx, right - tw + 2, y);
+    });
     x.restore();
     return true;
   } catch (e) { try { x.restore(); } catch (e2) {} return false; }

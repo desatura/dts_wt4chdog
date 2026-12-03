@@ -266,6 +266,23 @@ dtsEntryMapDraw(mNull.cv, { candles: c120, zones, lines: fakeLv, emas: emasNull,
 check('EMA semua null → tidak ada garis EMA solid (garis level ENTRY amber #fbbf24 putus-putus bukan EMA200)', DTS_EMA_COLORS.every(col => !mNull.calls.stroke.some(s => s.style === col && s.dash.length === 0)), true);
 check('EMA semua null → garis harga tetap ada', mNull.calls.stroke.some(s => s.style === '#eafcff'), true);
 
+// ── 8b. Tembok BID/ASK di chart Futuristik (Dody 3 Des 2026: di Default ada, di Futuristik tidak ada) ──
+check('helper dtsEntryWalls ada', src.indexOf('function dtsEntryWalls(live)') >= 0, true);
+check('dtsEntryMapData kembalikan walls', src.indexOf('walls: walls') >= 0, true);
+check('dtsEntryMapDraw gambar chip BID/ASK', src.indexOf("'BID '") >= 0 && src.indexOf("'ASK '") >= 0, true);
+const wcLast = c120[c120.length - 1].c;
+const mWall = mockCanvas(760, 320);
+let threwW = null, okW = false;
+try { okW = dtsEntryMapDraw(mWall.cv, Object.assign({}, mapData, { walls: [{ s: 'b', p: wcLast - 2, q: 250 }, { s: 'a', p: wcLast + 2, q: 120 }] })); } catch (e) { threwW = e.message; }
+check('peta entry + walls → true tanpa throw', [okW, threwW], [true, null]);
+check('chip BID 250 tampil', mWall.calls.text.some(t => t[0] === 'BID 250'), true);
+check('chip ASK 120 tampil', mWall.calls.text.some(t => t[0] === 'ASK 120'), true);
+check('garis tembok BID hijau putus-putus [2,3]', mWall.calls.stroke.some(s => s.style === '#34d399' && JSON.stringify(s.dash) === JSON.stringify([2, 3])), true);
+check('garis tembok ASK merah putus-putus [2,3]', mWall.calls.stroke.some(s => s.style === '#f87171' && JSON.stringify(s.dash) === JSON.stringify([2, 3])), true);
+const mNoWall = mockCanvas(760, 320);
+dtsEntryMapDraw(mNoWall.cv, mapData);
+check('tanpa walls → tidak ada chip BID/ASK', !mNoWall.calls.text.some(t => t[0].indexOf('BID ') === 0 || t[0].indexOf('ASK ') === 0), true);
+
 // ── 9. hmDraw param extra: garis level EMA di Bookmap Default, tanpa extra = perilaku lama ──
 const BN = 0.36;
 function snap(mid, walls) {
