@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Neural Shell — Talking Face</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%;background:#04070a;overflow:hidden}
+  .wrap{position:absolute;inset:0;overflow:hidden;background:#04070a}
+  /* video 106% tinggi: watermark "Magic Hour" di 6% bawah terpotong */
+  video{position:absolute;left:50%;top:0;height:106%;transform:translateX(-50%);object-fit:cover}
+</style>
+</head>
+<body>
+<div class="wrap"><video id="tv" src="https://muse.ai/files/1389904160882349/1309915744630742/643aml1ngrf49nyk8l28tt6c/neural-face-talking.mp4" muted loop playsinline preload="auto"></video></div>
+<script>
+  var v=document.getElementById('tv');
+  function play(){ try{ v.currentTime=0; var p=v.play(); if(p&&p.catch)p.catch(function(){}); }catch(e){} }
+  function stop(){ try{ v.pause(); v.currentTime=0; }catch(e){} }
+  window.addEventListener('message',function(e){
+    if(!e.data) return;
+    if(e.data.type==='speak') play();
+    if(e.data.type==='stop') stop();
+  });
+  if(/[?&]play=1/.test(location.search)) play();
+</script>
+</body>
+</html>

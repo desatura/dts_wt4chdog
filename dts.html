@@ -4083,7 +4083,7 @@ function dtsEntryMapDraw(cv, o) {   /* gambar peta entry heatmap; false bila dat
       var col = w.s === 'b' ? '#34d399' : '#f87171';
       x.strokeStyle = col; x.lineWidth = 1.5; x.setLineDash([2, 3]);
       x.beginPath(); x.moveTo(0, y); x.lineTo(right, y); x.stroke(); x.setLineDash([]);
-      var tx = (w.s === 'b' ? 'BID ' : 'ASK ') + (w.q >= 100 ? w.q.toFixed(0) : w.q.toFixed(1));
+      var tx = fx(w.p); /* harga tembok saja — tanpa tulisan BID/ASK (warna hijau/merah sudah mewakili; muat di mobile) */
       var gap = fs + 6, cy = y, tries = 0;
       var clash = function (v) { return taken.some(function (ty) { return Math.abs(ty - v) < gap; }); };
       while (clash(cy) && tries < 3) { cy += gap; tries++; }
