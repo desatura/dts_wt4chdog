@@ -2146,6 +2146,7 @@ function dtsKnRender(A, R, X) {
   var voters = ((A.knVoters) || []).slice();
   voters.push(dtsKnSmcRow('SMC Struktur', R));
   voters.push(dtsKnSmcRow('SMC Sweep', X));
+  window.dtsLeVoters = voters; /* kartu LIVE ENTRY (HTML) memakai daftar yang sama */
   var px = (typeof S !== 'undefined' && S.live != null) ? S.live : A.price;
   var res = knBuild(px, A.atrQ, voters, 2.0);
   var tm = null;
@@ -2155,6 +2156,46 @@ function dtsKnRender(A, R, X) {
   box.innerHTML = dtsKnCardHtml(res, tm, A);
   try { var jl = dtsKnJournalPush(res, px); box.innerHTML += dtsKnJournalHtml(jl, px); var cb = document.getElementById('knJClear'); if (cb) cb.onclick = dtsKnJournalClear; } catch (e) {}
 }
+/* ── Kartu LIVE ENTRY (HTML) — di bawah Konsensus (#knBox), Dody 4 Des 16:17 ──
+   Pengganti kartu LIVE ENTRY (VM) yang dihapus 4 Des 16:13: sumber data BUKAN
+   lagi feed runner VM (dtsPtFeedEnsure/dtsPtFeedData/DTS_PT_SNAPSHOT — TIDAK
+   dipakai di sini), tapi voter analisa HTML yang sama dengan Konsensus
+   (Gate 6, Reversal, Break, Swing, SMC Struktur, SMC Sweep). Voter dihitung
+   di browser dari candle live dan disimpan dtsKnRender ke window.dtsLeVoters,
+   supaya kartu ini memakai daftar yang persis sama (satu sumber kebenaran,
+   tanpa hitung ulang) — berubah tiap tick run(). */
+var DTS_LE_HTML_NAMES = ['Gate 6', 'Reversal', 'Break', 'Swing', 'SMC Struktur', 'SMC Sweep'];
+function dtsLiveEntryHtmlVoters(voters) {
+  var byName = {};
+  (voters || []).forEach(function (r) { if (r && r.name) byName[r.name] = r; });
+  var h = '<div class="pn-h"><span class="pn-tag">LIVE ENTRY (HTML)</span><span class="pn-time">analisa HTML &middot; candle live &middot; update tiap tick</span></div>';
+  h += '<table class="lv-tbl"><tr><td class="mut">Teknik</td><td class="mut">Entry</td><td class="mut">TP</td><td class="mut">SL</td></tr>';
+  DTS_LE_HTML_NAMES.forEach(function (nm) {
+    var r = byName[nm];
+    if (!r || !r.usable) {
+      var why = (r && r.blocked && r.blockedReason) ? esc(r.blockedReason) : 'menunggu';
+      h += '<tr><td><b>' + esc(nm) + '</b> <span class="mut">' + why + '</span></td><td class="num mut">—</td><td class="num mut">—</td><td class="num mut">—</td></tr>';
+      return;
+    }
+    var cls = r.side === 'BUY' ? 'up' : 'down';
+    var wait = r.confirmed ? '' : ' <span class="mut">(tunggu)</span>';
+    h += '<tr class="' + cls + '"><td><b>' + esc(r.name) + '</b> <span class="' + (r.side === 'BUY' ? 'g' : 'r') + '">' + r.side + '</span>' + wait + '</td><td class="num">' + f2(r.entry, 2) + '</td><td class="num">' + f2(r.tp, 2) + '</td><td class="num">' + f2(r.sl, 2) + '</td></tr>';
+  });
+  h += '</table><div class="sm-why">Entry dihitung di browser dari candle live (analisa HTML: Gate 6, Reversal, Break, Swing, SMC Struktur, SMC Sweep) — bukan dari runner VM; berubah tiap tick run(). Baris — = teknik tidak punya entry saat ini.</div>';
+  return h;
+}
+function dtsLiveEntryRender() {
+  var kn = document.getElementById('knBox');
+  if (!kn || !kn.parentNode) return;
+  var box = document.getElementById('leBox');
+  if (!box) {
+    box = document.createElement('section');
+    box.id = 'leBox'; box.className = 'mapcard';
+    kn.parentNode.insertBefore(box, kn.nextSibling);
+  }
+  box.innerHTML = dtsLiveEntryHtmlVoters(window.dtsLeVoters || []);
+}
+window.dtsLiveEntryRender = dtsLiveEntryRender; /* diekspos ke window: run() ada di IIFE lain — panggil nama langsung = ReferenceError yang ditelan try/catch (pelajaran 4 Des 10:35). */
 /* ── E6 ZONA (Dody 4 Des 2026 — paper-test TP2 I0.25; zona dipakai simulator
    di tab 📈 Paper Trade, BUKAN panel berdampingan Konsensus — itu dibatalkan
    Dody 09:02) ──
@@ -5398,7 +5439,7 @@ function lockX(A,res){
 function run(A){var R=runCH(A),X=null;try{X=runSW(A,R)}catch(e){console.error(e)}
  if(X&&X.hold){if(!R.plan)R.msg=(R.msg?R.msg+' · ':'')+X.hold;X=null}
  var res=(X&&R.st!=='go')?X:R;try{res=lockX(A,res)}catch(e){console.error(e)}
- card(res);try{dtsKnRender(A,R,X)}catch(e){console.error(e)}try{dtsLearnedRender()}catch(e){console.error(e)}try{dtsSrRender(A)}catch(e){console.error(e)}try{if(window.dtsE6SignalRender)window.dtsE6SignalRender(A&&A.price)}catch(e){console.error(e)}window.SMCX.R=res;return res}
+ card(res);try{dtsKnRender(A,R,X)}catch(e){console.error(e)}try{if(window.dtsLiveEntryRender)window.dtsLiveEntryRender()}catch(e){console.error(e)}try{dtsLearnedRender()}catch(e){console.error(e)}try{dtsSrRender(A)}catch(e){console.error(e)}try{if(window.dtsE6SignalRender)window.dtsE6SignalRender(A&&A.price)}catch(e){console.error(e)}window.SMCX.R=res;return res}
 window.SMCX={run:run,R:null,reset:function(){ck='';CS=null;HS=null;TQ=0;XL=null;XD=null;XN=null;xlSave();this.R=null;var b=document.getElementById('smcxBox');if(b)b.innerHTML=''}};
 })();
 </script>
