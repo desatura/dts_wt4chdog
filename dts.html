@@ -3652,7 +3652,7 @@ function dtsPtFeedEnsure() {
   if (F.loading || (F.data && Date.now() - F.at < 900000)) return;
   F.loading = true;
   dtsE6FetchJson('paper-jurnal-gabungan-full.json', 8000).then(function (j) {
-    if (j && j.systems) { F.data = j; F.live = true; F.at = Date.now(); if (DTS_PT_JOURNAL.indexOf(PT.mode) >= 0) { try { dtsPtRenderJournal(); } catch (e) {} } try { dtsLiveEntryRender(); } catch (e) {} try { if (window.dtsE6SignalRender) window.dtsE6SignalRender(); } catch (e) {} }
+    if (j && j.systems) { F.data = j; F.live = true; F.at = Date.now(); if (DTS_PT_JOURNAL.indexOf(PT.mode) >= 0) { try { dtsPtRenderJournal(); } catch (e) {} } try { if (window.dtsE6SignalRender) window.dtsE6SignalRender(); } catch (e) {} }
     F.loading = false;
   }).catch(function () { F.loading = false; });
 }
@@ -3827,60 +3827,6 @@ function dtsPtRenderJournal() {
   if (PT.mode === 'E6C' || PT.mode === 'E6N') dtsPtE6SimEnsure();
   if (hasSim) dtsPtSimEnsure();
 }
-/* ── Kartu Live Entry (VM) — di bawah Konsensus (#knBox), Dody 4 Des 09:25 ──
-   Satu baris per teknik runner paper-test; baris KOSONG (—) bila tidak ada
-   posisi paper TERBUKA di runner (bukan zona armed/pending). Data = feed
-   yang sama dengan panel jurnal (dtsPtFeedData): feed live bila sudah
-   dipublikasi, jatuh ke snapshot ter-embed. TP mengikuti arti runner:
-   E6/IG-2 = TP 2R; Donchian/Trend = trail (— trail); Tokyo Fix = tanpa TP
-   tetap (—; tutup 01:25 UTC). Swing H1: TP = TP1 ext 1,272; quant C1:
-   TP = target 8R (trail arm +2R). */
-var DTS_LE_ROWS = [
-  { key: 'donchian-d1-40', label: 'Donchian D1-40', trail: true },
-  { key: 'donchian-h1', label: 'Donchian H1', trail: true },
-  { key: 'trend', label: 'Trend / EasyTrendline', trail: true },
-  { key: 'e6-capped', label: 'E6 Zona TP2 — capped', trail: false },
-  { key: 'e6-nocap', label: 'E6 Zona TP2 — tanpa cap', trail: false },
-  { key: 'tokyo-fix', label: 'Tokyo Fix USDJPY', trail: false },
-  { key: 'ig2', label: 'IG-2 (NY Breakout)', trail: false },
-  { key: 'swing', label: 'Swing H1', trail: false },
-  { key: 'quant-c1', label: 'xauusd-quant C1', trail: false }
-];
-function dtsLiveEntryHtml(feed, live) {
-  var sys = (feed && feed.systems) || {};
-  var src = (feed && feed.generatedAtWIB) ? feed.generatedAtWIB : '—';
-  var h = '<div class="pn-h"><span class="pn-tag">LIVE ENTRY (VM)</span><span class="pn-time">' + (live ? 'feed live · ' : 'snapshot ') + esc(src) + '</span></div>';
-  h += '<table class="lv-tbl"><tr><td class="mut">Teknik</td><td class="mut">Entry</td><td class="mut">TP</td><td class="mut">SL</td></tr>';
-  DTS_LE_ROWS.forEach(function (row) {
-    var s = sys[row.key];
-    var o = s && s.open ? s.open : null;
-    var dec = s && s.pair === 'USDJPY' ? 3 : 2;
-    if (!o) {
-      h += '<tr><td><b>' + esc(row.label) + '</b></td><td class="num mut">—</td><td class="num mut">—</td><td class="num mut">—</td></tr>';
-      return;
-    }
-    var cls = o.side === 'BUY' ? 'up' : 'down';
-    var tpCell = o.tp == null ? (row.trail ? '— <span class="mut">trail</span>' : '—') : f2(o.tp, dec);
-    var extra = o.openCount > 1 ? ' <span class="mut">(+' + (o.openCount - 1) + ' lagi)</span>' : '';
-    h += '<tr class="' + cls + '"><td><b>' + esc(row.label) + '</b> <span class="' + (o.side === 'BUY' ? 'g' : 'r') + '">' + o.side + '</span>' + extra + '</td><td class="num">' + f2(o.entry, dec) + '</td><td class="num">' + tpCell + '</td><td class="num">' + (o.sl == null ? '—' : f2(o.sl, dec)) + '</td></tr>';
-  });
-  h += '</table><div class="sm-why">Posisi paper TERBUKA di runner VM — bukan sinyal live, bukan zona pending. Baris kosong (—) = teknik tidak punya posisi terbuka saat ini. TP — = tanpa TP tetap (Donchian/Trend: exit trail; Tokyo Fix: tutup 01:25 UTC). Swing H1: TP = TP1 ext 1,272; xauusd-quant C1: TP = target 8R (trail arm +2R).</div>';
-  return h;
-}
-function dtsLiveEntryRender() {
-  try { dtsPtFeedEnsure(); } catch (e) {}
-  var kn = document.getElementById('knBox');
-  if (!kn || !kn.parentNode) return;
-  var box = document.getElementById('leBox');
-  if (!box) {
-    box = document.createElement('section');
-    box.id = 'leBox'; box.className = 'mapcard';
-    kn.parentNode.insertBefore(box, kn.nextSibling);
-  }
-  var fd = dtsPtFeedData();
-  box.innerHTML = dtsLiveEntryHtml(fd.data, fd.live);
-}
-window.dtsLiveEntryRender = dtsLiveEntryRender; /* diekspos ke window: run() ada di IIFE lain (baris ~4934), panggil nama langsung = ReferenceError yang ditelan try/catch — itu penyebab kartu tidak pernah muncul (4 Des 10:35). */
 function ptRender(){var m=g('ptMode');if(m)m.value=PT.mode;
   if (DTS_PT_JOURNAL.indexOf(PT.mode) >= 0) { dtsPtRenderJournal(); return; }
   /* Mode tidak dikenal (mis. localStorage lama): kembali ke jurnal default.
@@ -5452,7 +5398,7 @@ function lockX(A,res){
 function run(A){var R=runCH(A),X=null;try{X=runSW(A,R)}catch(e){console.error(e)}
  if(X&&X.hold){if(!R.plan)R.msg=(R.msg?R.msg+' · ':'')+X.hold;X=null}
  var res=(X&&R.st!=='go')?X:R;try{res=lockX(A,res)}catch(e){console.error(e)}
- card(res);try{dtsKnRender(A,R,X)}catch(e){console.error(e)}try{dtsLearnedRender()}catch(e){console.error(e)}try{dtsSrRender(A)}catch(e){console.error(e)}try{if(window.dtsLiveEntryRender)window.dtsLiveEntryRender()}catch(e){console.error(e)}try{if(window.dtsE6SignalRender)window.dtsE6SignalRender(A&&A.price)}catch(e){console.error(e)}window.SMCX.R=res;return res}
+ card(res);try{dtsKnRender(A,R,X)}catch(e){console.error(e)}try{dtsLearnedRender()}catch(e){console.error(e)}try{dtsSrRender(A)}catch(e){console.error(e)}try{if(window.dtsE6SignalRender)window.dtsE6SignalRender(A&&A.price)}catch(e){console.error(e)}window.SMCX.R=res;return res}
 window.SMCX={run:run,R:null,reset:function(){ck='';CS=null;HS=null;TQ=0;XL=null;XD=null;XN=null;xlSave();this.R=null;var b=document.getElementById('smcxBox');if(b)b.innerHTML=''}};
 })();
 </script>
