@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview — Panel kinerja E6 Zona 2R di bawah SuperScalping (Dody 4 Des 2026)</title>
+<style>
+  :root { --bg:#070b07; --panel:#0c120c; --panel2:#101a10; --ink:#e9f2e9; --mut:#7d9b7d; --line:#1e2b1e; --acc:#f59e0b; --acc2:#fbbf24; --grn:#089981; --red:#f23645; --mono:ui-monospace,'Cascadia Mono',Menlo,Consolas,monospace; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--mono); font-size:13px; line-height:1.5; padding:16px; max-width:860px; }
+  h1 { font-size:18px; margin:0 0 4px; }
+  .sub { color:var(--mut); font-size:12px; margin-bottom:14px; }
+  .card, .mapcard { border:1px solid var(--line); border-radius:12px; background:var(--panel); padding:12px 14px; margin:10px 0; }
+  .fake { opacity:.55; border-style:dashed; }
+  .mut { color:var(--mut); } .small { font-size:11px; }
+  .g { color:var(--grn); } .r { color:var(--red); } .y { color:var(--acc2); }
+  .note { font-size:12px; color:var(--mut); }
+  .note b { color:var(--ink); }
+</style>
+</head>
+<body>
+<h1>Preview — Panel kinerja E6 Zona 2R</h1>
+<div class="sub">PREVIEW, belum live. Panel baru <b>📊 E6 ZONA 2R — KINERJA</b> persis seperti nanti di dts.html: di bawah <b>DTS SuperScalping (#sigBox)</b>, di atas <b>Konsensus (#knBox)</b>. Dua kotak putus-putus di atas/bawah hanya penanda posisi — bukan bagian panel.</div>
+
+<div id="sigBox" class="card fake"><b>DTS SuperScalping</b> <span class="mut">(#sigBox — panel di atas; isi aslinya tetap seperti di dts.html)</span></div>
+
+<!-- #e6Box dibuat + diisi kode staging (dtsE6KinerjaRender), disisipkan setelah #sigBox -->
+
+<div id="knBox" class="card fake"><b>Konsensus</b> <span class="mut">(#knBox — panel di bawah; isi aslinya tetap seperti di dts.html)</span></div>
+
+<div class="card note">
+  <b>Yang berubah di halaman (staging, belum live):</b> satu panel baru <b>📊 E6 ZONA 2R — KINERJA</b> di bawah #sigBox, di atas #knBox. Per varian (CAPPED maks 1 trade/hari &amp; TANPA CAP): baris <b>Backtest</b> (angka statis audit 4 Des 2026, IS Agu 2021–2023 / OOS 2024–Nov 2026, spread $0,32) + baris <b>Paper-test</b> (n, W/L, totalR, PF, WR, maxDD, expR, posisi terbuka, vonis) yang dibaca dari feed yang SAMA dengan kartu Live Entry (<b>paper-jurnal-gabungan-full.json</b> / snapshot ter-embed bila feed belum dipublikasi).<br>
+  <b>Yang TIDAK berubah:</b> dts.html live, panel SuperScalping, Konsensus, LEVEL &amp; ZONA, daemon/runner/cron apa pun.<br>
+  <b>Data saat preview ini dibuat:</b> paper-test kedua varian masih <b>n=0</b> (mulai 4 Des 08:46 WIB, belum ada trade) — panel menampilkan "—" untuk PF/WR, bukan NaN. Penilaian baru keluar setelah ≥20 trade + 4 minggu.
+</div>
+
+<script>
+/* ── util + stub (sama seperti dts.html) ── */
+function g(i) { return document.getElementById(i); }
+function pad(n) { return ('0' + n).slice(-2); }
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function wibDT(t) { var d = new Date(t + 252e5); return pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth() + 1) + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()); }
+var PT = { mode: 'DON-H1', list: [] };
+var DTS_PT_FEED = { data: null, live: false, at: 0, loading: false };
+
+/* ── VERBATIM dari dts.html staging ── */
+var DTS_PT_MODES = ['NY', 'SWING', 'DON-D1', 'DON-H1', 'TREND', 'E6C', 'E6N', 'TOKYO', 'QUANT'];
+var DTS_PT_JOURNAL = ['NY', 'SWING', 'DON-D1', 'DON-H1', 'TREND', 'E6C', 'E6N', 'TOKYO', 'QUANT'];
+var DTS_PT_KEYS = { 'NY': 'ig2', 'SWING': 'swing', 'DON-D1': 'donchian-d1-40', 'DON-H1': 'donchian-h1', 'TREND': 'trend', 'E6C': 'e6-capped', 'E6N': 'e6-nocap', 'TOKYO': 'tokyo-fix', 'QUANT': 'quant-c1' };
+
+/* ── Snapshot feed 04 Des 2026, 12:43 WIB (assemble-jurnal-full.js) ── */
+var DTS_PT_SNAPSHOT = {"feedVersion":1,"generatedAt":"2026-12-04T05:43:31.524Z","generatedAtWIB":"04 Des 2026, 12:43 WIB","runAt":"2026-12-04T05:29:33.538Z","note":"Satu feed untuk tab 📈 Paper Trade (dts.html). Sumber: paper-jurnal-gabungan-last.json (agregat 8 sistem) + state tiap runner (tabel trade, aturan, baseline) + paper-test/tokyo-fix-state.json (engine paper_forward) + paper-ig2-state.json/last.json (IG-2).","systems":{"donchian-d1-40":{"key":"donchian-d1-40","name":"Donchian D1-40","variant":"donchian-d1-40","pair":"XAUUSD","rules":"Donchian D1-40/H4-40, mode C, trail ratchet Chandelier 3×ATR/22 H4; entry open bar H4 berikut; SL 2,5×ATR14 H4; maks 1 posisi.","criteria":"REGISTRY §3: BUANG bila PF<1 setelah ≥50 trade, atau maxDD>15R, atau setelah 24 bln netR<+5R/PF<1,2. Sebelum ambang: BELUM DINILAI.","baseline":"Lab n=112 · PF 2,27 · netR +40,07R · expR 0,358 · WR 48,2% · maxDD 3,71R","trades":0,"wins":0,"losses":0,"totalR":0,"PF":null,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"Baru 0/50 trade (REGISTRY §3: PF<1 setelah ≥50 trade / maxDD>15R / 24 bln).","lastUpdate":"2026-12-04T05:30:05Z","open":null,"closed":[]},"donchian-h1":{"key":"donchian-h1","name":"Donchian H1","variant":"donchian-h1","pair":"XAUUSD","rules":"Donchian H1 ch 40 + bias D1 STICKY ch 40, mode C (SL 2,5×ATR14 H1), trail ratchet Chandelier 3×ATR/22 H1, cek per M5.","criteria":"REGISTRY §3: BUANG bila PF<1 setelah ≥50 trade, atau maxDD>15R, atau setelah 24 bln netR<+5R/PF<1,2. Sebelum ambang: BELUM DINILAI.","baseline":"Lab n=413 · PF 1,33 · netR +54,26R · expR 0,131 · WR 37,5% · maxDD 12,42R","trades":2,"wins":0,"losses":2,"totalR":-1.95,"PF":0,"pfInf":false,"DD":0.94,"expR":-0.97,"verdict":"BELUM DINILAI","verdictReason":"Baru 2/50 trade (REGISTRY §3: PF<1 setelah ≥50 trade / maxDD>15R / 24 bln).","lastUpdate":"2026-12-04T05:30:05Z","open":null,"closed":[{"t":"2026-12-01T02:00:00Z","side":"SELL","entry":3590.82,"sl":3639.05,"tp":null,"exit":3639.05,"r":-1.01,"how":"SL"},{"t":"2026-12-02T02:00:00Z","side":"SELL","entry":3582.89,"sl":3628.77,"tp":null,"exit":3625.55,"r":-0.94,"how":"TRAIL"}]},"trend":{"key":"trend","name":"Trend / EasyTrendline H1","variant":"EASY-TRENDLINE-H1-P7-RSI50-TR2.0","pair":"XAUUSD","rules":"EasyTrendline H1 pivot-7/RSI-50/trail-2,0; longs-only; entry STOP upperLive+0,10×ATR; SL awal avg−1,5×ATR; trail close−2,0×ATR; spread $0,32; maks 1 trade/hari.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 2,17 (n=62, DD 2,02R) / OOS PF 2,46 (n=83, DD 5,47R) · RESEARCH (n total 145 <300).","trades":0,"wins":0,"losses":0,"totalR":0,"PF":null,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"Baru 0/20 trade tertutup, 0.0/4 minggu.","lastUpdate":"2026-12-04T05:29:38Z","open":null,"closed":[]},"e6-capped":{"key":"e6-capped","name":"E6 Zona TP2 — capped","variant":"E6-ZONE-TP2-I0.25-CAPPED","pair":"XAUUSD","rules":"E6 Zona TP2 I0.25: zona cluster swing M15 trailing 512 bar; entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread $0,32; maks 1 trade/hari UTC.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 1,71 (n=293, DD 8,6R) / OOS PF 3,10 (n=598, DD 6,6R) · WF 6/6 · MC p5 OOS 2,68.","trades":0,"wins":0,"losses":0,"totalR":0,"PF":null,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"Baru 0/20 trade tertutup, 0.0/4 minggu.","lastUpdate":"2026-12-04T05:39:34.845Z","open":null,"closed":[]},"e6-nocap":{"key":"e6-nocap","name":"E6 Zona TP2 — tanpa cap","variant":"E6-ZONE-TP2-I0.25-NOCAP","pair":"XAUUSD","rules":"E6 Zona TP2 I0.25: zona cluster swing M15 trailing 512 bar; entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread $0,32; tanpa cap harian (tetap 1 posisi).","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 1,86 (n=376, DD 9,7R) / OOS PF 3,53 (n=1.091, DD 8,6R) · WF 6/6 · MC p5 OOS 3,15.","trades":0,"wins":0,"losses":0,"totalR":0,"PF":null,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"Baru 0/20 trade tertutup, 0.0/4 minggu.","lastUpdate":"2026-12-04T05:39:34.845Z","open":null,"closed":[]},"swing":{"key":"swing","name":"Swing H1 (Fib 50% leg H1, TP ext 1,272)","variant":"SWING-H1-FIB50-1272","pair":"XAUUSD","rules":"Swing H1 — port verbatim simulator dts.html (ptSwing): zigzag thr=max(0,003*harga, 0,5*ATR14-EMA); leg = 2 ekstrem terkonfirmasi terakhir; entry LIMIT Fib 50% leg, SL balik Fib 61,8%+0,5*ATR, TP1 ext 1,272 (TP2 hanya dicatat); gate RR1>=2,0; batal bila close H1 lewati SL; fill LIMIT di M5 spr=0; evalT batas :30 berikut setelah fill; SL-first; TIME 48 jam di close M5; beberapa posisi diizinkan. TANPA backtest valid sebagai sistem mandiri — forward-test aturan simulator, BELUM DINILAI, mulai n=0.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"TIDAK ADA backtest Swing H1 sebagai sistem mandiri — forward-test dari aturan simulator dts.html (bukan validasi).","trades":0,"wins":0,"losses":0,"totalR":0,"PF":null,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"Baru 0/20 trade tertutup, 0.0/4 minggu.","lastUpdate":"2026-12-04T05:29:37Z","open":null,"closed":[]},"quant-c1":{"key":"quant-c1","name":"xauusd-quant C1 (M1/swing + hold 12 jam + trail +2R)","variant":"XAUUSD-QUANT-C1","pair":"XAUUSD","rules":"xauusd-quant C1: base M1/swing — break struktur M1 menembus level MAJOR, leg -> pullback Fib 50-61,8%, fill open bar M1 berikut; stop 1,5x ATR14(M15), target 8R, max-hold 12 jam, trailing stop arm +2R (trail 1,5x ATR14(M1) bar fill, tetap, di belakang extreme); filter SWING (range_pct>=0,75, sesi london/ny/overlap, h4_pullback>=0,4); maks 1 trade/hari UTC, satu posisi; spread $0,32/trade. Pipeline DIIMPOR dari script backtest (build_candidates + run_followup); data histori penuh bt-data + append OANDA (JANGAN potong jendela — range_pct expanding + touches track berubah bila dipotong). Trade dilaporkan setelah settling 24 jam (level/track masih bisa berubah saat bar baru datang).","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"Backtest C1: n=369, IS PF 0,97 (n=148, tot -2,81R) / OOS PF 1,25 (n=221, tot +33,16R), total +30,4R, DD 13,5/9,1R — TIDAK lolos bar audit penuh (IS PF + DD IS gagal). RESEARCH, bukan hasil forward.","trades":0,"wins":0,"losses":0,"totalR":0,"PF":0,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"n=0/20, umur 0/28 hari","lastUpdate":"2026-12-04T05:29:35Z","open":null,"closed":[]},"tokyo-fix":{"key":"tokyo-fix","name":"Tokyo Fix USDJPY","variant":"TOKYO-FIX-USDJPY","pair":"USDJPY","rules":"Tokyo Fix USDJPY SELL (Ito & Yamada 2017); tgl 5/10/15/20/25/30 (Feb: 28); entry OPEN M5 00:55 UTC (07:55 WIB); SL entry+0,10; tutup CLOSE M5 01:25 UTC (08:30 WIB); spread 0,015; stopped −1,075R.","criteria":"REGISTRY §3: BUANG bila PF<1 setelah ≥50 trade, atau maxDD>15R, atau setelah 24 bln netR<+5R/PF<1,2. Sebelum ambang: BELUM DINILAI.","baseline":"Lab (audit tokyo_fix.py) n=199 · PF 1,70 · netR +54,11R · expR 0,272 · WR 51,3% · maxDD 9,60R.","trades":1,"wins":1,"losses":0,"totalR":0.24,"PF":null,"pfInf":true,"DD":0,"expR":0.24,"verdict":"BELUM DINILAI","verdictReason":"Baru 1/50 trade (REGISTRY §3: PF<1 setelah ≥50 trade / maxDD>15R / 24 bln).","lastUpdate":"2026-12-04T01:40:54Z","open":null,"closed":[{"t":"2026-11-30T00:55:00Z","side":"SELL","entry":159.473,"sl":159.573,"tp":null,"exit":159.434,"r":0.24,"how":"TP"}]},"ig2":{"key":"ig2","name":"IG-2 (NY Breakout)","variant":"IG2-NY-1330/1430UTC","pair":"XAUUSD","rules":"IG-2 @stockraft: range London H1 07:00 UTC s.d. sebelum candle NY; candle 1H 13:30/14:30 UTC close di luar range = breakout. Bullish: entry limit Fib 0,65 range London, SL low London -0,1 ATR, TP 2R. Bearish: entry limit Fib 0,5 candle NY, SL level 0,7 Fib +0,1 ATR, TP 2R. Risk gate 0<risk<=2,5 ATR. Fill window 24 bar H1, hold 48 bar. Spread XAU 0,014% di dalam simulasi. Satu setup per hari per varian.","criteria":"LOLOS bila setelah ≥20 trade tertutup & ≥4 minggu: satu varian PF>1,5 & totalR>0 & maxDD≤15R; PF gabungan ≥1,2; STOP DARURAT maxDD 25R.","baseline":"Lab (Binance PAXGUSDT) NY-1330UTC PF 2,85 (train) / 2,66 (test) · NY-1430UTC PF 2,67 / 3,02.","trades":8,"wins":6,"losses":2,"totalR":9.52,"PF":5.76,"pfInf":false,"DD":1,"expR":1.19,"verdict":"BELUM DINILAI","verdictReason":"Baru 8/20 trade tertutup, 1.7/4 minggu.","lastUpdate":"2026-12-04T04:44:18.706Z","open":null,"closed":[{"t":"2026-11-23T13:30:00.000Z","side":"BUY","entry":3611.98,"sl":3597.76,"tp":3639.68,"exit":null,"r":1.95,"how":"WIN"},{"t":"2026-11-24T14:30:00.000Z","side":"SELL","entry":3607.08,"sl":3619.42,"tp":3583.14,"exit":null,"r":1.94,"how":"WIN"},{"t":"2026-11-25T13:30:00.000Z","side":"SELL","entry":3487.12,"sl":3498.49,"tp":3465.1,"exit":null,"r":1.94,"how":"WIN"},{"t":"2026-11-25T14:30:00.000Z","side":"SELL","entry":3450.05,"sl":3462.15,"tp":3426.57,"exit":null,"r":-1,"how":"LOSS"},{"t":"2026-11-27T13:30:00.000Z","side":"SELL","entry":3641.61,"sl":3647.53,"tp":3630.52,"exit":null,"r":1.87,"how":"WIN"},{"t":"2026-11-27T14:30:00.000Z","side":"SELL","entry":3634.66,"sl":3641.11,"tp":3622.49,"exit":null,"r":1.89,"how":"WIN"},{"t":"2026-11-30T13:30:00.000Z","side":"SELL","entry":3623.51,"sl":3631.75,"tp":3607.77,"exit":null,"r":-1,"how":"LOSS"},{"t":"2026-12-01T14:30:00.000Z","side":"SELL","entry":3630.41,"sl":3642.06,"tp":3607.86,"exit":null,"r":1.94,"how":"WIN"}]}}};
+
+/* ── VERBATIM dari dts.html staging (angka backtest audit 4 Des 2026) ── */
+var DTS_E6_BT = { capped: { label: 'CAPPED — maks 1 trade/hari', is: { pf: 1.71, n: 293, dd: 8.6 }, oos: { pf: 3.10, n: 598, dd: 6.6 } }, nocap: { label: 'TANPA CAP', is: { pf: 1.86, n: 376, dd: 9.7 }, oos: { pf: 3.53, n: 1091, dd: 8.6 } } };
+
+/* ── VERBATIM dari dts.html staging (feed paper-test, sama dengan kartu Live Entry) ── */
+function dtsPtFeedEnsure() {
+  var F = DTS_PT_FEED;
+  if (F.loading || (F.data && Date.now() - F.at < 900000)) return;
+  F.loading = true;
+  dtsE6FetchJson('paper-jurnal-gabungan-full.json', 8000).then(function (j) {
+    if (j && j.systems) { F.data = j; F.live = true; F.at = Date.now(); if (DTS_PT_JOURNAL.indexOf(PT.mode) >= 0) { try { dtsPtRenderJournal(); } catch (e) {} } try { if (window.dtsE6KinerjaRender) window.dtsE6KinerjaRender(); } catch (e) {} }
+    F.loading = false;
+  }).catch(function () { F.loading = false; });
+}
+function dtsPtFeedData() {
+  if (DTS_PT_FEED.data) return { data: DTS_PT_FEED.data, live: DTS_PT_FEED.live };
+  return { data: DTS_PT_SNAPSHOT, live: false };
+}
+function dtsE6FetchJson(url, ms) {
+  return Promise.race([fetch(url, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }), new Promise(function (_, rej) { setTimeout(function () { rej(new Error('timeout')); }, ms || 5000); })]);
+}
+
+/* ── VERBATIM dari dts.html staging (panel kinerja E6) ── */
+function dtsE6KinerjaEnsureBox() {
+  var b = document.getElementById('e6Box');
+  if (!b) { b = document.createElement('div'); b.id = 'e6Box'; b.className = 'mapcard'; }
+  var sb = document.getElementById('sigBox');
+  if (sb && sb.parentNode) {
+    if (b.parentNode !== sb.parentNode || b.previousSibling !== sb) sb.parentNode.insertBefore(b, sb.nextSibling);
+    /* knBox dibuat dtsKnRender (dari run()) dan disisipkan setelah sigBox/
+       sigCard — tanpa ini ia mendarat DI ATAS e6Box. Tegakkan urutan
+       sigBox → e6Box → knBox di tiap render (no-op bila sudah benar). */
+    var kn = document.getElementById('knBox');
+    if (kn && kn.parentNode === sb.parentNode) sb.parentNode.insertBefore(kn, b.nextSibling);
+  }
+  return b;
+}
+function dtsE6KinerjaHtml(feed, live) {
+  function rTxt(x) { if (x == null || !isFinite(x)) return '—'; return (x >= 0 ? '+' : '') + (+x).toFixed(2); }
+  function pfTxt(s) { if (!s) return '—'; if (s.pfInf) return '∞'; if (s.PF == null) return '—'; return (+s.PF).toFixed(2); }
+  function wrTxt(s) { if (!s || !s.trades) return '—'; return Math.round(100 * s.wins / s.trades) + '%'; }
+  function vBadge(v) { return v === 'LOLOS' ? '<b class="g">✅ LOLOS</b>' : v === 'GAGAL' ? '<b class="r">🛑 GAGAL</b>' : '<b class="y">⏳ BELUM DINILAI</b>'; }
+  function btLine(v) {
+    var b = DTS_E6_BT[v];
+    return '<b>' + b.label + '</b><br>Backtest · IS PF <b>' + b.is.pf.toFixed(2) + '</b> (n=' + b.is.n + ', DD ' + b.is.dd + 'R) · OOS PF <b>' + b.oos.pf.toFixed(2) + '</b> (n=' + b.oos.n + ', DD ' + b.oos.dd + 'R)';
+  }
+  function ptLine(key) {
+    var s = feed && feed.systems ? feed.systems[key] : null;
+    if (!s) return '<span class="y">Belum ada data paper-test.</span>';
+    var openTxt = '—';
+    if (s.open && s.open.entry != null) {
+      var dec = s.pair === 'USDJPY' ? 3 : 2;
+      openTxt = esc(s.open.side || '') + ' @ ' + (+s.open.entry).toFixed(dec) +
+        ' · SL ' + (s.open.sl != null ? (+s.open.sl).toFixed(dec) : '—') +
+        ' · TP ' + (s.open.tp != null ? (+s.open.tp).toFixed(dec) : '—') +
+        (s.open.openedAt ? ' · buka ' + wibDT(Date.parse(s.open.openedAt)) : '');
+    }
+    return 'Paper-test · n <b>' + s.trades + '</b> · ' + s.wins + 'W/' + s.losses + 'L · total <b>' + rTxt(s.totalR) + 'R</b> · PF ' + pfTxt(s) + ' · WR ' + wrTxt(s) + ' · maxDD ' + (s.DD == null ? '—' : (+s.DD).toFixed(2)) + 'R · expR ' + rTxt(s.expR) +
+      '<br>Posisi terbuka: <b>' + openTxt + '</b>' +
+      '<br>Vonis: ' + vBadge(s.verdict) + (s.verdictReason ? ' — <span class="mut">' + esc(s.verdictReason) + '</span>' : '');
+  }
+  var src = live ? 'feed live paper-jurnal-gabungan-full.json' : 'snapshot ' + (feed && feed.generatedAtWIB ? feed.generatedAtWIB : '—');
+  return '<b>📊 E6 ZONA 2R — KINERJA</b> <span class="mut">· zona M15 · TP 2R · SL intrabar · backtest Agu 2021–Nov 2026</span><br>' +
+    btLine('capped') + '<br>' + ptLine('e6-capped') + '<br>' +
+    btLine('nocap') + '<br>' + ptLine('e6-nocap') + '<br>' +
+    '<span class="mut">Paper-test sejak 4 Des 2026 08:46 WIB — butuh ≥20 trade + 4 minggu untuk dinilai. Data: ' + esc(src) + '.</span>';
+}
+function dtsE6KinerjaRender() {
+  var feed = null, live = false;
+  try { var f = dtsPtFeedData(); feed = f.data; live = f.live; } catch (e) { feed = (typeof DTS_PT_SNAPSHOT !== 'undefined') ? DTS_PT_SNAPSHOT : null; }
+  var box = dtsE6KinerjaEnsureBox();
+  if (!box) return;
+  try { box.innerHTML = dtsE6KinerjaHtml(feed, live); } catch (e) { box.innerHTML = '<b>📊 E6 ZONA 2R — KINERJA</b><br><span class="r">Gagal render panel E6.</span>'; }
+  try { dtsPtFeedEnsure(); } catch (e) {}
+}
+
+/* ── glue preview saja (bukan bagian dts.html) ── */
+window.dtsE6KinerjaRender = dtsE6KinerjaRender;
+try { dtsE6KinerjaRender(); } catch (e) { var b = document.getElementById('e6Box'); if (b) b.innerHTML = '<b>📊 E6 ZONA 2R — KINERJA</b><br><span class="r">Gagal render panel E6 di preview: ' + esc(e.message || e) + '</span>'; }
+</script>
+</body>
+</html>
