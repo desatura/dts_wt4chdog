@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>DTS Watchdog</title>
+  <!-- Latar gelap full-bleed: aman untuk maskable (konten penting di dalam safe-zone 80%) -->
+  <rect width="512" height="512" fill="#070b07"/>
+  <!-- Grid samar -->
+  <g stroke="#101f16" stroke-width="1">
+    <line x1="64" y1="0" x2="64" y2="512"/><line x1="128" y1="0" x2="128" y2="512"/>
+    <line x1="192" y1="0" x2="192" y2="512"/><line x1="256" y1="0" x2="256" y2="512"/>
+    <line x1="320" y1="0" x2="320" y2="512"/><line x1="384" y1="0" x2="384" y2="512"/>
+    <line x1="448" y1="0" x2="448" y2="512"/>
+    <line x1="0" y1="64" x2="512" y2="64"/><line x1="0" y1="128" x2="512" y2="128"/>
+    <line x1="0" y1="192" x2="512" y2="192"/><line x1="0" y1="256" x2="512" y2="256"/>
+    <line x1="0" y1="320" x2="512" y2="320"/><line x1="0" y1="384" x2="512" y2="384"/>
+    <line x1="0" y1="448" x2="512" y2="448"/>
+  </g>
+  <!-- 4 candlestick naik: merah, teal, oranye, emas -->
+  <g>
+    <rect x="91" y="272" width="6" height="128" fill="#e5484d"/>
+    <rect x="72" y="300" width="44" height="72" fill="#e5484d"/>
+    <rect x="185" y="224" width="6" height="134" fill="#14b8a6"/>
+    <rect x="166" y="252" width="44" height="78" fill="#14b8a6"/>
+    <rect x="279" y="177" width="6" height="141" fill="#ed8f0c"/>
+    <rect x="260" y="205" width="44" height="85" fill="#ed8f0c"/>
+    <rect x="373" y="130" width="6" height="143" fill="#fbbf24"/>
+    <rect x="354" y="158" width="44" height="87" fill="#fbbf24"/>
+  </g>
+  <!-- Garis tren emas + panah -->
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#f5b301"/>
+    </marker>
+  </defs>
+  <polyline points="94,288 188,238 282,192 392,112" fill="none" stroke="#f5b301" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <!-- Teks DTS emas -->
+  <text x="256" y="438" text-anchor="middle" font-family="Arial, Helvetica, 'DejaVu Sans', sans-serif" font-size="118" font-weight="700" letter-spacing="6" fill="#f5b301">DTS</text>
+  <rect x="118" y="458" width="276" height="7" rx="3" fill="#f5b301"/>
+</svg>

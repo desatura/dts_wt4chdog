@@ -4,8 +4,8 @@
    (paper-jurnal-gabungan-full.json / worker /feed), berita, dan JSON data
    lain selalu network-only. Bila SW gagal, halaman tetap jalan normal. */
 'use strict';
-var CACHE = 'dts-pwa-v1';
-var STATIC_ASSETS = ['manifest.json', 'icon-192.png', 'icon-512.png'];
+var CACHE = 'dts-pwa-v2';
+var STATIC_ASSETS = ['manifest.json', 'logo.png', 'icon.svg'];
 var DATA_PATHS = ['paper-jurnal-gabungan-full.json', '/feed', 'workers.dev'];
 
 function isDataUrl(url) {
@@ -20,7 +20,7 @@ function isDataUrl(url) {
 function isStaticAsset(url) {
   if (url.origin !== self.location.origin) return false;
   var p = url.pathname;
-  return p.endsWith('/manifest.json') || p.endsWith('/icon-192.png') || p.endsWith('/icon-512.png');
+  return p.endsWith('/manifest.json') || p.endsWith('/logo.png') || p.endsWith('/icon.svg');
 }
 function isDocument(url) {
   return url.origin === self.location.origin &&
