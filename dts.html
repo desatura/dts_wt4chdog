@@ -1668,6 +1668,38 @@ function dtsFadeState(close, ema50) {
   if (close == null || ema50 == null || !isFinite(close) || !isFinite(ema50)) return null;
   return { close: close, ema50: ema50, buyOk: close < ema50, sellOk: close > ema50 };
 }
+/* ── REZIM TREN (Dody 3 Des 2026) ──
+   Level backward-looking (120 bar) diperlakukan sama di semua kondisi —
+   padahal di tren kuat level jadi kertas: 3 Des XAU lari 3657→3713
+   (+$56/jam, M15 +7 / H1 +8) dan level jebol satu-satu. Rezim dihitung
+   dari skor tren 10 suara (trendScore, persis analisa.py) M15 + H1 —
+   ambang SAMA dengan daemon (live-call-daemon.py::regime_detect):
+   TREND bila |skor M15| >= 5 DAN H1 searah |skor H1| >= 4.
+   Di TREND, level = TARGET (bukan tembok): verdict "Mantul Disini"
+   diganti "Lanjut Up/Down — level = target", dan baris/chip in-zone
+   tidak lagi kuning mantul melainkan warna arah. MISSING -> RANGE
+   (fail-open). Murni — diuji test-regime.js. */
+function dtsRegimeDetect(ts15, tsH1) {
+  if (ts15 == null || tsH1 == null || !isFinite(ts15) || !isFinite(tsH1)) return 'RANGE';
+  if (ts15 >= 5 && tsH1 >= 4) return 'TREND_UP';
+  if (ts15 <= -5 && tsH1 <= -4) return 'TREND_DOWN';
+  return 'RANGE';
+}
+function dtsRegimeOf(A) {
+  try {
+    var m15 = A && A.sums && A.sums['M15'], h1 = A && A.sums && A.sums['H1'];
+    var ts15 = m15 ? m15.ts : null, tsh1 = h1 ? h1.ts : null;
+    return { name: dtsRegimeDetect(ts15, tsh1), ts15: ts15, tsH1: tsh1 };
+  } catch (e) { return { name: 'RANGE', ts15: null, tsH1: null }; }
+}
+function dtsRegimeChipHtml(A) {
+  var rg = dtsRegimeOf(A);
+  if (rg.ts15 == null || rg.tsH1 == null) return '';
+  var s = function (v) { return (v >= 0 ? '+' : '') + v; };
+  if (rg.name === 'TREND_UP') return '<span class="rg-chip up">&#9650; TREND_UP &middot; M15 ' + s(rg.ts15) + ' / H1 ' + s(rg.tsH1) + '</span>';
+  if (rg.name === 'TREND_DOWN') return '<span class="rg-chip down">&#9660; TREND_DOWN &middot; M15 ' + s(rg.ts15) + ' / H1 ' + s(rg.tsH1) + '</span>';
+  return '<span class="rg-chip">RANGE &middot; M15 ' + s(rg.ts15) + ' / H1 ' + s(rg.tsH1) + '</span>';
+}
 function analyze() {
   learnedMaybeRefresh();  /* refresh parameter belajar maks 1x/15 mnt */
   var bt = baseTF(), tKey = bt.base, prof = TF_PROFILE[tKey] || TF_PROFILE.M5, qKey = prof.trend;
@@ -2121,6 +2153,7 @@ function dtsKnRender(A, R, X) {
     try { tm = knTpScan(S.candles[A.bt.base].asc, A.atrQ, null, res.setup); } catch (e) { tm = null; }
   }
   box.innerHTML = dtsKnCardHtml(res, tm, A);
+  try { var jl = dtsKnJournalPush(res, px); box.innerHTML += dtsKnJournalHtml(jl, px); var cb = document.getElementById('knJClear'); if (cb) cb.onclick = dtsKnJournalClear; } catch (e) {}
 }
 /* ── E6 ZONA (Dody 4 Des 2026 — paper-test TP2 I0.25; zona dipakai simulator
    di tab 📈 Paper Trade, BUKAN panel berdampingan Konsensus — itu dibatalkan
@@ -2280,7 +2313,7 @@ function dtsKnCardHtml(res, tm, A) {
   var tf = (A && A.bt) ? (A.bt.label || A.bt.base) : '';
   var dir = res.side;
   var smCls = dir === 'BUY' ? 'sm-b' : dir === 'SELL' ? 'sm-s' : 'sm-w';
-  var h = '<div class="sm ' + smCls + '"><div class="pn-h"><span class="pn-tag">KONSENSUS &middot; DTS</span><span class="pn-time">' + esc(PC.tag) + ' &middot; ' + esc(tf) + ' &middot; ' + wibHM(Date.now()) + ' WIB &middot; ' + res.nAgree + '/' + res.nUsable + ' setuju</span></div>';
+  var h = '<div class="sm ' + smCls + '"><div class="pn-h"><span class="pn-tag">KONSENSUS &middot; DTS</span><span class="pn-time">' + esc(PC.tag) + ' &middot; ' + esc(tf) + ' &middot; ' + wibHM(Date.now()) + ' WIB &middot; ' + res.nAgree + '/' + res.nUsable + ' setuju</span>' + dtsRegimeChipHtml(A) + '</div>';
   if (!res.nUsable) {
     h += '<div class="sm-why">Belum ada voter &mdash; semua sumber masih NO TRADE / menunggu.</div>';
     return h + '</div>';
@@ -2318,6 +2351,106 @@ function dtsKnCardHtml(res, tm, A) {
     if (tm.rrInv) h += '<div class="sm-why">&#9888;&#65039; RR terbalik (TP1 lebih dekat dari SL)</div>';
   }
   return h + '</div>';
+}
+
+/* ── JURNAL KONSENSUS (Dody 3 Des 2026 13:43 — "tambahin riwayat konsensus") ──
+   Konsensus dihitung ulang tiap render dari candle live, tanpa riwayat.
+   Jurnal ini mencatat 10 konsensus terakhir ke localStorage (pola dts_ping /
+   dts_paper), dicatat HANYA saat arah / status / entry berubah — bukan tiap
+   render — supaya tidak spam. Tampil di bawah kartu #knBox. Display-only:
+   tidak membuat call, tidak menulis jurnal live-call. localStorage = per
+   HP / browser yang membuka halaman. */
+var KNJ_KEY = 'dts_kn_journal', KNJ_MAX = 10, knJCache = null;
+function dtsKnJournalLoad() {
+  if (knJCache) return knJCache;
+  var list = [];
+  try { var raw = localStorage.getItem(KNJ_KEY); if (raw) { var p = JSON.parse(raw); if (p instanceof Array) list = p; } } catch (e) {}
+  knJCache = list;
+  return list;
+}
+function dtsKnJournalSave(list) {
+  knJCache = list;
+  try { localStorage.setItem(KNJ_KEY, JSON.stringify(list)); } catch (e) {}
+}
+function dtsKnJournalStatusCat(res) {
+  if (!res.setup || !res.setup.status) return 'SERI';
+  return res.setup.status.split(' ')[0] || 'SERI';
+}
+function dtsKnJournalKey(res) {
+  return (res.side || 'SERI') + '|' + (res.setup ? res.setup.abs : '-') + '|' + dtsKnJournalStatusCat(res) + '|' + res.nAgree + '/' + res.nUsable;
+}
+var KNJ_VOTER_SHORT = { 'Gate 6': 'Gate', 'Reversal': 'Rev', 'Break': 'Break', 'Swing': 'Swing', 'SMC Struktur': 'Str', 'SMC Sweep': 'Swp' };
+function dtsKnJournalVotes(res) {
+  return (res.rows || []).map(function (r) {
+    var nm = KNJ_VOTER_SHORT[r.name] || r.name;
+    if (!r.usable) return nm + ' —';
+    return nm + ' ' + r.side;
+  }).join(' · ');
+}
+function dtsKnJournalEntry(res, px) {
+  var s = res.setup;
+  return { k: dtsKnJournalKey(res), t: Date.now(), px: px, side: res.side, nA: res.nAgree, nU: res.nUsable,
+    share: res.share, score: s ? s.score : null, st: dtsKnJournalStatusCat(res),
+    entry: s ? s.entry : null, sl: s ? s.sl : null, tp: s ? s.tp : null, tp2: s ? s.tp2 : null, rr: s ? s.rr : null,
+    votes: dtsKnJournalVotes(res) };
+}
+function dtsKnJournalPush(res, px) {
+  var list = dtsKnJournalLoad();
+  var e = dtsKnJournalEntry(res, px);
+  if (list.length && list[0].k === e.k) return list;   /* belum berubah — jangan spam */
+  list.unshift(e);
+  if (list.length > KNJ_MAX) list.length = KNJ_MAX;
+  dtsKnJournalSave(list);
+  return list;
+}
+/* Hasil tiap entri jurnal terhadap harga live (px): sinyal tidak lagi hilang
+   tanpa kabar — MENUNGGU ENTRY (harga belum sentuh entry) / MASIH AKTIF /
+   TP1/TP2 KENA (+R) / SL KENA (−1R). Hasil akhir (TP/SL) DIKUNCI saat pertama
+   kena supaya tidak berubah lagi walau harga berbalik. */
+function dtsKnJournalOutcome(x, px) {
+  var none = { label: '—', cls: 'mut', r: null, term: false };
+  if (!x || (x.side !== 'BUY' && x.side !== 'SELL')) return none;
+  if (x.entry == null || x.sl == null || x.tp == null || px == null || !isFinite(px)) return none;
+  var risk = Math.abs(x.entry - x.sl);
+  if (!(risk > 0)) return none;
+  var dir = x.side === 'BUY' ? 1 : -1;
+  if (x.tp2 != null && (px - x.tp2) * dir >= 0) return { label: 'TP2 KENA', cls: 'g', r: Math.abs(x.tp2 - x.entry) / risk, term: true };
+  if ((px - x.tp) * dir >= 0) return { label: 'TP1 KENA', cls: 'g', r: Math.abs(x.tp - x.entry) / risk, term: true };
+  if ((x.sl - px) * dir >= 0) return { label: 'SL KENA', cls: 'r', r: -1, term: true };
+  if ((px - x.entry) * dir >= 0) return { label: 'MASIH AKTIF', cls: 'y', r: null, term: false };
+  return { label: 'MENUNGGU ENTRY', cls: 'mut', r: null, term: false };
+}
+function dtsKnJournalRefresh(list, px) {
+  if (!list || px == null) return list;
+  var changed = false;
+  list.forEach(function (x) {
+    if (x.out) return;   /* hasil akhir sudah terkunci */
+    var o = dtsKnJournalOutcome(x, px);
+    if (o.term) { x.out = o.label; x.outT = Date.now(); x.outR = o.r; changed = true; }
+  });
+  if (changed) dtsKnJournalSave(list);
+  return list;
+}
+function dtsKnJournalClear() {
+  knJCache = [];
+  try { localStorage.removeItem(KNJ_KEY); } catch (e) {}
+  var w = (typeof document !== 'undefined') ? document.getElementById('knJWrap') : null;
+  if (w) w.innerHTML = dtsKnJournalHtml([]);
+}
+function dtsKnJournalHtml(list, px) {
+  dtsKnJournalRefresh(list, px);
+  var h = '<div id="knJWrap"><div class="sm-why"><b>📓 JURNAL KONSENSUS</b> — 10 terakhir, tersimpan di HP ini. Dicatat saat arah / status / entry berubah, jadi bisa dipelajari: siapa voternya, apa katanya, lalu harga ke mana. Kolom <b>Hasil</b> mengikuti harga live: MENUNGGU ENTRY / MASIH AKTIF / TP1–TP2 KENA / SL KENA.</div>';
+  if (!list || !list.length) return h + '<div class="sm-why">Belum ada entri — jurnal terisi begitu konsensus berubah.</div></div>';
+  h += '<div class="jw"><table class="jt"><tr><th>WIB</th><th>Arah</th><th>Setuju</th><th>Entry</th><th>SL</th><th>TP1</th><th>RR</th><th>Status</th><th>Hasil</th></tr>';
+  list.forEach(function (x) {
+    var dirC = x.side === 'BUY' ? 'g' : x.side === 'SELL' ? 'r' : 'y';
+    var o = x.out ? { label: x.out, cls: x.out.indexOf('SL') === 0 ? 'r' : 'g', r: x.outR } : dtsKnJournalOutcome(x, px);
+    var outTxt = o.label + (o.r != null ? ' ' + (o.r > 0 ? '+' : '') + o.r.toFixed(2) + 'R' : '');
+    h += '<tr><td>' + esc(wibDT(x.t)) + '</td><td class="' + dirC + '"><b>' + (x.side || '—') + '</b></td><td>' + x.nA + '/' + x.nU + ' · ' + Math.round(x.share * 100) + '%</td><td>' + f2(x.entry) + '</td><td>' + f2(x.sl) + '</td><td>' + f2(x.tp) + '</td><td>' + (x.rr != null ? '1:' + x.rr.toFixed(2) : '—') + '</td><td>' + esc(x.st) + (x.score != null ? ' · ' + x.score : '') + '</td><td class="' + o.cls + '"><b>' + esc(outTxt) + '</b></td></tr>';
+    h += '<tr><td colspan="9" style="text-align:left;color:var(--mut)">Voter: ' + esc(x.votes || '—') + ' · harga saat itu ' + f2(x.px) + (x.outT ? ' · hasil ' + esc(wibDT(x.outT)) : '') + '</td></tr>';
+  });
+  h += '</table></div><div class="sm-why"><a id="knJClear">Hapus jurnal</a></div></div>';
+  return h;
 }
 
 /* ═══ PANEL LEVEL & ZONA — SND / FVG / IFVG / S/R / PIVOT / CAMARILLA (tampilan saja, advisory) ═══
@@ -2482,6 +2615,102 @@ function dtsLastTouchBars(L, bc, atr) {
     if (c.l - tol <= L && L <= c.h + tol) return win.length - 1 - k;
   }
   return null;
+}
+/* ── BREAK vs REJECT live (Dody 3 Des 2026): baca candle yang SEDANG BERJALAN ──
+   Panel Level & Zona sebelumnya cuma vonis sesudah kejadian (status sentuh dari
+   bar yang sudah tutup). Fungsi ini menilai LEBIH AWAL, dari bar dasar yang
+   sedang berjalan (disintesis dari close M1 di dalam bar + harga live) dan
+   konfirmasi close M1:
+   (a) penetrasi — seberapa jauh harga menembus level ($ dan vs ATR);
+   (b) sumbu vs badan — sumbu panjang di sisi level + close balik ke dalam =
+       reject; badan kuat menutup di luar level = break;
+   (c) konfirmasi M1 — jumlah close M1 berturut-turut di luar level (break)
+       atau balik ke dalam (reject);
+   (d) momentum — badan bar berjalan searah vonis (reject di R = bar merah,
+       break di R = bar hijau; cermin di S).
+   Aturan KUAT (varian v5, terverifikasi replay OANDA M5+M1 2–3 Des 2026,
+   128 episode sentuhan): KUAT benar 59/68 (87%), vonis menit ke-4 benar
+   71/74 (96%). KUAT butuh M1 >= 3 + badan searah — tanpa M1, maks LEMAH.
+   VONIS SEMENTARA: bisa berubah sebelum bar tutup (pola gagal utama = harga
+   bertahan di satu sisi 4 menit lalu berbalik di menit terakhir — 6 dari 92
+   episode bermakna). Yang mengonfirmasi tetap close bar. Murni — diuji
+   test-break-reject.js. */
+function dtsRunningBar(lastClosed, m1InBar, live) {
+  var o = (lastClosed && isFinite(lastClosed.c)) ? lastClosed.c : live;
+  if (!m1InBar || !m1InBar.length) return { o: o, h: Math.max(o, live), l: Math.min(o, live), c: live, m1n: 0 };
+  var h = -Infinity, l = Infinity, i;
+  for (i = 0; i < m1InBar.length; i++) { if (m1InBar[i].h > h) h = m1InBar[i].h; if (m1InBar[i].l < l) l = m1InBar[i].l; }
+  return { o: m1InBar[0].o, h: Math.max(h, live), l: Math.min(l, live), c: live, m1n: m1InBar.length };
+}
+function dtsBreakReject(level, isRes, run, m1, atr) {
+  var out = { v: 'MENUNGGU', why: '', pen: 0, retrace: 0, wickShare: 0, m1Beyond: 0, m1Inside: 0, hasM1: !!(m1 && m1.length) };
+  if (!(atr > 0) || !isFinite(level) || !run || !isFinite(run.c) || !isFinite(run.o) || !isFinite(run.h) || !isFinite(run.l)) { out.why = 'data belum cukup'; return out; }
+  var pen = isRes ? run.h - level : level - run.l;
+  out.pen = pen;
+  if (pen <= 0.05 * atr) { out.why = 'belum menyentuh ' + level.toFixed(2); return out; }
+  var curBeyond = isRes ? run.c - level : level - run.c;
+  var inside = -curBeyond;
+  var m1b = 0, m1i = 0, i;
+  if (m1 && m1.length) {
+    for (i = 0; i < m1.length; i++) { if (isRes ? m1[i] > level : m1[i] < level) m1b++; else break; }
+    for (i = 0; i < m1.length; i++) { if (isRes ? m1[i] < level : m1[i] > level) m1i++; else break; }
+  }
+  out.m1Beyond = m1b; out.m1Inside = m1i;
+  var rng = run.h - run.l;
+  var wick = isRes ? run.h - Math.max(run.o, run.c) : Math.min(run.o, run.c) - run.l;
+  var wickShare = rng > 0 ? wick / rng : 0;
+  out.wickShare = wickShare;
+  var retrace = pen >= 0.1 * atr ? inside / pen : 0;   /* pen mungil = retrace tak bermakna */
+  out.retrace = retrace;
+  var bodyReject = isRes ? run.c < run.o : run.c > run.o;
+  var bodyBreak = isRes ? run.c > run.o : run.c < run.o;
+  var side = (isRes ? 'R ' : 'S ') + level.toFixed(2);
+  if (retrace >= 0.5 && m1i >= 3 && bodyReject) {
+    out.v = 'REJECT_KUAT'; out.why = 'tusuk $' + pen.toFixed(2) + ' lalu balik ' + Math.round(retrace * 100) + '% + ' + m1i + '× close M1 di dalam';
+  } else if ((retrace >= 0.5 && (m1i >= 1 || wickShare >= 0.5)) || (m1i >= 2 && wickShare >= 0.5)) {
+    out.v = 'REJECT_LEMAH'; out.why = 'balik ' + Math.round(retrace * 100) + '% (sumbu ' + Math.round(wickShare * 100) + '%, M1 ' + m1i + '× di dalam)';
+  } else if (curBeyond > 0 && m1b >= 3 && pen >= 0.2 * atr && bodyBreak) {
+    out.v = 'BREAK_KUAT'; out.why = m1b + '× close M1 di luar ' + side + ', tembus $' + pen.toFixed(2);
+  } else if (curBeyond > 0) {
+    out.v = 'BREAK_LEMAH'; out.why = 'harga di luar ' + side + ' (M1 ' + m1b + '×, tembus $' + pen.toFixed(2) + ')';
+  } else {
+    out.why = 'tusuk tipis $' + pen.toFixed(2) + ', balik ' + Math.round(retrace * 100) + '% — belum jelas';
+  }
+  return out;
+}
+/* Vonis baris level terdekat: di RANGE, ganti vonis statis dtsZoneVerdict dengan
+   hasil analisa break/reject bila ada (bukan MENUNGGU). Di TREND, rezim menang
+   (level = target) — strip tetap menampilkan bacaan mentah candle. */
+function dtsBrVerdictText(br, isRes) {
+  if (br.v === 'REJECT_KUAT') return isRes ? 'Mantul Disini Turun · reject kuat ⏳' : 'Mantul Disini Naik · reject kuat ⏳';
+  if (br.v === 'REJECT_LEMAH') return isRes ? 'Mantul Disini Turun · reject lemah ⏳' : 'Mantul Disini Naik · reject lemah ⏳';
+  if (br.v === 'BREAK_KUAT') return isRes ? 'Lanjut Up · break kuat ⏳' : 'Lanjut Down · break kuat ⏳';
+  if (br.v === 'BREAK_LEMAH') return isRes ? 'Lanjut Up · break lemah ⏳' : 'Lanjut Down · break lemah ⏳';
+  return null;
+}
+function dtsBrRowVerdict(px, isRes, A, d) {
+  var v = dtsZoneVerdict(isRes, A, d);
+  if (!d || !d.br) return v;
+  if (dtsRegimeOf(A).name !== 'RANGE') return v;
+  var br = null;
+  if (isRes && d.br.resPx != null && Math.abs(px - d.br.resPx) < 0.01) br = d.br.res;
+  if (!isRes && d.br.supPx != null && Math.abs(px - d.br.supPx) < 0.01) br = d.br.sup;
+  if (!br || br.v === 'MENUNGGU') return v;
+  return dtsBrVerdictText(br, isRes) || v;
+}
+/* Strip kecil di atas tabel level: bacaan R terdekat + S terdekat dari bar berjalan. */
+function dtsBrStripHtml(d) {
+  if (!d || !d.br || (!d.br.res && !d.br.sup)) return '';
+  function line(br, px, isRes, tag) {
+    if (!br || px == null || !isFinite(px)) return '';
+    var dirUp = (isRes && br.v.indexOf('BREAK') === 0) || (!isRes && br.v.indexOf('REJECT') === 0);
+    var cls = dirUp ? 'up' : 'down';
+    var lbl = br.v === 'MENUNGGU' ? 'MENUNGGU' : br.v.replace('_', ' ');
+    return '<i class="' + cls + '">' + tag + ' ' + f2(px) + ' · ' + lbl + ' — ' + esc(br.why) + '</i>';
+  }
+  var h = '<div class="sm-why"><b>BREAK vs REJECT (live)</b> — bar ' + esc(d.br.tf || 'M5') + ' berjalan + konfirmasi M1 · ⏳ vonis sementara, yang mengonfirmasi tetap close bar' + (d.br.hasM1 ? '' : ' · tanpa data M1 (maks LEMAH)') + '</div>';
+  h += '<div class="sm-c">' + line(d.br.res, d.br.resPx, true, 'R') + line(d.br.sup, d.br.supPx, false, 'S') + '</div>';
+  return h;
 }
 /* ── Level pivot harian: H/L/C hari tutup yang DIAM seharian ──
    Dody 1 Des 2026: Camarilla S2 geser 3602→3599 mengikuti harga live. Penyebab: bar D dari
@@ -2697,6 +2926,28 @@ function dtsSrCollect(A) {
       if (don.h1) don.h1.touch = { up: dtsTouchCount(don.h1.up, bc, atr), mid: dtsTouchCount(don.h1.mid, bc, atr), lo: dtsTouchCount(don.h1.lo, bc, atr) };
     }
   } catch (e) { d.don = null; }
+  /* BREAK vs REJECT live: nilai R terdekat + S terdekat dari bar dasar yang
+     sedang berjalan (M1 di dalam bar + harga live). M1 boleh belum ada
+     (dtsSrRender memuatnya malas bila harga dekat level) — tanpa M1, vonis
+     KUAT tidak bisa keluar (maks LEMAH), dan itu ditulis jujur di strip. */
+  try {
+    var lastClosed = bc[bc.length - 1];
+    var barMs = (typeof TF_MS !== 'undefined' && TF_MS[base]) ? TF_MS[base] : 300000;
+    var barStart = Math.floor(Date.now() / barMs) * barMs;
+    var m1rec = (typeof S !== 'undefined' && S.candles && S.candles.M1 && S.candles.M1.asc) ? S.candles.M1.asc : null;
+    var m1InBar = null, m1Closes = null;
+    if (m1rec && m1rec.length) {
+      m1InBar = m1rec.filter(function (c) { return c.t >= barStart; });
+      if (m1InBar.length) m1Closes = m1InBar.map(function (c) { return c.c; }).reverse();
+    }
+    var runBar = dtsRunningBar(lastClosed, m1InBar, px);
+    var brR = d.res.length ? dtsBreakReject(d.res[0].px, true, runBar, m1Closes, atr) : null;
+    var brS = d.sup.length ? dtsBreakReject(d.sup[0].px, false, runBar, m1Closes, atr) : null;
+    d.br = { res: brR, sup: brS,
+      resPx: d.res.length ? d.res[0].px : null, supPx: d.sup.length ? d.sup[0].px : null,
+      nearLevel: (d.res.length && Math.abs(d.res[0].px - px) <= 0.5 * atr) || (d.sup.length && Math.abs(d.sup[0].px - px) <= 0.5 * atr),
+      hasM1: !!(m1Closes && m1Closes.length), tf: base };
+  } catch (e) { d.br = null; }
   return d;
 }
 /* ── Verdict zona (Dody 1 Des 2026, koreksi 2 + 3): SIMPEL, satu vonis — Lanjut Up /
@@ -2707,8 +2958,16 @@ function dtsSrCollect(A) {
    (CMF/OBV/MFI, lapis 4) + bias Donchian D1 — skor >= +2 = pasar mau NAIK, <= -2 = TURUN.
    Pasar NAIK: support = Lanjut Up, resisten = Mantul Disini Turun. Pasar TURUN:
    resisten = Lanjut Down, support = Mantul Disini Naik. Campur/netral: Mantul Disini
-   + arah (Turun di resisten, Naik di support). */
+   + arah (Turun di resisten, Naik di support).
+   REZIM TREN (3 Des 2026): bila rezim TREND (M15 >= 5 & H1 >= 4 searah, sama
+   dengan daemon), SEMUA vonis in-zone jadi searah tren — "Lanjut Up/Down —
+   level = target": level BUKAN tembok, jangan fade. */
 function dtsZoneVerdict(isRes, A, d) {
+  /* REZIM TREN: di TREND, level = target bukan tembok — verdict "Mantul
+     Disini" diganti searah tren (sama dengan daemon). */
+  var rg = dtsRegimeOf(A);
+  if (rg.name === 'TREND_UP') return 'Lanjut Up — level = target';
+  if (rg.name === 'TREND_DOWN') return 'Lanjut Down — level = target';
   function leanOf(tf, layer) {
     try { var sm = A && A.sums && A.sums[tf]; if (!sm || !sm.layers || !sm.layers[layer]) return 0; var L = sm.layers[layer].lean; return L === 'BULLISH' ? 1 : L === 'BEARISH' ? -1 : 0; } catch (e) { return 0; }
   }
@@ -2721,11 +2980,16 @@ function dtsZoneVerdict(isRes, A, d) {
 }
 function dtsSrPanelHtml(d, A) {
   var tf = (A && A.bt) ? (A.bt.label || A.bt.base) : (d ? d.tf : '');
-  var h = '<div class="pn-h"><span class="pn-tag">LEVEL &amp; ZONA</span><span class="pn-time">' + esc(PC.tag) + ' &middot; ' + esc(tf) + ' &middot; ' + wibHM(Date.now()) + ' WIB</span></div>';
+  /* REZIM TREN (3 Des 2026): chip rezim di header; di TREND, baris/chip
+     in-zone TIDAK kuning mantul (inTrend) — warna arah saja. */
+  var rg = dtsRegimeOf(A), inTrend = rg.name !== 'RANGE';
+  var h = '<div class="pn-h"><span class="pn-tag">LEVEL &amp; ZONA</span><span class="pn-time">' + esc(PC.tag) + ' &middot; ' + esc(tf) + ' &middot; ' + wibHM(Date.now()) + ' WIB</span>' + dtsRegimeChipHtml(A) + '</div>';
   if (!d) {
     h += '<div class="sm-why">Data level &amp; zona belum tersedia &mdash; menunggu candle cukup.</div>';
     return h;
   }
+  /* Strip BREAK vs REJECT live di atas tabel level (Dody 3 Des 2026). */
+  h += dtsBrStripHtml(d);
   /* ── Kekuatan level (Dody 4 Des 2026): tiap level/zona dinilai KUAT /
      SEDANG / LEMAH + alasan (dtsLevelStrength) — bukan cuma angka. ── */
   var lvTol = Math.max(3, 0.3 * d.atr);
@@ -2817,7 +3081,7 @@ function dtsSrPanelHtml(d, A) {
       var n = r.touch || 0;
       /* Harga di zona level (±0,1 ATR, sama dengan toleransi sentuhan): beri warna mencolok. */
       var inZ = Math.abs(r.px - d.px) <= 0.1 * d.atr;
-      var vdt = dtsZoneVerdict(r.px > d.px, A, d);
+      var vdt = dtsBrRowVerdict(r.px, r.px > d.px, A, d);
       var ex = inZ ? ' · ' + vdt : '';
       /* Warna arah (Dody 2 Des 2026): baris hijau = verdict NAIK/Up (BUY), merah = TURUN/Down (SELL). */
       var dirCls = /Naik|Up/.test(vdt) ? 'up' : 'down';
@@ -2827,7 +3091,7 @@ function dtsSrPanelHtml(d, A) {
          satu harga tampil KUAT di chip tapi LEMAH di tabel. */
       var isWin = !!winPx[r.px.toFixed(2)];
       var st = isWin ? (r.px > d.px ? lvBestR.s : lvBestS.s) : lvStr(r.px, { touch: n, src: r.src || 'PIV' });
-      var rowCls = (inZ ? 'inzone ' : '') + dirCls + (isWin ? ' strong' : '');
+      var rowCls = (inZ && !inTrend ? 'inzone ' : '') + dirCls + (isWin ? ' strong' : '');
       t += '<tr class="' + rowCls + '"><td' + (r.cls ? ' class="' + r.cls + '"' : '') + '><b>' + (isWin ? '★ ' : '') + esc(r.name) + ex + '</b></td><td class="num">' + f2(r.px) + '</td><td class="num mut">' + dist(r.px - d.px) + '</td><td class="num' + (n >= 3 ? ' warn' : '') + '">' + (n > 0 ? n + '×' + (n >= 3 ? ' ⚠' : '') : '—') + '</td><td class="str ' + st.cls + '">' + st.label + '<br><small>' + esc(st.tags.slice(0, 2).join(' · ') || '—') + '</small></td></tr>';
     });
     h += t + '</table>';
@@ -2838,26 +3102,26 @@ function dtsSrPanelHtml(d, A) {
   function tchN(n) { return n > 0 ? ' · ' + n + '×' + (n >= 3 ? ' ⚠' : '') : ''; }
   function inZonePx(px) { return Math.abs(px - d.px) <= 0.1 * d.atr; }
   var sr = [];
-  d.res.forEach(function (r, i) { var z = inZonePx(r.px); var isWinR = !!winPx[r.px.toFixed(2)]; var st = isWinR ? lvBestR.s : lvStr(r.px, { touch: r.touch, status: r.st, barsSinceTouch: r.lastTouch, src: 'SR' }); sr.push(chip('R' + (i + 1) + ' ' + f2(r.px) + ' (' + dist(r.dist) + ') · ' + r.st + tchN(r.touch) + ' · ' + st.label + (z ? ' · ' + dtsZoneVerdict(true, A, d) : ''), stCls(r.st) + (z ? ' inzone' : '') + (isWinR ? ' strong' : ''))); });
-  d.sup.forEach(function (s, i) { var z = inZonePx(s.px); var isWinS = !!winPx[s.px.toFixed(2)]; var st = isWinS ? lvBestS.s : lvStr(s.px, { touch: s.touch, status: s.st, barsSinceTouch: s.lastTouch, src: 'SR' }); sr.push(chip('S' + (i + 1) + ' ' + f2(s.px) + ' (' + dist(s.dist) + ') · ' + s.st + tchN(s.touch) + ' · ' + st.label + (z ? ' · ' + dtsZoneVerdict(false, A, d) : ''), stCls(s.st) + (z ? ' inzone' : '') + (isWinS ? ' strong' : ''))); });
+  d.res.forEach(function (r, i) { var z = inZonePx(r.px); var isWinR = !!winPx[r.px.toFixed(2)]; var st = isWinR ? lvBestR.s : lvStr(r.px, { touch: r.touch, status: r.st, barsSinceTouch: r.lastTouch, src: 'SR' }); sr.push(chip('R' + (i + 1) + ' ' + f2(r.px) + ' (' + dist(r.dist) + ') · ' + r.st + tchN(r.touch) + ' · ' + st.label + (z ? ' · ' + dtsBrRowVerdict(r.px, true, A, d) : ''), stCls(r.st) + (z && !inTrend ? ' inzone' : '') + (isWinR ? ' strong' : ''))); });
+  d.sup.forEach(function (s, i) { var z = inZonePx(s.px); var isWinS = !!winPx[s.px.toFixed(2)]; var st = isWinS ? lvBestS.s : lvStr(s.px, { touch: s.touch, status: s.st, barsSinceTouch: s.lastTouch, src: 'SR' }); sr.push(chip('S' + (i + 1) + ' ' + f2(s.px) + ' (' + dist(s.dist) + ') · ' + s.st + tchN(s.touch) + ' · ' + st.label + (z ? ' · ' + dtsBrRowVerdict(s.px, false, A, d) : ''), stCls(s.st) + (z && !inTrend ? ' inzone' : '') + (isWinS ? ' strong' : ''))); });
   group('S/R', sr);
   /* SND (= POI / point of interest): zona supply-demand; harga di dalam zona diberi warna. */
   function inZoneRg(lo, hi) { return d.px >= lo && d.px <= hi; }
   var snd = [];
   /* Warna arah chip zona (Dody 2 Des 2026): hijau = verdict NAIK/Up (BUY), merah = TURUN/Down (SELL). */
   function dirClsFor(isRes) { var v = dtsZoneVerdict(isRes, A, d); return /Naik|Up/.test(v) ? 'up' : 'down'; }
-  d.sndSup.forEach(function (z) { var zn = inZoneRg(z.lo, z.hi); snd.push(chip('Supply ' + z.type + ' ' + f2(z.lo) + '&ndash;' + f2(z.hi) + ' · skor ' + z.sc.toFixed(1) + ' · ' + z.st + (zn ? ' · ' + dtsZoneVerdict(true, A, d) : ''), dirClsFor(true) + (zn ? ' inzone' : ''))); });
-  d.sndDem.forEach(function (z) { var zn = inZoneRg(z.lo, z.hi); snd.push(chip('Demand ' + z.type + ' ' + f2(z.lo) + '&ndash;' + f2(z.hi) + ' · skor ' + z.sc.toFixed(1) + ' · ' + z.st + (zn ? ' · ' + dtsZoneVerdict(false, A, d) : ''), dirClsFor(false) + (zn ? ' inzone' : ''))); });
+  d.sndSup.forEach(function (z) { var zn = inZoneRg(z.lo, z.hi); snd.push(chip('Supply ' + z.type + ' ' + f2(z.lo) + '&ndash;' + f2(z.hi) + ' · skor ' + z.sc.toFixed(1) + ' · ' + z.st + (zn ? ' · ' + dtsZoneVerdict(true, A, d) : ''), dirClsFor(true) + (zn && !inTrend ? ' inzone' : ''))); });
+  d.sndDem.forEach(function (z) { var zn = inZoneRg(z.lo, z.hi); snd.push(chip('Demand ' + z.type + ' ' + f2(z.lo) + '&ndash;' + f2(z.hi) + ' · skor ' + z.sc.toFixed(1) + ' · ' + z.st + (zn ? ' · ' + dtsZoneVerdict(false, A, d) : ''), dirClsFor(false) + (zn && !inTrend ? ' inzone' : ''))); });
   group('SND / POI', snd);
   /* FVG */
   var fv = [];
-  if (d.fvgBull) { var zb = inZoneRg(d.fvgBull.lo, d.fvgBull.hi); fv.push(chip('bull ' + f2(d.fvgBull.lo) + '&ndash;' + f2(d.fvgBull.hi) + ' · ' + d.fvgBull.st + (zb ? ' · ' + dtsZoneVerdict(false, A, d) : ''), dirClsFor(false) + (zb ? ' inzone' : ''))); }
-  if (d.fvgBear) { var zr = inZoneRg(d.fvgBear.lo, d.fvgBear.hi); fv.push(chip('bear ' + f2(d.fvgBear.lo) + '&ndash;' + f2(d.fvgBear.hi) + ' · ' + d.fvgBear.st + (zr ? ' · ' + dtsZoneVerdict(true, A, d) : ''), dirClsFor(true) + (zr ? ' inzone' : ''))); }
+  if (d.fvgBull) { var zb = inZoneRg(d.fvgBull.lo, d.fvgBull.hi); fv.push(chip('bull ' + f2(d.fvgBull.lo) + '&ndash;' + f2(d.fvgBull.hi) + ' · ' + d.fvgBull.st + (zb ? ' · ' + dtsZoneVerdict(false, A, d) : ''), dirClsFor(false) + (zb && !inTrend ? ' inzone' : ''))); }
+  if (d.fvgBear) { var zr = inZoneRg(d.fvgBear.lo, d.fvgBear.hi); fv.push(chip('bear ' + f2(d.fvgBear.lo) + '&ndash;' + f2(d.fvgBear.hi) + ' · ' + d.fvgBear.st + (zr ? ' · ' + dtsZoneVerdict(true, A, d) : ''), dirClsFor(true) + (zr && !inTrend ? ' inzone' : ''))); }
   group('FVG', fv);
   /* IFVG */
   var iv = [];
-  if (d.ifvgBull) { var zb2 = inZoneRg(d.ifvgBull.lo, d.ifvgBull.hi); iv.push(chip('bull ' + f2(d.ifvgBull.lo) + '&ndash;' + f2(d.ifvgBull.hi) + ' · ' + d.ifvgBull.st + (zb2 ? ' · ' + dtsZoneVerdict(false, A, d) : ''), dirClsFor(false) + (zb2 ? ' inzone' : ''))); }
-  if (d.ifvgBear) { var zr2 = inZoneRg(d.ifvgBear.lo, d.ifvgBear.hi); iv.push(chip('bear ' + f2(d.ifvgBear.lo) + '&ndash;' + f2(d.ifvgBear.hi) + ' · ' + d.ifvgBear.st + (zr2 ? ' · ' + dtsZoneVerdict(true, A, d) : ''), dirClsFor(true) + (zr2 ? ' inzone' : ''))); }
+  if (d.ifvgBull) { var zb2 = inZoneRg(d.ifvgBull.lo, d.ifvgBull.hi); iv.push(chip('bull ' + f2(d.ifvgBull.lo) + '&ndash;' + f2(d.ifvgBull.hi) + ' · ' + d.ifvgBull.st + (zb2 ? ' · ' + dtsZoneVerdict(false, A, d) : ''), dirClsFor(false) + (zb2 && !inTrend ? ' inzone' : ''))); }
+  if (d.ifvgBear) { var zr2 = inZoneRg(d.ifvgBear.lo, d.ifvgBear.hi); iv.push(chip('bear ' + f2(d.ifvgBear.lo) + '&ndash;' + f2(d.ifvgBear.hi) + ' · ' + d.ifvgBear.st + (zr2 ? ' · ' + dtsZoneVerdict(true, A, d) : ''), dirClsFor(true) + (zr2 && !inTrend ? ' inzone' : ''))); }
   group('IFVG', iv);
   /* Pivot harian (D1 kemarin) + Camarilla — dari d.piv (pvl(): klasik + Camarilla 1.1) */
   if (!d.piv) {
@@ -2924,6 +3188,13 @@ function dtsSrRender(A) {
   }
   var d = null;
   try { d = dtsSrCollect(A); } catch (e) { d = null; }
+  /* M1 malas untuk break/reject: hanya bila harga dekat level (<=0,5 ATR) dan
+     M1 belum ada — maks 1x/60 dtk (pola dtsResearchPanelsHtml). Render berikut
+     otomatis memakai M1 karena dtsSrRender dipanggil tiap run(). */
+  if (d && d.br && d.br.nearLevel && !d.br.hasM1 && Date.now() - (S._brM1Try || 0) > 60000) {
+    S._brM1Try = Date.now();
+    try { var pr = loadTF('M1'); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+  }
   try { S._srLast = { d: d, at: Date.now() }; } catch (e) {}   /* cache zona untuk chart peta entry (mapDraw) */
   box.innerHTML = dtsSrPanelHtml(d, A);
 }
@@ -3373,7 +3644,7 @@ function ptStatTxt(){var s=ptStat();return'Paper '+(s.wr==null?'—':s.wr+'%')+'
 var DTS_PT_MODES = ['NY', 'SWING', 'DON-D1', 'DON-H1', 'TREND', 'E6C', 'E6N', 'TOKYO', 'QUANT'];
 var DTS_PT_JOURNAL = ['NY', 'SWING', 'DON-D1', 'DON-H1', 'TREND', 'E6C', 'E6N', 'TOKYO', 'QUANT'];
 var DTS_PT_KEYS = { 'NY': 'ig2', 'SWING': 'swing', 'DON-D1': 'donchian-d1-40', 'DON-H1': 'donchian-h1', 'TREND': 'trend', 'E6C': 'e6-capped', 'E6N': 'e6-nocap', 'TOKYO': 'tokyo-fix', 'QUANT': 'quant-c1' };
-var DTS_PT_SNAPSHOT = {"feedVersion":1,"generatedAt":"2026-12-04T06:12:28.736Z","generatedAtWIB":"04 Des 2026, 13:12 WIB","runAt":"2026-12-04T05:59:37.696Z","note":"Satu feed untuk tab 📈 Paper Trade (dts.html). Sumber: paper-jurnal-gabungan-last.json (agregat 8 sistem) + state tiap runner (tabel trade, aturan, baseline) + paper-test/tokyo-fix-state.json (engine paper_forward) + paper-ig2-state.json/last.json (IG-2).","systems":{"donchian-d1-40":{"key":"donchian-d1-40","name":"Donchian D1-40","variant":"donchian-d1-40","pair":"XAUUSD","rules":"Donchian D1-40/H4-40, mode C, trail ratchet Chandelier 3×ATR/22 H4; entry open bar H4 berikut; SL 2,5×ATR14 H4; maks 1 posisi.","criteria":"REGISTRY §3: BUANG bila PF<1 setelah ≥50 trade, atau maxDD>15R, atau setelah 24 bln netR<+5R/PF<1,2. Sebelum ambang: BELUM DINILAI.","baseline":"Lab n=112 · PF 2,27 · netR +40,07R · expR 0,358 · WR 48,2% · maxDD 3,71R","trades":0,"wins":0,"losses":0,"totalR":0,"PF":null,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"Baru 0/50 trade (REGISTRY §3: PF<1 setelah ≥50 trade / maxDD>15R / 24 bln).","lastUpdate":"2026-12-04T06:00:09Z","open":null,"closed":[]},"donchian-h1":{"key":"donchian-h1","name":"Donchian H1","variant":"donchian-h1","pair":"XAUUSD","rules":"Donchian H1 ch 40 + bias D1 STICKY ch 40, mode C (SL 2,5×ATR14 H1), trail ratchet Chandelier 3×ATR/22 H1, cek per M5.","criteria":"REGISTRY §3: BUANG bila PF<1 setelah ≥50 trade, atau maxDD>15R, atau setelah 24 bln netR<+5R/PF<1,2. Sebelum ambang: BELUM DINILAI.","baseline":"Lab n=413 · PF 1,33 · netR +54,26R · expR 0,131 · WR 37,5% · maxDD 12,42R","trades":2,"wins":0,"losses":2,"totalR":-1.95,"PF":0,"pfInf":false,"DD":0.94,"expR":-0.97,"verdict":"BELUM DINILAI","verdictReason":"Baru 2/50 trade (REGISTRY §3: PF<1 setelah ≥50 trade / maxDD>15R / 24 bln).","lastUpdate":"2026-12-04T06:00:09Z","open":null,"closed":[{"t":"2026-12-01T02:00:00Z","side":"SELL","entry":3590.82,"sl":3639.05,"tp":null,"exit":3639.05,"r":-1.01,"how":"SL"},{"t":"2026-12-02T02:00:00Z","side":"SELL","entry":3582.89,"sl":3628.77,"tp":null,"exit":3625.55,"r":-0.94,"how":"TRAIL"}]},"trend":{"key":"trend","name":"Trend / EasyTrendline H1","variant":"EASY-TRENDLINE-H1-P7-RSI50-TR2.0","pair":"XAUUSD","rules":"EasyTrendline H1 pivot-7/RSI-50/trail-2,0; longs-only; entry STOP upperLive+0,10×ATR; SL awal avg−1,5×ATR; trail close−2,0×ATR; spread $0,32; maks 1 trade/hari.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 2,17 (n=62, DD 2,02R) / OOS PF 2,46 (n=83, DD 5,47R) · RESEARCH (n total 145 <300).","trades":0,"wins":0,"losses":0,"totalR":0,"PF":null,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"Baru 0/20 trade tertutup, 0.0/4 minggu.","lastUpdate":"2026-12-04T05:59:41Z","open":null,"closed":[],"armed":null,"lastPrice":null},"e6-capped":{"key":"e6-capped","name":"E6 Zona TP2 — capped","variant":"E6-ZONE-TP2-I0.25-CAPPED","pair":"XAUUSD","rules":"E6 Zona TP2 I0.25: zona cluster swing M15 trailing 512 bar; entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread $0,32; maks 1 trade/hari UTC.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 1,71 (n=293, DD 8,6R) / OOS PF 3,10 (n=598, DD 6,6R) · WF 6/6 · MC p5 OOS 2,68.","trades":0,"wins":0,"losses":0,"totalR":0,"PF":null,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"Baru 0/20 trade tertutup, 0.0/4 minggu.","lastUpdate":"2026-12-04T06:09:34.775Z","open":null,"closed":[],"armed":[{"side":"BUY","lv":3629.89,"tol":1.76,"lo":3552.14,"hi":3704.49},{"side":"SELL","lv":3774.62,"tol":1.76,"lo":3766.31,"hi":3778.11},{"side":"SELL","lv":3800,"tol":1.76,"lo":3800,"hi":3800},{"side":"SELL","lv":3825,"tol":1.76,"lo":3825,"hi":3825},{"side":"SELL","lv":3850,"tol":1.76,"lo":3850,"hi":3850},{"side":"SELL","lv":3875,"tol":1.76,"lo":3875,"hi":3875}],"lastPrice":3645.26},"e6-nocap":{"key":"e6-nocap","name":"E6 Zona TP2 — tanpa cap","variant":"E6-ZONE-TP2-I0.25-NOCAP","pair":"XAUUSD","rules":"E6 Zona TP2 I0.25: zona cluster swing M15 trailing 512 bar; entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread $0,32; tanpa cap harian (tetap 1 posisi).","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 1,86 (n=376, DD 9,7R) / OOS PF 3,53 (n=1.091, DD 8,6R) · WF 6/6 · MC p5 OOS 3,15.","trades":0,"wins":0,"losses":0,"totalR":0,"PF":null,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"Baru 0/20 trade tertutup, 0.0/4 minggu.","lastUpdate":"2026-12-04T06:09:34.775Z","open":null,"closed":[],"armed":[{"side":"BUY","lv":3629.89,"tol":1.76,"lo":3552.14,"hi":3704.49},{"side":"SELL","lv":3774.62,"tol":1.76,"lo":3766.31,"hi":3778.11},{"side":"SELL","lv":3800,"tol":1.76,"lo":3800,"hi":3800},{"side":"SELL","lv":3825,"tol":1.76,"lo":3825,"hi":3825},{"side":"SELL","lv":3850,"tol":1.76,"lo":3850,"hi":3850},{"side":"SELL","lv":3875,"tol":1.76,"lo":3875,"hi":3875}],"lastPrice":3645.26},"swing":{"key":"swing","name":"Swing H1 (Fib 50% leg H1, TP ext 1,272)","variant":"SWING-H1-FIB50-1272","pair":"XAUUSD","rules":"Swing H1 — port verbatim simulator dts.html (ptSwing): zigzag thr=max(0,003*harga, 0,5*ATR14-EMA); leg = 2 ekstrem terkonfirmasi terakhir; entry LIMIT Fib 50% leg, SL balik Fib 61,8%+0,5*ATR, TP1 ext 1,272 (TP2 hanya dicatat); gate RR1>=2,0; batal bila close H1 lewati SL; fill LIMIT di M5 spr=0; evalT batas :30 berikut setelah fill; SL-first; TIME 48 jam di close M5; beberapa posisi diizinkan. TANPA backtest valid sebagai sistem mandiri — forward-test aturan simulator, BELUM DINILAI, mulai n=0.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"TIDAK ADA backtest Swing H1 sebagai sistem mandiri — forward-test dari aturan simulator dts.html (bukan validasi).","trades":0,"wins":0,"losses":0,"totalR":0,"PF":null,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"Baru 0/20 trade tertutup, 0.0/4 minggu.","lastUpdate":"2026-12-04T05:59:41Z","open":null,"closed":[],"armed":null,"lastPrice":null},"quant-c1":{"key":"quant-c1","name":"xauusd-quant C1 (M1/swing + hold 12 jam + trail +2R)","variant":"XAUUSD-QUANT-C1","pair":"XAUUSD","rules":"xauusd-quant C1: base M1/swing — break struktur M1 menembus level MAJOR, leg -> pullback Fib 50-61,8%, fill open bar M1 berikut; stop 1,5x ATR14(M15), target 8R, max-hold 12 jam, trailing stop arm +2R (trail 1,5x ATR14(M1) bar fill, tetap, di belakang extreme); filter SWING (range_pct>=0,75, sesi london/ny/overlap, h4_pullback>=0,4); maks 1 trade/hari UTC, satu posisi; spread $0,32/trade. Pipeline DIIMPOR dari script backtest (build_candidates + run_followup); data histori penuh bt-data + append OANDA (JANGAN potong jendela — range_pct expanding + touches track berubah bila dipotong). Trade dilaporkan setelah settling 24 jam (level/track masih bisa berubah saat bar baru datang).","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"Backtest C1: n=369, IS PF 0,97 (n=148, tot -2,81R) / OOS PF 1,25 (n=221, tot +33,16R), total +30,4R, DD 13,5/9,1R — TIDAK lolos bar audit penuh (IS PF + DD IS gagal). RESEARCH, bukan hasil forward.","trades":0,"wins":0,"losses":0,"totalR":0,"PF":0,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"n=0/20, umur 0/28 hari","lastUpdate":"2026-12-04T05:59:36Z","open":null,"closed":[],"armed":null,"lastPrice":null},"tokyo-fix":{"key":"tokyo-fix","name":"Tokyo Fix USDJPY","variant":"TOKYO-FIX-USDJPY","pair":"USDJPY","rules":"Tokyo Fix USDJPY SELL (Ito & Yamada 2017); tgl 5/10/15/20/25/30 (Feb: 28); entry OPEN M5 00:55 UTC (07:55 WIB); SL entry+0,10; tutup CLOSE M5 01:25 UTC (08:30 WIB); spread 0,015; stopped −1,075R.","criteria":"REGISTRY §3: BUANG bila PF<1 setelah ≥50 trade, atau maxDD>15R, atau setelah 24 bln netR<+5R/PF<1,2. Sebelum ambang: BELUM DINILAI.","baseline":"Lab (audit tokyo_fix.py) n=199 · PF 1,70 · netR +54,11R · expR 0,272 · WR 51,3% · maxDD 9,60R.","trades":1,"wins":1,"losses":0,"totalR":0.24,"PF":null,"pfInf":true,"DD":0,"expR":0.24,"verdict":"BELUM DINILAI","verdictReason":"Baru 1/50 trade (REGISTRY §3: PF<1 setelah ≥50 trade / maxDD>15R / 24 bln).","lastUpdate":"2026-12-04T01:40:54Z","open":null,"closed":[{"t":"2026-11-30T00:55:00Z","side":"SELL","entry":159.473,"sl":159.573,"tp":null,"exit":159.434,"r":0.24,"how":"TP"}]},"ig2":{"key":"ig2","name":"IG-2 (NY Breakout)","variant":"IG2-NY-1330/1430UTC","pair":"XAUUSD","rules":"IG-2 @stockraft: range London H1 07:00 UTC s.d. sebelum candle NY; candle 1H 13:30/14:30 UTC close di luar range = breakout. Bullish: entry limit Fib 0,65 range London, SL low London -0,1 ATR, TP 2R. Bearish: entry limit Fib 0,5 candle NY, SL level 0,7 Fib +0,1 ATR, TP 2R. Risk gate 0<risk<=2,5 ATR. Fill window 24 bar H1, hold 48 bar. Spread XAU 0,014% di dalam simulasi. Satu setup per hari per varian.","criteria":"LOLOS bila setelah ≥20 trade tertutup & ≥4 minggu: satu varian PF>1,5 & totalR>0 & maxDD≤15R; PF gabungan ≥1,2; STOP DARURAT maxDD 25R.","baseline":"Lab (Binance PAXGUSDT) NY-1330UTC PF 2,85 (train) / 2,66 (test) · NY-1430UTC PF 2,67 / 3,02.","trades":8,"wins":6,"losses":2,"totalR":9.52,"PF":5.76,"pfInf":false,"DD":1,"expR":1.19,"verdict":"BELUM DINILAI","verdictReason":"Baru 8/20 trade tertutup, 1.7/4 minggu.","lastUpdate":"2026-12-04T05:44:18.208Z","open":null,"closed":[{"t":"2026-11-23T13:30:00.000Z","side":"BUY","entry":3611.98,"sl":3597.76,"tp":3639.68,"exit":null,"r":1.95,"how":"WIN"},{"t":"2026-11-24T14:30:00.000Z","side":"SELL","entry":3607.08,"sl":3619.42,"tp":3583.14,"exit":null,"r":1.94,"how":"WIN"},{"t":"2026-11-25T13:30:00.000Z","side":"SELL","entry":3487.12,"sl":3498.49,"tp":3465.1,"exit":null,"r":1.94,"how":"WIN"},{"t":"2026-11-25T14:30:00.000Z","side":"SELL","entry":3450.05,"sl":3462.15,"tp":3426.57,"exit":null,"r":-1,"how":"LOSS"},{"t":"2026-11-27T13:30:00.000Z","side":"SELL","entry":3641.61,"sl":3647.53,"tp":3630.52,"exit":null,"r":1.87,"how":"WIN"},{"t":"2026-11-27T14:30:00.000Z","side":"SELL","entry":3634.66,"sl":3641.11,"tp":3622.49,"exit":null,"r":1.89,"how":"WIN"},{"t":"2026-11-30T13:30:00.000Z","side":"SELL","entry":3623.51,"sl":3631.75,"tp":3607.77,"exit":null,"r":-1,"how":"LOSS"},{"t":"2026-12-01T14:30:00.000Z","side":"SELL","entry":3630.41,"sl":3642.06,"tp":3607.86,"exit":null,"r":1.94,"how":"WIN"}]}}};
+var DTS_PT_SNAPSHOT = {"feedVersion":1,"generatedAt":"2026-12-04T06:56:18.647Z","generatedAtWIB":"04 Des 2026, 13:56 WIB","runAt":"2026-12-04T06:44:39.031Z","note":"Satu feed untuk tab 📈 Paper Trade (dts.html). Sumber: paper-jurnal-gabungan-last.json (agregat 8 sistem) + state tiap runner (tabel trade, aturan, baseline) + paper-test/tokyo-fix-state.json (engine paper_forward) + paper-ig2-state.json/last.json (IG-2).","systems":{"donchian-d1-40":{"key":"donchian-d1-40","name":"Donchian D1-40","variant":"donchian-d1-40","pair":"XAUUSD","rules":"Donchian D1-40/H4-40, mode C, trail ratchet Chandelier 3×ATR/22 H4; entry open bar H4 berikut; SL 2,5×ATR14 H4; maks 1 posisi.","criteria":"REGISTRY §3: BUANG bila PF<1 setelah ≥50 trade, atau maxDD>15R, atau setelah 24 bln netR<+5R/PF<1,2. Sebelum ambang: BELUM DINILAI.","baseline":"Lab n=112 · PF 2,27 · netR +40,07R · expR 0,358 · WR 48,2% · maxDD 3,71R","trades":0,"wins":0,"losses":0,"totalR":0,"PF":null,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"Baru 0/50 trade (REGISTRY §3: PF<1 setelah ≥50 trade / maxDD>15R / 24 bln).","lastUpdate":"2026-12-04T06:45:09Z","open":null,"closed":[]},"donchian-h1":{"key":"donchian-h1","name":"Donchian H1","variant":"donchian-h1","pair":"XAUUSD","rules":"Donchian H1 ch 40 + bias D1 STICKY ch 40, mode C (SL 2,5×ATR14 H1), trail ratchet Chandelier 3×ATR/22 H1, cek per M5.","criteria":"REGISTRY §3: BUANG bila PF<1 setelah ≥50 trade, atau maxDD>15R, atau setelah 24 bln netR<+5R/PF<1,2. Sebelum ambang: BELUM DINILAI.","baseline":"Lab n=413 · PF 1,33 · netR +54,26R · expR 0,131 · WR 37,5% · maxDD 12,42R","trades":2,"wins":0,"losses":2,"totalR":-1.95,"PF":0,"pfInf":false,"DD":0.94,"expR":-0.97,"verdict":"BELUM DINILAI","verdictReason":"Baru 2/50 trade (REGISTRY §3: PF<1 setelah ≥50 trade / maxDD>15R / 24 bln).","lastUpdate":"2026-12-04T06:45:09Z","open":null,"closed":[{"t":"2026-12-01T02:00:00Z","side":"SELL","entry":3590.82,"sl":3639.05,"tp":null,"exit":3639.05,"r":-1.01,"how":"SL"},{"t":"2026-12-02T02:00:00Z","side":"SELL","entry":3582.89,"sl":3628.77,"tp":null,"exit":3625.55,"r":-0.94,"how":"TRAIL"}]},"trend":{"key":"trend","name":"Trend / EasyTrendline H1","variant":"EASY-TRENDLINE-H1-P7-RSI50-TR2.0","pair":"XAUUSD","rules":"EasyTrendline H1 pivot-7/RSI-50/trail-2,0; longs-only; entry STOP upperLive+0,10×ATR; SL awal avg−1,5×ATR; trail close−2,0×ATR; spread $0,32; maks 1 trade/hari.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 2,17 (n=62, DD 2,02R) / OOS PF 2,46 (n=83, DD 5,47R) · RESEARCH (n total 145 <300).","trades":0,"wins":0,"losses":0,"totalR":0,"PF":null,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"Baru 0/20 trade tertutup, 0.0/4 minggu.","lastUpdate":"2026-12-04T06:44:41Z","open":null,"closed":[],"armed":null,"lastPrice":null},"e6-capped":{"key":"e6-capped","name":"E6 Zona TP2 — capped","variant":"E6-ZONE-TP2-I0.25-CAPPED","pair":"XAUUSD","rules":"E6 Zona TP2 I0.25: zona cluster swing M15 trailing 512 bar; entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread $0,32; maks 1 trade/hari UTC.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 1,71 (n=293, DD 8,6R) / OOS PF 3,10 (n=598, DD 6,6R) · WF 6/6 · MC p5 OOS 2,68.","trades":0,"wins":0,"losses":0,"totalR":0,"PF":null,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"Baru 0/20 trade tertutup, 0.0/4 minggu.","lastUpdate":"2026-12-04T06:54:38.329Z","open":null,"closed":[],"armed":[{"side":"BUY","lv":3629.89,"tol":1.76,"lo":3552.14,"hi":3704.49},{"side":"SELL","lv":3774.62,"tol":1.76,"lo":3766.31,"hi":3778.11},{"side":"SELL","lv":3800,"tol":1.76,"lo":3800,"hi":3800},{"side":"SELL","lv":3825,"tol":1.76,"lo":3825,"hi":3825},{"side":"SELL","lv":3850,"tol":1.76,"lo":3850,"hi":3850},{"side":"SELL","lv":3875,"tol":1.76,"lo":3875,"hi":3875}],"lastPrice":3648.84},"e6-nocap":{"key":"e6-nocap","name":"E6 Zona TP2 — tanpa cap","variant":"E6-ZONE-TP2-I0.25-NOCAP","pair":"XAUUSD","rules":"E6 Zona TP2 I0.25: zona cluster swing M15 trailing 512 bar; entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread $0,32; tanpa cap harian (tetap 1 posisi).","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 1,86 (n=376, DD 9,7R) / OOS PF 3,53 (n=1.091, DD 8,6R) · WF 6/6 · MC p5 OOS 3,15.","trades":0,"wins":0,"losses":0,"totalR":0,"PF":null,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"Baru 0/20 trade tertutup, 0.0/4 minggu.","lastUpdate":"2026-12-04T06:54:38.329Z","open":null,"closed":[],"armed":[{"side":"BUY","lv":3629.89,"tol":1.76,"lo":3552.14,"hi":3704.49},{"side":"SELL","lv":3774.62,"tol":1.76,"lo":3766.31,"hi":3778.11},{"side":"SELL","lv":3800,"tol":1.76,"lo":3800,"hi":3800},{"side":"SELL","lv":3825,"tol":1.76,"lo":3825,"hi":3825},{"side":"SELL","lv":3850,"tol":1.76,"lo":3850,"hi":3850},{"side":"SELL","lv":3875,"tol":1.76,"lo":3875,"hi":3875}],"lastPrice":3648.84},"swing":{"key":"swing","name":"Swing H1 (Fib 50% leg H1, TP ext 1,272)","variant":"SWING-H1-FIB50-1272","pair":"XAUUSD","rules":"Swing H1 — port verbatim simulator dts.html (ptSwing): zigzag thr=max(0,003*harga, 0,5*ATR14-EMA); leg = 2 ekstrem terkonfirmasi terakhir; entry LIMIT Fib 50% leg, SL balik Fib 61,8%+0,5*ATR, TP1 ext 1,272 (TP2 hanya dicatat); gate RR1>=2,0; batal bila close H1 lewati SL; fill LIMIT di M5 spr=0; evalT batas :30 berikut setelah fill; SL-first; TIME 48 jam di close M5; beberapa posisi diizinkan. TANPA backtest valid sebagai sistem mandiri — forward-test aturan simulator, BELUM DINILAI, mulai n=0.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"TIDAK ADA backtest Swing H1 sebagai sistem mandiri — forward-test dari aturan simulator dts.html (bukan validasi).","trades":0,"wins":0,"losses":0,"totalR":0,"PF":null,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"Baru 0/20 trade tertutup, 0.0/4 minggu.","lastUpdate":"2026-12-04T06:44:41Z","open":null,"closed":[],"armed":null,"lastPrice":null},"quant-c1":{"key":"quant-c1","name":"xauusd-quant C1 (M1/swing + hold 12 jam + trail +2R)","variant":"XAUUSD-QUANT-C1","pair":"XAUUSD","rules":"xauusd-quant C1: base M1/swing — break struktur M1 menembus level MAJOR, leg -> pullback Fib 50-61,8%, fill open bar M1 berikut; stop 1,5x ATR14(M15), target 8R, max-hold 12 jam, trailing stop arm +2R (trail 1,5x ATR14(M1) bar fill, tetap, di belakang extreme); filter SWING (range_pct>=0,75, sesi london/ny/overlap, h4_pullback>=0,4); maks 1 trade/hari UTC, satu posisi; spread $0,32/trade. Pipeline DIIMPOR dari script backtest (build_candidates + run_followup); data histori penuh bt-data + append OANDA (JANGAN potong jendela — range_pct expanding + touches track berubah bila dipotong). Trade dilaporkan setelah settling 24 jam (level/track masih bisa berubah saat bar baru datang).","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"Backtest C1: n=369, IS PF 0,97 (n=148, tot -2,81R) / OOS PF 1,25 (n=221, tot +33,16R), total +30,4R, DD 13,5/9,1R — TIDAK lolos bar audit penuh (IS PF + DD IS gagal). RESEARCH, bukan hasil forward.","trades":0,"wins":0,"losses":0,"totalR":0,"PF":0,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"n=0/20, umur 0/28 hari","lastUpdate":"2026-12-04T06:44:39Z","open":null,"closed":[],"armed":null,"lastPrice":null},"tokyo-fix":{"key":"tokyo-fix","name":"Tokyo Fix USDJPY","variant":"TOKYO-FIX-USDJPY","pair":"USDJPY","rules":"Tokyo Fix USDJPY SELL (Ito & Yamada 2017); tgl 5/10/15/20/25/30 (Feb: 28); entry OPEN M5 00:55 UTC (07:55 WIB); SL entry+0,10; tutup CLOSE M5 01:25 UTC (08:30 WIB); spread 0,015; stopped −1,075R.","criteria":"REGISTRY §3: BUANG bila PF<1 setelah ≥50 trade, atau maxDD>15R, atau setelah 24 bln netR<+5R/PF<1,2. Sebelum ambang: BELUM DINILAI.","baseline":"Lab (audit tokyo_fix.py) n=199 · PF 1,70 · netR +54,11R · expR 0,272 · WR 51,3% · maxDD 9,60R.","trades":1,"wins":1,"losses":0,"totalR":0.24,"PF":null,"pfInf":true,"DD":0,"expR":0.24,"verdict":"BELUM DINILAI","verdictReason":"Baru 1/50 trade (REGISTRY §3: PF<1 setelah ≥50 trade / maxDD>15R / 24 bln).","lastUpdate":"2026-12-04T01:40:54Z","open":null,"closed":[{"t":"2026-11-30T00:55:00Z","side":"SELL","entry":159.473,"sl":159.573,"tp":null,"exit":159.434,"r":0.24,"how":"TP"}]},"ig2":{"key":"ig2","name":"IG-2 (NY Breakout)","variant":"IG2-NY-1330/1430UTC","pair":"XAUUSD","rules":"IG-2 @stockraft: range London H1 07:00 UTC s.d. sebelum candle NY; candle 1H 13:30/14:30 UTC close di luar range = breakout. Bullish: entry limit Fib 0,65 range London, SL low London -0,1 ATR, TP 2R. Bearish: entry limit Fib 0,5 candle NY, SL level 0,7 Fib +0,1 ATR, TP 2R. Risk gate 0<risk<=2,5 ATR. Fill window 24 bar H1, hold 48 bar. Spread XAU 0,014% di dalam simulasi. Satu setup per hari per varian.","criteria":"LOLOS bila setelah ≥20 trade tertutup & ≥4 minggu: satu varian PF>1,5 & totalR>0 & maxDD≤15R; PF gabungan ≥1,2; STOP DARURAT maxDD 25R.","baseline":"Lab (Binance PAXGUSDT) NY-1330UTC PF 2,85 (train) / 2,66 (test) · NY-1430UTC PF 2,67 / 3,02.","trades":8,"wins":6,"losses":2,"totalR":9.52,"PF":5.76,"pfInf":false,"DD":1,"expR":1.19,"verdict":"BELUM DINILAI","verdictReason":"Baru 8/20 trade tertutup, 1.7/4 minggu.","lastUpdate":"2026-12-04T06:44:20.614Z","open":null,"closed":[{"t":"2026-11-23T13:30:00.000Z","side":"BUY","entry":3611.98,"sl":3597.76,"tp":3639.68,"exit":null,"r":1.95,"how":"WIN"},{"t":"2026-11-24T14:30:00.000Z","side":"SELL","entry":3607.08,"sl":3619.42,"tp":3583.14,"exit":null,"r":1.94,"how":"WIN"},{"t":"2026-11-25T13:30:00.000Z","side":"SELL","entry":3487.12,"sl":3498.49,"tp":3465.1,"exit":null,"r":1.94,"how":"WIN"},{"t":"2026-11-25T14:30:00.000Z","side":"SELL","entry":3450.05,"sl":3462.15,"tp":3426.57,"exit":null,"r":-1,"how":"LOSS"},{"t":"2026-11-27T13:30:00.000Z","side":"SELL","entry":3641.61,"sl":3647.53,"tp":3630.52,"exit":null,"r":1.87,"how":"WIN"},{"t":"2026-11-27T14:30:00.000Z","side":"SELL","entry":3634.66,"sl":3641.11,"tp":3622.49,"exit":null,"r":1.89,"how":"WIN"},{"t":"2026-11-30T13:30:00.000Z","side":"SELL","entry":3623.51,"sl":3631.75,"tp":3607.77,"exit":null,"r":-1,"how":"LOSS"},{"t":"2026-12-01T14:30:00.000Z","side":"SELL","entry":3630.41,"sl":3642.06,"tp":3607.86,"exit":null,"r":1.94,"how":"WIN"}]}}};
 var DTS_PT_FEED = { data: null, live: false, at: 0, loading: false };
 var PT_NOTE_HTML = null;
 function dtsPtFeedEnsure() {
@@ -5026,7 +5297,7 @@ function pvHtml(){var D=SMC.pv,h='<h4>Pivot & Camarilla (hari 17:00 NY)</h4>';if
  h+=row('Pivot',['R3','R2','R1','P','S1','S2','S3'])+row('Cam atas',['CR6','CR5','CR4','CR3','CR2','CR1'])+row('Cam bawah',['CS1','CS2','CS3','CS4','CS5','CS6']);
  if(SMC.pw)h+='<div class="small"><span class="mut">Weekly</span> P '+fx(SMC.pw.P)+' · R3 '+fx(SMC.pw.CR3)+' · S3 '+fx(SMC.pw.CS3)+' · R4 '+fx(SMC.pw.CR4)+' · S4 '+fx(SMC.pw.CS4)+'</div>';return h}
 var _d=draw;draw=function(){_d();if(bd.classList.contains('on')){var e=g('smcTxt');e.innerHTML=vHtml(SMC.V)+det('dOpen','Detail perhitungan (untuk yang paham)',e.innerHTML+pvHtml())}};
-var st0=document.createElement('style');st0.textContent='.sm{border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:12px;background:var(--panel);padding:12px 14px;margin:6px 0 14px}.sm-b{border-left-color:var(--grn);background:linear-gradient(90deg,var(--grnbg),transparent 65%),var(--panel)}.sm-s{border-left-color:var(--red);background:linear-gradient(90deg,var(--redbg),transparent 65%),var(--panel)}.sm-w{border-left-color:var(--acc);background:linear-gradient(90deg,var(--yelbg),transparent 65%),var(--panel)}.sm-top{display:flex;align-items:center;gap:12px}.sm-ar{font-size:36px;line-height:1;font-weight:800}.sm-dir{font-size:clamp(20px,5vw,28px);font-weight:800;letter-spacing:.5px;line-height:1.1}.sm-dir small{font-size:11px;opacity:.7;letter-spacing:1px}.sm-st{font-size:13px;font-weight:700;margin-top:3px}.sm-m{margin-left:auto;text-align:right;font-size:9px;letter-spacing:1px;white-space:nowrap}.sm-m i{display:inline-block;width:14px;height:6px;border-radius:2px;background:var(--line);margin-left:3px}.sm-m i.on{background:currentColor}.sm-g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 8px}.sm-g div{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 4px;text-align:center}.sm-g span{display:block;font-size:9px;letter-spacing:1px;color:var(--mut)}.sm-g b{font-size:clamp(14px,3.8vw,19px)}.sm-sub{font-size:11px;color:var(--mut)}.sm-c{margin-top:8px;display:flex;flex-wrap:wrap;gap:5px}.sm-c i{font-style:normal;font-size:11px;border-radius:10px;padding:2px 8px;border:1px solid var(--line);background:var(--panel2)}.sm-c i.ok{color:var(--grn);border-color:var(--grn)}.sm-c i.bad{color:var(--red);border-color:var(--red)}.lv-tbl{width:100%;border-collapse:collapse;font-size:12px;margin:2px 0 10px}.lv-tbl td{padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}.lv-tbl td:first-child{white-space:normal}.lv-tbl td.num{text-align:right;font-variant-numeric:tabular-nums}.lv-tbl td.mut{color:var(--mut)}.lv-tbl td.warn{color:var(--red);font-weight:700}.lv-tbl td.ok{color:var(--grn)}.lv-tbl td.bad{color:var(--red)}.lv-tbl tr.inzone td{background:var(--yelbg);font-weight:700}.lv-tbl tr.inzone td:first-child{border-left:3px solid var(--acc)}.sm-c i.inzone{background:var(--yelbg);border-color:var(--acc);font-weight:700}.lv-tbl tr.up td b{color:var(--grn)}.lv-tbl tr.down td b{color:var(--red)}.lv-tbl tr.up:not(.inzone) td{background:var(--grnbg)}.lv-tbl tr.down:not(.inzone) td{background:var(--redbg)}.lv-tbl tr.up td:first-child{border-left:3px solid var(--grn)}.lv-tbl tr.down td:first-child{border-left:3px solid var(--red)}.sm-c i.up{color:var(--grn);border-color:var(--grn);background:var(--grnbg)}.sm-c i.down{color:var(--red);border-color:var(--red);background:var(--redbg)}/* Mantul Disini (Dody 3 Des 2026): kuning wash .14-.18 kurang terlihat — inzone kini kuning SOLID #facc15, tulisan ikut arah: BUY/Naik hijau tua, SELL/Turun merah tua (terbaca di atas kuning, dua skin). Aturan ini di akhir string supaya menang atas .inzone lama (var --yelbg) dan .up/.down. */.lv-tbl tr.inzone td{background:#facc15}.lv-tbl tr.inzone.up td,.lv-tbl tr.inzone.up td b{color:#166534}.lv-tbl tr.inzone.down td,.lv-tbl tr.inzone.down td b{color:#991b1b}.sm-c i.inzone{background:#facc15}.sm-c i.inzone.up,.sm-c i.inzone.ok{color:#166534;border-color:#166534}.sm-c i.inzone.down,.sm-c i.inzone.bad{color:#991b1b;border-color:#991b1b}/* Kekuatan level (Dody 4 Des 2026): label KUAT hijau / SEDANG kuning / LEMAH redup; baris & chip zona terkuat ditebalkan (★ di tabel). */.str{font-weight:700;white-space:nowrap}.str.k{color:var(--grn)}.str.s{color:var(--acc2)}.str.l{color:var(--mut)}.lv-tbl td.str{text-align:right;font-size:11px}.lv-tbl td.str small{display:block;font-weight:400;font-size:10px;color:var(--mut);white-space:normal}.lv-tbl tr.strong td{font-weight:700}.sm-c i.strong{outline:2px solid var(--grn)}';document.head.appendChild(st0);
+var st0=document.createElement('style');st0.textContent='.sm{border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:12px;background:var(--panel);padding:12px 14px;margin:6px 0 14px}.sm-b{border-left-color:var(--grn);background:linear-gradient(90deg,var(--grnbg),transparent 65%),var(--panel)}.sm-s{border-left-color:var(--red);background:linear-gradient(90deg,var(--redbg),transparent 65%),var(--panel)}.sm-w{border-left-color:var(--acc);background:linear-gradient(90deg,var(--yelbg),transparent 65%),var(--panel)}.sm-top{display:flex;align-items:center;gap:12px}.sm-ar{font-size:36px;line-height:1;font-weight:800}.sm-dir{font-size:clamp(20px,5vw,28px);font-weight:800;letter-spacing:.5px;line-height:1.1}.sm-dir small{font-size:11px;opacity:.7;letter-spacing:1px}.sm-st{font-size:13px;font-weight:700;margin-top:3px}.sm-m{margin-left:auto;text-align:right;font-size:9px;letter-spacing:1px;white-space:nowrap}.sm-m i{display:inline-block;width:14px;height:6px;border-radius:2px;background:var(--line);margin-left:3px}.sm-m i.on{background:currentColor}.sm-g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 8px}.sm-g div{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 4px;text-align:center}.sm-g span{display:block;font-size:9px;letter-spacing:1px;color:var(--mut)}.sm-g b{font-size:clamp(14px,3.8vw,19px)}.sm-sub{font-size:11px;color:var(--mut)}.sm-c{margin-top:8px;display:flex;flex-wrap:wrap;gap:5px}.sm-c i{font-style:normal;font-size:11px;border-radius:10px;padding:2px 8px;border:1px solid var(--line);background:var(--panel2)}.sm-c i.ok{color:var(--grn);border-color:var(--grn)}.sm-c i.bad{color:var(--red);border-color:var(--red)}.lv-tbl{width:100%;border-collapse:collapse;font-size:12px;margin:2px 0 10px}.lv-tbl td{padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}.lv-tbl td:first-child{white-space:normal}.lv-tbl td.num{text-align:right;font-variant-numeric:tabular-nums}.lv-tbl td.mut{color:var(--mut)}.lv-tbl td.warn{color:var(--red);font-weight:700}.lv-tbl td.ok{color:var(--grn)}.lv-tbl td.bad{color:var(--red)}.lv-tbl tr.inzone td{background:var(--yelbg);font-weight:700}.lv-tbl tr.inzone td:first-child{border-left:3px solid var(--acc)}.sm-c i.inzone{background:var(--yelbg);border-color:var(--acc);font-weight:700}.lv-tbl tr.up td b{color:var(--grn)}.lv-tbl tr.down td b{color:var(--red)}.lv-tbl tr.up:not(.inzone) td{background:var(--grnbg)}.lv-tbl tr.down:not(.inzone) td{background:var(--redbg)}.lv-tbl tr.up td:first-child{border-left:3px solid var(--grn)}.lv-tbl tr.down td:first-child{border-left:3px solid var(--red)}.sm-c i.up{color:var(--grn);border-color:var(--grn);background:var(--grnbg)}.sm-c i.down{color:var(--red);border-color:var(--red);background:var(--redbg)}/* Mantul Disini (Dody 3 Des 2026): kuning wash .14-.18 kurang terlihat — inzone kini kuning SOLID #facc15, tulisan ikut arah: BUY/Naik hijau tua, SELL/Turun merah tua (terbaca di atas kuning, dua skin). Aturan ini di akhir string supaya menang atas .inzone lama (var --yelbg) dan .up/.down. */.lv-tbl tr.inzone td{background:#facc15}.lv-tbl tr.inzone.up td,.lv-tbl tr.inzone.up td b{color:#166534}.lv-tbl tr.inzone.down td,.lv-tbl tr.inzone.down td b{color:#991b1b}.sm-c i.inzone{background:#facc15}.sm-c i.inzone.up,.sm-c i.inzone.ok{color:#166534;border-color:#166534}.sm-c i.inzone.down,.sm-c i.inzone.bad{color:#991b1b;border-color:#991b1b}.rg-chip{font-size:10px;font-weight:700;letter-spacing:.5px;border-radius:10px;padding:2px 8px;border:1px solid var(--line);background:var(--panel2);color:var(--mut);white-space:nowrap}.rg-chip.up{color:var(--grn);border-color:var(--grn);background:var(--grnbg)}.rg-chip.down{color:var(--red);border-color:var(--red);background:var(--redbg)}/* Kekuatan level (Dody 4 Des 2026): label KUAT hijau / SEDANG kuning / LEMAH redup; baris & chip zona terkuat ditebalkan (★ di tabel). */.str{font-weight:700;white-space:nowrap}.str.k{color:var(--grn)}.str.s{color:var(--acc2)}.str.l{color:var(--mut)}.lv-tbl td.str{text-align:right;font-size:11px}.lv-tbl td.str small{display:block;font-weight:400;font-size:10px;color:var(--mut);white-space:normal}.lv-tbl tr.strong td{font-weight:700}.sm-c i.strong{outline:2px solid var(--grn)}';document.head.appendChild(st0);
 var ol=g('outLine'),bn=document.createElement('div');bn.id='smcBn';if(ol)ol.parentNode.insertBefore(bn,ol.nextSibling);
 function comb(){var box=g('sigBox');if(!box)return;var A=SMC.A||S.analysis,ol=g('outLine');
  if(!A||!A.verdict){box.innerHTML='<div class="sm sm-w"><div class="sm-st">'+esc((ol&&ol.textContent)||'Menunggu data…')+'</div></div>';return}
