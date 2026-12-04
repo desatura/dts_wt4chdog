@@ -342,7 +342,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
 <li>⚙ <b>Menu</b> — Broadcast (Telegram/Discord), Jurnal TP/SL, 📈 Paper Trade (NY Breakout / Swing H1), AI, Adzan, Berita &amp; Alert (bunyi + suara).</li>
 </ul>
 <h5>Paper Trade (simulasi)</h5>
-<ul><li>Buka <b>⚙ Menu → 📈 Paper Trade</b>, pilih setup: <b>NY Breakout IG-2</b> (range London + candle NY 13:30/14:30 UTC, entry limit Fib, TP 2R) atau <b>Swing H1</b> (pullback Fib 50–61,8% dari leg H1 terakhir, TP extension 1,272) — keduanya simulator di HP ini; atau pilih hasil kerja <b>paper-test runner</b> (Donchian D1-40/H1, Trend/EasyTrendline H1, E6 Zona TP2 capped/tanpa cap, Tokyo Fix USDJPY) — dropdown hanya mengganti tampilan, semua runner tetap jalan di belakang layar; atau Quant M1 (komputasi di browser, display-only).</li><li>Setup yang terbentuk dicatat otomatis; TP/SL dideteksi dari harga live. Bukan posisi sungguhan — tidak ada uang yang dipertaruhkan. Riwayat tersimpan di HP ini saja.</li></ul>
+<ul><li>Buka <b>⚙ Menu → 📈 Paper Trade</b>, pilih teknik: <b>paper-test runner</b> (NY Breakout IG-2, Swing H1, Donchian D1-40/H1, Trend/EasyTrendline H1, E6 Zona TP2 capped/tanpa cap, Tokyo Fix USDJPY, xauusd-quant C1) — dropdown hanya mengganti tampilan, semua runner tetap jalan di belakang layar; di bawah jurnal NY &amp; Swing ada simulator coba-coba (dihitung di browser, riwayat di HP ini saja).</li><li>Simulator: setup yang terbentuk dicatat otomatis; TP/SL dideteksi dari harga live. Bukan posisi sungguhan — tidak ada uang yang dipertaruhkan. Riwayat tersimpan di HP ini saja.</li></ul>
 <h5>Tips</h5>
 <ul><li><b>Alert berita</b> aktif untuk semua impact (HIGH, MEDIUM, LOW): 5 menit sebelum rilis muncul notif + bunyi + suara. Notif tetap tampil sampai kamu <b>klik</b> notifnya.</li><li><b>Analisa berita:</b> klik berita di ticker untuk melihat analisa — apa beritanya, skenario di atas / di bawah ekspektasi → USD → emas, dan level emas yang diwaspadai. Berlaku untuk HIGH &amp; MEDIUM impact.</li><li>Aktifkan <b>Bunyi alert</b> dan <b>Suara</b> di ⚙ Menu → Berita &amp; Alert supaya tidak ketinggalan sinyal.</li><li>Browser butuh satu klik/ketuk di halaman sebelum bisa memutar suara.</li><li>Biarkan halaman tetap terbuka agar sinyal dan pengingat adzan berjalan.</li></ul>
 <div class="small mut" style="margin-top:10px">Ini bukan nasihat keuangan. Trading berisiko — gunakan manajemen risiko.</div>
@@ -418,15 +418,15 @@ img,svg{-webkit-user-drag:none;user-drag:none}
 <div class="dxb" id="dx-pt">
 <h4>📈 Paper Trade · simulasi, bukan posisi sungguhan</h4>
 <div class="fld"><label for="ptMode">Pilihan setup</label><select id="ptMode">
-<option value="NY">NY Breakout IG-2 · range London + NY 13:30/14:30 UTC</option>
-<option value="SWING">Swing H1 · pullback Fib 50–61,8%</option>
+<option value="NY">NY Breakout IG-2 · hasil paper-test runner</option>
+<option value="SWING">Swing H1 · hasil paper-test runner</option>
 <option value="DON-D1">Donchian D1-40 · hasil paper-test runner</option>
 <option value="DON-H1">Donchian H1 · hasil paper-test runner</option>
 <option value="TREND">Trend / EasyTrendline H1 · hasil paper-test runner</option>
 <option value="E6C">E6 Zona TP2 — capped (1 trade/hari)</option>
 <option value="E6N">E6 Zona TP2 — tanpa cap</option>
 <option value="TOKYO">Tokyo Fix USDJPY · hasil paper-test runner</option>
-<option value="QUANT">Quant M1 · C1 · komputasi di browser (display-only)</option>
+<option value="QUANT">xauusd-quant C1 · hasil paper-test runner</option>
 </select></div>
 <div id="ptSetup" class="small" style="margin:8px 0"></div>
 <div id="ptStat" class="small"></div>
@@ -3204,25 +3204,24 @@ function ptStat(){var w=0,l=0,o=0,r=0,wn=0,ln=0,rn=0,ws=0,ls=0,rs=0;
 function ptStatTxt(){var s=ptStat();return'Paper '+(s.wr==null?'—':s.wr+'%')+' ('+s.w+' TP / '+s.l+' SL) · net '+(s.r>=0?'+':'')+s.r+'R · open '+s.o}
 /* ── JURNAL PAPER-TEST di tab 📈 Paper Trade (Dody 4 Des 2026 09:02) ──
    Satu paper, dropdown #ptMode memilih hasil kerja teknik yang mana — modelnya
-   persis paper IG yang sudah ada. Opsi NY/SWING = simulator localStorage lama
-   (TIDAK diubah). Opsi Donchian/Trend/E6/Tokyo = hasil paper-test runner VM.
-   Opsi QUANT = komputasi in-browser (dtsQPanelHtml), display-only, bukan runner.
+   persis paper IG yang sudah ada. SEMUA 9 opsi = hasil paper-test runner VM
+   (Donchian D1-40/H1, Trend, E6 capped/nocap, Tokyo Fix, IG-2 NY Breakout,
+   Swing H1, xauusd-quant C1). Simulator localStorage lama (ptNY/ptSwing)
+   TIDAK dihapus: tampil di bawah jurnal forward pada opsi NY & SWING, sebagai
+   alat coba-coba (dihitung di browser, riwayat di HP ini saja).
    Dropdown HANYA mengganti tampilan: tidak ada logika start/stop/pause runner
    di sini — semua runner tetap jalan di belakang layar apa pun yang dipilih.
    DATA: feed paper-jurnal-gabungan-full.json (di-rakit assemble-jurnal-full.js
    dari paper-jurnal-gabungan-last.json + state tiap runner; SATU file supaya
    agregat + tabel trade konsisten). Bila feed belum dipublikasi ke Pages,
    panel memakai snapshot ter-embed DTS_PT_SNAPSHOT (diberi label tanggal).
-   xauusd-quant TIDAK masuk (belum ada runner forward). IG-2 TIDAK masuk feed —
-   opsi NY tetap simulator localStorage lama. Tokyo Fix: sumber HIDUP =
-   paper-test/tokyo-fix-state.json (engine paper_forward); file lama
-   hidden_files/paper-tokyo-fix-state.json adalah tracker JS mati (basi 24 Nov,
-   tanpa cron) dan TIDAK dipakai. */
+   Tokyo Fix: sumber HIDUP = paper-test/tokyo-fix-state.json (engine
+   paper_forward); file lama hidden_files/paper-tokyo-fix-state.json adalah
+   tracker JS mati (basi 24 Nov, tanpa cron) dan TIDAK dipakai. */
 var DTS_PT_MODES = ['NY', 'SWING', 'DON-D1', 'DON-H1', 'TREND', 'E6C', 'E6N', 'TOKYO', 'QUANT'];
-var DTS_PT_JOURNAL = ['DON-D1', 'DON-H1', 'TREND', 'E6C', 'E6N', 'TOKYO'];
-var DTS_PT_BROWSER = ['QUANT'];
-var DTS_PT_KEYS = { 'DON-D1': 'donchian-d1-40', 'DON-H1': 'donchian-h1', 'TREND': 'trend', 'E6C': 'e6-capped', 'E6N': 'e6-nocap', 'TOKYO': 'tokyo-fix' };
-var DTS_PT_SNAPSHOT = {"feedVersion":1,"generatedAt":"2026-12-04T02:34:08.332Z","generatedAtWIB":"04 Des 2026, 09:34 WIB","runAt":"2026-12-04T02:29:41.510Z","note":"Satu feed untuk tab 📈 Paper Trade (dts.html). Sumber: paper-jurnal-gabungan-last.json (agregat 6 sistem) + state tiap runner (tabel trade, aturan, baseline) + paper-test/tokyo-fix-state.json (engine paper_forward) + paper-ig2-state.json/last.json (IG-2). xauusd-quant TIDAK masuk (belum ada runner forward).","systems":{"donchian-d1-40":{"key":"donchian-d1-40","name":"Donchian D1-40","variant":"donchian-d1-40","pair":"XAUUSD","rules":"Donchian D1-40/H4-40, mode C, trail ratchet Chandelier 3×ATR/22 H4; entry open bar H4 berikut; SL 2,5×ATR14 H4; maks 1 posisi.","criteria":"REGISTRY §3: BUANG bila PF<1 setelah ≥50 trade, atau maxDD>15R, atau setelah 24 bln netR<+5R/PF<1,2. Sebelum ambang: BELUM DINILAI.","baseline":"Lab n=112 · PF 2,27 · netR +40,07R · expR 0,358 · WR 48,2% · maxDD 3,71R","trades":0,"wins":0,"losses":0,"totalR":0,"PF":null,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"Baru 0/50 trade (REGISTRY §3: PF<1 setelah ≥50 trade / maxDD>15R / 24 bln).","lastUpdate":"2026-12-04T02:30:13Z","open":null,"closed":[]},"donchian-h1":{"key":"donchian-h1","name":"Donchian H1","variant":"donchian-h1","pair":"XAUUSD","rules":"Donchian H1 ch 40 + bias D1 STICKY ch 40, mode C (SL 2,5×ATR14 H1), trail ratchet Chandelier 3×ATR/22 H1, cek per M5.","criteria":"REGISTRY §3: BUANG bila PF<1 setelah ≥50 trade, atau maxDD>15R, atau setelah 24 bln netR<+5R/PF<1,2. Sebelum ambang: BELUM DINILAI.","baseline":"Lab n=413 · PF 1,33 · netR +54,26R · expR 0,131 · WR 37,5% · maxDD 12,42R","trades":2,"wins":0,"losses":2,"totalR":-1.95,"PF":0,"pfInf":false,"DD":0.94,"expR":-0.97,"verdict":"BELUM DINILAI","verdictReason":"Baru 2/50 trade (REGISTRY §3: PF<1 setelah ≥50 trade / maxDD>15R / 24 bln).","lastUpdate":"2026-12-04T02:30:13Z","open":null,"closed":[{"t":"2026-12-01T02:00:00Z","side":"SELL","entry":3590.82,"sl":3639.05,"tp":null,"exit":3639.05,"r":-1.01,"how":"SL"},{"t":"2026-12-02T02:00:00Z","side":"SELL","entry":3582.89,"sl":3628.77,"tp":null,"exit":3625.55,"r":-0.94,"how":"TRAIL"}]},"trend":{"key":"trend","name":"Trend / EasyTrendline H1","variant":"EASY-TRENDLINE-H1-P7-RSI50-TR2.0","pair":"XAUUSD","rules":"EasyTrendline H1 pivot-7/RSI-50/trail-2,0; longs-only; entry STOP upperLive+0,10×ATR; SL awal avg−1,5×ATR; trail close−2,0×ATR; spread $0,32; maks 1 trade/hari.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 2,17 (n=62, DD 2,02R) / OOS PF 2,46 (n=83, DD 5,47R) · RESEARCH (n total 145 <300).","trades":0,"wins":0,"losses":0,"totalR":0,"PF":null,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"Baru 0/20 trade tertutup, 0.0/4 minggu.","lastUpdate":"2026-12-04T02:29:43Z","open":null,"closed":[]},"e6-capped":{"key":"e6-capped","name":"E6 Zona TP2 — capped","variant":"E6-ZONE-TP2-I0.25-CAPPED","pair":"XAUUSD","rules":"E6 Zona TP2 I0.25: zona cluster swing M15 trailing 512 bar; entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread $0,32; maks 1 trade/hari UTC.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 1,71 (n=293, DD 8,6R) / OOS PF 3,10 (n=598, DD 6,6R) · WF 6/6 · MC p5 OOS 2,68.","trades":0,"wins":0,"losses":0,"totalR":0,"PF":null,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"Baru 0/20 trade tertutup, 0.0/4 minggu.","lastUpdate":"2026-12-04T02:29:41.298Z","open":null,"closed":[]},"e6-nocap":{"key":"e6-nocap","name":"E6 Zona TP2 — tanpa cap","variant":"E6-ZONE-TP2-I0.25-NOCAP","pair":"XAUUSD","rules":"E6 Zona TP2 I0.25: zona cluster swing M15 trailing 512 bar; entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread $0,32; tanpa cap harian (tetap 1 posisi).","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 1,86 (n=376, DD 9,7R) / OOS PF 3,53 (n=1.091, DD 8,6R) · WF 6/6 · MC p5 OOS 3,15.","trades":0,"wins":0,"losses":0,"totalR":0,"PF":null,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"Baru 0/20 trade tertutup, 0.0/4 minggu.","lastUpdate":"2026-12-04T02:29:41.298Z","open":null,"closed":[]},"tokyo-fix":{"key":"tokyo-fix","name":"Tokyo Fix USDJPY","variant":"TOKYO-FIX-USDJPY","pair":"USDJPY","rules":"Tokyo Fix USDJPY SELL (Ito & Yamada 2017); tgl 5/10/15/20/25/30 (Feb: 28); entry OPEN M5 00:55 UTC (07:55 WIB); SL entry+0,10; tutup CLOSE M5 01:25 UTC (08:30 WIB); spread 0,015; stopped −1,075R.","criteria":"REGISTRY §3: BUANG bila PF<1 setelah ≥50 trade, atau maxDD>15R, atau setelah 24 bln netR<+5R/PF<1,2. Sebelum ambang: BELUM DINILAI.","baseline":"Lab (audit tokyo_fix.py) n=199 · PF 1,70 · netR +54,11R · expR 0,272 · WR 51,3% · maxDD 9,60R.","trades":1,"wins":1,"losses":0,"totalR":0.24,"PF":null,"pfInf":true,"DD":0,"expR":0.24,"verdict":"BELUM DINILAI","verdictReason":"Baru 1/50 trade (REGISTRY §3: PF<1 setelah ≥50 trade / maxDD>15R / 24 bln).","lastUpdate":"2026-12-04T01:40:54Z","open":null,"closed":[{"t":"2026-11-30T00:55:00Z","side":"SELL","entry":159.473,"sl":159.573,"tp":null,"exit":159.434,"r":0.24,"how":"TP"}]},"ig2":{"key":"ig2","name":"IG-2 (NY Breakout)","variant":"IG2-NY-1330/1430UTC","pair":"XAUUSD","rules":"IG-2 @stockraft: range London H1 07:00 UTC s.d. sebelum candle NY; candle 1H 13:30/14:30 UTC close di luar range = breakout. Bullish: entry limit Fib 0,65 range London, SL low London -0,1 ATR, TP 2R. Bearish: entry limit Fib 0,5 candle NY, SL level 0,7 Fib +0,1 ATR, TP 2R. Risk gate 0<risk<=2,5 ATR. Fill window 24 bar H1, hold 48 bar. Spread XAU 0,014% di dalam simulasi. Satu setup per hari per varian.","criteria":"LOLOS bila setelah ≥20 trade tertutup & ≥4 minggu: satu varian PF>1,5 & totalR>0 & maxDD≤15R; PF gabungan ≥1,2; STOP DARURAT maxDD 25R.","baseline":"Lab (Binance PAXGUSDT) NY-1330UTC PF 2,85 (train) / 2,66 (test) · NY-1430UTC PF 2,67 / 3,02.","trades":8,"wins":6,"losses":2,"totalR":9.52,"PF":5.76,"pfInf":false,"DD":1,"expR":1.19,"verdict":"BELUM DINILAI","verdictReason":"Baru 8/20 trade tertutup, 1.7/4 minggu.","lastUpdate":"2026-12-04T01:44:47.639Z","open":null,"closed":[{"t":"2026-11-23T13:30:00.000Z","side":"BUY","entry":3611.98,"sl":3597.76,"tp":3639.68,"exit":null,"r":1.95,"how":"WIN"},{"t":"2026-11-24T14:30:00.000Z","side":"SELL","entry":3607.08,"sl":3619.42,"tp":3583.14,"exit":null,"r":1.94,"how":"WIN"},{"t":"2026-11-25T13:30:00.000Z","side":"SELL","entry":3487.12,"sl":3498.49,"tp":3465.1,"exit":null,"r":1.94,"how":"WIN"},{"t":"2026-11-25T14:30:00.000Z","side":"SELL","entry":3450.05,"sl":3462.15,"tp":3426.57,"exit":null,"r":-1,"how":"LOSS"},{"t":"2026-11-27T13:30:00.000Z","side":"SELL","entry":3641.61,"sl":3647.53,"tp":3630.52,"exit":null,"r":1.87,"how":"WIN"},{"t":"2026-11-27T14:30:00.000Z","side":"SELL","entry":3634.66,"sl":3641.11,"tp":3622.49,"exit":null,"r":1.89,"how":"WIN"},{"t":"2026-11-30T13:30:00.000Z","side":"SELL","entry":3623.51,"sl":3631.75,"tp":3607.77,"exit":null,"r":-1,"how":"LOSS"},{"t":"2026-12-01T14:30:00.000Z","side":"SELL","entry":3630.41,"sl":3642.06,"tp":3607.86,"exit":null,"r":1.94,"how":"WIN"}]}}};
+var DTS_PT_JOURNAL = ['NY', 'SWING', 'DON-D1', 'DON-H1', 'TREND', 'E6C', 'E6N', 'TOKYO', 'QUANT'];
+var DTS_PT_KEYS = { 'NY': 'ig2', 'SWING': 'swing', 'DON-D1': 'donchian-d1-40', 'DON-H1': 'donchian-h1', 'TREND': 'trend', 'E6C': 'e6-capped', 'E6N': 'e6-nocap', 'TOKYO': 'tokyo-fix', 'QUANT': 'quant-c1' };
+var DTS_PT_SNAPSHOT = {"feedVersion":1,"generatedAt":"2026-12-04T03:15:41.803Z","generatedAtWIB":"04 Des 2026, 10:15 WIB","runAt":"2026-12-04T03:14:35.705Z","note":"Satu feed untuk tab 📈 Paper Trade (dts.html). Sumber: paper-jurnal-gabungan-last.json (agregat 8 sistem) + state tiap runner (tabel trade, aturan, baseline) + paper-test/tokyo-fix-state.json (engine paper_forward) + paper-ig2-state.json/last.json (IG-2).","systems":{"donchian-d1-40":{"key":"donchian-d1-40","name":"Donchian D1-40","variant":"donchian-d1-40","pair":"XAUUSD","rules":"Donchian D1-40/H4-40, mode C, trail ratchet Chandelier 3×ATR/22 H4; entry open bar H4 berikut; SL 2,5×ATR14 H4; maks 1 posisi.","criteria":"REGISTRY §3: BUANG bila PF<1 setelah ≥50 trade, atau maxDD>15R, atau setelah 24 bln netR<+5R/PF<1,2. Sebelum ambang: BELUM DINILAI.","baseline":"Lab n=112 · PF 2,27 · netR +40,07R · expR 0,358 · WR 48,2% · maxDD 3,71R","trades":0,"wins":0,"losses":0,"totalR":0,"PF":null,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"Baru 0/50 trade (REGISTRY §3: PF<1 setelah ≥50 trade / maxDD>15R / 24 bln).","lastUpdate":"2026-12-04T03:15:05Z","open":null,"closed":[]},"donchian-h1":{"key":"donchian-h1","name":"Donchian H1","variant":"donchian-h1","pair":"XAUUSD","rules":"Donchian H1 ch 40 + bias D1 STICKY ch 40, mode C (SL 2,5×ATR14 H1), trail ratchet Chandelier 3×ATR/22 H1, cek per M5.","criteria":"REGISTRY §3: BUANG bila PF<1 setelah ≥50 trade, atau maxDD>15R, atau setelah 24 bln netR<+5R/PF<1,2. Sebelum ambang: BELUM DINILAI.","baseline":"Lab n=413 · PF 1,33 · netR +54,26R · expR 0,131 · WR 37,5% · maxDD 12,42R","trades":2,"wins":0,"losses":2,"totalR":-1.95,"PF":0,"pfInf":false,"DD":0.94,"expR":-0.97,"verdict":"BELUM DINILAI","verdictReason":"Baru 2/50 trade (REGISTRY §3: PF<1 setelah ≥50 trade / maxDD>15R / 24 bln).","lastUpdate":"2026-12-04T03:15:05Z","open":null,"closed":[{"t":"2026-12-01T02:00:00Z","side":"SELL","entry":3590.82,"sl":3639.05,"tp":null,"exit":3639.05,"r":-1.01,"how":"SL"},{"t":"2026-12-02T02:00:00Z","side":"SELL","entry":3582.89,"sl":3628.77,"tp":null,"exit":3625.55,"r":-0.94,"how":"TRAIL"}]},"trend":{"key":"trend","name":"Trend / EasyTrendline H1","variant":"EASY-TRENDLINE-H1-P7-RSI50-TR2.0","pair":"XAUUSD","rules":"EasyTrendline H1 pivot-7/RSI-50/trail-2,0; longs-only; entry STOP upperLive+0,10×ATR; SL awal avg−1,5×ATR; trail close−2,0×ATR; spread $0,32; maks 1 trade/hari.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 2,17 (n=62, DD 2,02R) / OOS PF 2,46 (n=83, DD 5,47R) · RESEARCH (n total 145 <300).","trades":0,"wins":0,"losses":0,"totalR":0,"PF":null,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"Baru 0/20 trade tertutup, 0.0/4 minggu.","lastUpdate":"2026-12-04T03:14:36Z","open":null,"closed":[]},"e6-capped":{"key":"e6-capped","name":"E6 Zona TP2 — capped","variant":"E6-ZONE-TP2-I0.25-CAPPED","pair":"XAUUSD","rules":"E6 Zona TP2 I0.25: zona cluster swing M15 trailing 512 bar; entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread $0,32; maks 1 trade/hari UTC.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 1,71 (n=293, DD 8,6R) / OOS PF 3,10 (n=598, DD 6,6R) · WF 6/6 · MC p5 OOS 2,68.","trades":0,"wins":0,"losses":0,"totalR":0,"PF":null,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"Baru 0/20 trade tertutup, 0.0/4 minggu.","lastUpdate":"2026-12-04T03:14:36.893Z","open":null,"closed":[]},"e6-nocap":{"key":"e6-nocap","name":"E6 Zona TP2 — tanpa cap","variant":"E6-ZONE-TP2-I0.25-NOCAP","pair":"XAUUSD","rules":"E6 Zona TP2 I0.25: zona cluster swing M15 trailing 512 bar; entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread $0,32; tanpa cap harian (tetap 1 posisi).","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 1,86 (n=376, DD 9,7R) / OOS PF 3,53 (n=1.091, DD 8,6R) · WF 6/6 · MC p5 OOS 3,15.","trades":0,"wins":0,"losses":0,"totalR":0,"PF":null,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"Baru 0/20 trade tertutup, 0.0/4 minggu.","lastUpdate":"2026-12-04T03:14:36.893Z","open":null,"closed":[]},"swing":{"key":"swing","name":"Swing H1 (Fib 50% leg H1, TP ext 1,272)","variant":"SWING-H1-FIB50-1272","pair":"XAUUSD","rules":"Swing H1 — port verbatim simulator dts.html (ptSwing): zigzag thr=max(0,003*harga, 0,5*ATR14-EMA); leg = 2 ekstrem terkonfirmasi terakhir; entry LIMIT Fib 50% leg, SL balik Fib 61,8%+0,5*ATR, TP1 ext 1,272 (TP2 hanya dicatat); gate RR1>=2,0; batal bila close H1 lewati SL; fill LIMIT di M5 spr=0; evalT batas :30 berikut setelah fill; SL-first; TIME 48 jam di close M5; beberapa posisi diizinkan. TANPA backtest valid sebagai sistem mandiri — forward-test aturan simulator, BELUM DINILAI, mulai n=0.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"TIDAK ADA backtest Swing H1 sebagai sistem mandiri — forward-test dari aturan simulator dts.html (bukan validasi).","trades":0,"wins":0,"losses":0,"totalR":0,"PF":null,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"Baru 0/20 trade tertutup, 0.0/4 minggu.","lastUpdate":"2026-12-04T03:14:39Z","open":null,"closed":[]},"quant-c1":{"key":"quant-c1","name":"xauusd-quant C1 (M1/swing + hold 12 jam + trail +2R)","variant":"XAUUSD-QUANT-C1","pair":"XAUUSD","rules":"xauusd-quant C1: base M1/swing — break struktur M1 menembus level MAJOR, leg -> pullback Fib 50-61,8%, fill open bar M1 berikut; stop 1,5x ATR14(M15), target 8R, max-hold 12 jam, trailing stop arm +2R (trail 1,5x ATR14(M1) bar fill, tetap, di belakang extreme); filter SWING (range_pct>=0,75, sesi london/ny/overlap, h4_pullback>=0,4); maks 1 trade/hari UTC, satu posisi; spread $0,32/trade. Pipeline DIIMPOR dari script backtest (build_candidates + run_followup); data histori penuh bt-data + append OANDA (JANGAN potong jendela — range_pct expanding + touches track berubah bila dipotong). Trade dilaporkan setelah settling 24 jam (level/track masih bisa berubah saat bar baru datang).","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"Backtest C1: n=369, IS PF 0,97 (n=148, tot -2,81R) / OOS PF 1,25 (n=221, tot +33,16R), total +30,4R, DD 13,5/9,1R — TIDAK lolos bar audit penuh (IS PF + DD IS gagal). RESEARCH, bukan hasil forward.","trades":0,"wins":0,"losses":0,"totalR":0,"PF":0,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"n=0/20, umur 0/28 hari","lastUpdate":"2026-12-04T03:01:26Z","open":null,"closed":[]},"tokyo-fix":{"key":"tokyo-fix","name":"Tokyo Fix USDJPY","variant":"TOKYO-FIX-USDJPY","pair":"USDJPY","rules":"Tokyo Fix USDJPY SELL (Ito & Yamada 2017); tgl 5/10/15/20/25/30 (Feb: 28); entry OPEN M5 00:55 UTC (07:55 WIB); SL entry+0,10; tutup CLOSE M5 01:25 UTC (08:30 WIB); spread 0,015; stopped −1,075R.","criteria":"REGISTRY §3: BUANG bila PF<1 setelah ≥50 trade, atau maxDD>15R, atau setelah 24 bln netR<+5R/PF<1,2. Sebelum ambang: BELUM DINILAI.","baseline":"Lab (audit tokyo_fix.py) n=199 · PF 1,70 · netR +54,11R · expR 0,272 · WR 51,3% · maxDD 9,60R.","trades":1,"wins":1,"losses":0,"totalR":0.24,"PF":null,"pfInf":true,"DD":0,"expR":0.24,"verdict":"BELUM DINILAI","verdictReason":"Baru 1/50 trade (REGISTRY §3: PF<1 setelah ≥50 trade / maxDD>15R / 24 bln).","lastUpdate":"2026-12-04T01:40:54Z","open":null,"closed":[{"t":"2026-11-30T00:55:00Z","side":"SELL","entry":159.473,"sl":159.573,"tp":null,"exit":159.434,"r":0.24,"how":"TP"}]},"ig2":{"key":"ig2","name":"IG-2 (NY Breakout)","variant":"IG2-NY-1330/1430UTC","pair":"XAUUSD","rules":"IG-2 @stockraft: range London H1 07:00 UTC s.d. sebelum candle NY; candle 1H 13:30/14:30 UTC close di luar range = breakout. Bullish: entry limit Fib 0,65 range London, SL low London -0,1 ATR, TP 2R. Bearish: entry limit Fib 0,5 candle NY, SL level 0,7 Fib +0,1 ATR, TP 2R. Risk gate 0<risk<=2,5 ATR. Fill window 24 bar H1, hold 48 bar. Spread XAU 0,014% di dalam simulasi. Satu setup per hari per varian.","criteria":"LOLOS bila setelah ≥20 trade tertutup & ≥4 minggu: satu varian PF>1,5 & totalR>0 & maxDD≤15R; PF gabungan ≥1,2; STOP DARURAT maxDD 25R.","baseline":"Lab (Binance PAXGUSDT) NY-1330UTC PF 2,85 (train) / 2,66 (test) · NY-1430UTC PF 2,67 / 3,02.","trades":8,"wins":6,"losses":2,"totalR":9.52,"PF":5.76,"pfInf":false,"DD":1,"expR":1.19,"verdict":"BELUM DINILAI","verdictReason":"Baru 8/20 trade tertutup, 1.7/4 minggu.","lastUpdate":"2026-12-04T02:44:16.634Z","open":null,"closed":[{"t":"2026-11-23T13:30:00.000Z","side":"BUY","entry":3611.98,"sl":3597.76,"tp":3639.68,"exit":null,"r":1.95,"how":"WIN"},{"t":"2026-11-24T14:30:00.000Z","side":"SELL","entry":3607.08,"sl":3619.42,"tp":3583.14,"exit":null,"r":1.94,"how":"WIN"},{"t":"2026-11-25T13:30:00.000Z","side":"SELL","entry":3487.12,"sl":3498.49,"tp":3465.1,"exit":null,"r":1.94,"how":"WIN"},{"t":"2026-11-25T14:30:00.000Z","side":"SELL","entry":3450.05,"sl":3462.15,"tp":3426.57,"exit":null,"r":-1,"how":"LOSS"},{"t":"2026-11-27T13:30:00.000Z","side":"SELL","entry":3641.61,"sl":3647.53,"tp":3630.52,"exit":null,"r":1.87,"how":"WIN"},{"t":"2026-11-27T14:30:00.000Z","side":"SELL","entry":3634.66,"sl":3641.11,"tp":3622.49,"exit":null,"r":1.89,"how":"WIN"},{"t":"2026-11-30T13:30:00.000Z","side":"SELL","entry":3623.51,"sl":3631.75,"tp":3607.77,"exit":null,"r":-1,"how":"LOSS"},{"t":"2026-12-01T14:30:00.000Z","side":"SELL","entry":3630.41,"sl":3642.06,"tp":3607.86,"exit":null,"r":1.94,"how":"WIN"}]}}};
 var DTS_PT_FEED = { data: null, live: false, at: 0, loading: false };
 var PT_NOTE_HTML = null;
 function dtsPtFeedEnsure() {
@@ -3267,6 +3266,8 @@ function dtsPtJournalHtml(mode, feed) {
   var table = rows ? '<table class="jt"><tr><th>WIB</th><th>Setup</th><th>Arah</th><th>Entry</th><th>SL</th><th>TP</th><th>Status</th><th>R</th></tr>' + rows + '</table>'
     : '<span class="mut">Belum ada trade tertutup — runner jalan, menunggu setup pertama.</span>';
   if (mode === 'E6C' || mode === 'E6N') table += '<div id="ptE6Sim" class="small" style="margin-top:8px">Memuat simulator zona…</div>';
+  if (mode === 'NY' || mode === 'SWING') table += '<div id="ptSim" class="small" style="margin-top:8px">Memuat simulator…</div>';
+  if (mode === 'QUANT') table += '<div class="small mut" style="margin-top:8px">⏳ Trade baru tampil di jurnal setelah settling 24 jam (level/track masih bisa berubah saat bar baru datang). Status RESEARCH — backtest C1 TIDAK lolos bar audit penuh.</div>';
   return { setup: setup, stat: stat, table: table };
 }
 /* Simulator E6 di panel jurnal (Dody 4 Des): zona dihitung live dari candle
@@ -3346,6 +3347,44 @@ function dtsPtE6SimAct(action) {
   var box = document.getElementById('ptE6Sim');
   if (box) box.innerHTML = dtsPtE6SimHtml(st.dd, st.simPx, st.note);
 }
+/* ── Simulator NY/Swing di bawah jurnal forward (Dody 4 Des 2026) ──
+   Opsi NY & SWING menampilkan DUA hal: jurnal forward runner VM (di atas) +
+   simulator localStorage lama ptNY()/ptSwing() (di bawah, alat coba-coba).
+   Simulator dihitung di browser dari candle yang dimuat halaman; riwayatnya
+   tersimpan di HP ini saja (localStorage dts_paper), TIDAK tersinkron ke
+   server, dan TIDAK memengaruhi jurnal runner. Tombol ⬇ Ekspor CSV / 🗑 Hapus
+   di bawah tab berlaku untuk simulator ini. Renderer murni bagian simulator:
+   (mode) -> html; tidak menyentuh runner, tidak fetch. */
+function dtsPtSimHtml(mode) {
+  var s = ptStat();
+  var stat = '<b>' + ptStatTxt() + '</b> · NY ' + s.ny.w + 'W/' + s.ny.l + 'L ' + (s.ny.r >= 0 ? '+' : '') + s.ny.r + 'R · Swing ' + s.sw.w + 'W/' + s.sw.l + 'L ' + (s.sw.r >= 0 ? '+' : '') + s.sw.r + 'R · total ' + PT.list.length + ' trade';
+  var setup = '';
+  if (INS !== 'XAU_USD') { setup = '<span class="y">Paper Trade IG-2 &amp; Swing hanya untuk XAUUSD — ganti Pair ke XAUUSD untuk melihat setup hari ini.</span>'; }
+  else {
+    var r = mode === 'SWING' ? ptSwing() : ptNY();
+    if (r.err) setup = '<span class="y">' + esc(r.err) + '</span>' + (r.detail ? '<br><span class="mut">' + esc(r.detail) + '</span>' : '');
+    else if (r.tr) {
+      var tr = r.tr, rr = Math.abs(tr.tp - tr.entry) / Math.abs(tr.entry - tr.sl);
+      var stTxt = tr.st === 'PENDING' ? '⏳ MENUNGGU (entry belum tersentuh)' : tr.st === 'OPEN' ? '▶️ OPEN' : tr.st === 'TP' ? '🎯 TP HIT' : tr.st === 'SL' ? '🛑 SL HIT' : tr.st;
+      setup = '<b class="' + (tr.dir > 0 ? 'g' : 'r') + '">' + (tr.dir > 0 ? 'BUY' : 'SELL') + ' ' + (tr.setup === 'NY' ? tr.variant : 'Swing H1') + '</b> · ' + stTxt + '<br>Entry <b>' + f2(tr.entry) + '</b> · SL ' + f2(tr.sl) + ' · TP ' + f2(tr.tp) + (tr.tp2 ? ' · TP2 ' + f2(tr.tp2) : '') + ' · RR 1:' + rr.toFixed(2) + '<br><span class="mut">' + esc(r.detail || '') + '</span>';
+    }
+    else setup = '<span class="y">' + esc(r.wait || 'Belum ada setup.') + '</span>' + (r.detail ? '<br><span class="mut">' + esc(r.detail) + '</span>' : '');
+  }
+  var want = mode === 'SWING' ? 'SWING' : 'NY';
+  var list = PT.list.filter(function (x) { return x.setup === want; });
+  var rows = list.map(function (x) {
+    var stC = x.st === 'TP' ? 'g' : x.st === 'SL' ? 'r' : x.st === 'OPEN' ? 'g' : 'y';
+    return '<tr><td>' + wibDT(x.t) + ' ' + esc(x.pl || 'XAUUSD') + '</td><td>' + esc(x.setup === 'NY' ? (x.variant || 'NY') : (x.variant || 'SWING')) + '</td><td class="' + (x.dir > 0 ? 'g' : 'r') + '">' + (x.dir > 0 ? 'BUY' : 'SELL') + '</td><td>' + f2(x.entry, x.dec || 2) + '</td><td>' + f2(x.sl, x.dec || 2) + '</td><td>' + f2(x.tp, x.dec || 2) + '</td><td><b class="' + stC + '">' + x.st + '</b></td><td>' + (x.R != null ? (x.R >= 0 ? '+' : '') + x.R.toFixed(2) : '…') + '</td></tr>';
+  }).join('');
+  var table = rows ? '<table class="jt"><tr><th>WIB</th><th>Setup</th><th>Arah</th><th>Entry</th><th>SL</th><th>TP</th><th>Status</th><th>R</th></tr>' + rows + '</table>' : '<span class="mut">Belum ada trade simulator untuk setup ini.</span>';
+  return '<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line,#233)"><b>🔬 Simulator ' + (mode === 'SWING' ? 'Swing H1' : 'NY Breakout IG-2') + '</b> <span class="mut">(coba-coba — dihitung di browser dari candle yang dimuat, riwayat tersimpan di HP ini saja; tombol ⬇/🗑 di bawah berlaku untuk simulator ini)</span><br>' + setup + '<br><span class="small">' + stat + '</span><br>' + table + '</div>';
+}
+function dtsPtSimEnsure() {
+  var box = document.getElementById('ptSim');
+  if (!box) return;
+  try { box.innerHTML = dtsPtSimHtml(PT.mode); }
+  catch (e) { box.innerHTML = '<span class="mut">Simulator tersedia di dts.html live.</span>'; }
+}
 function dtsPtRenderJournal() {
   dtsPtFeedEnsure();
   var feed = dtsPtFeedData();
@@ -3356,12 +3395,14 @@ function dtsPtRenderJournal() {
   var note = g('ptNote');
   if (note) {
     if (PT_NOTE_HTML == null) PT_NOTE_HTML = note.innerHTML;
-    note.textContent = 'Data paper-test dari runner VM — dropdown hanya mengganti tampilan; semua runner tetap jalan di belakang layar apa pun yang dipilih. Sumber: ' + (feed.live ? 'feed live paper-jurnal-gabungan-full.json (' + wibHM(DTS_PT_FEED.at) + ' WIB)' : 'snapshot ' + (feed.data && feed.data.generatedAtWIB ? feed.data.generatedAtWIB : '—') + ' (feed belum dipublikasi ke Pages)') + '.';
+    note.textContent = 'Data paper-test dari runner VM — dropdown hanya mengganti tampilan; semua runner tetap jalan di belakang layar apa pun yang dipilih. Sumber: ' + (feed.live ? 'feed live paper-jurnal-gabungan-full.json (' + wibHM(DTS_PT_FEED.at) + ' WIB)' : 'snapshot ' + (feed.data && feed.data.generatedAtWIB ? feed.data.generatedAtWIB : '—') + ' (feed belum dipublikasi ke Pages)') + '.' + ((PT.mode === 'NY' || PT.mode === 'SWING') ? ' Simulator di bawah dihitung di browser (HP ini saja).' : '');
   }
+  var hasSim = PT.mode === 'NY' || PT.mode === 'SWING';
   var csv = g('ptCsv'), clr = g('ptClr');
-  if (csv) csv.style.display = 'none';
-  if (clr) clr.style.display = 'none';
+  if (csv) csv.style.display = hasSim ? '' : 'none';
+  if (clr) clr.style.display = hasSim ? '' : 'none';
   if (PT.mode === 'E6C' || PT.mode === 'E6N') dtsPtE6SimEnsure();
+  if (hasSim) dtsPtSimEnsure();
 }
 /* ── Kartu Live Entry (VM) — di bawah Konsensus (#knBox), Dody 4 Des 09:25 ──
    Satu baris per teknik runner paper-test; baris KOSONG (—) bila tidak ada
@@ -3369,8 +3410,8 @@ function dtsPtRenderJournal() {
    yang sama dengan panel jurnal (dtsPtFeedData): feed live bila sudah
    dipublikasi, jatuh ke snapshot ter-embed. TP mengikuti arti runner:
    E6/IG-2 = TP 2R; Donchian/Trend = trail (— trail); Tokyo Fix = tanpa TP
-   tetap (—; tutup 01:25 UTC). Swing H1 + quant BELUM masuk — belum ada
-   runner-nya di feed (menyusul). */
+   tetap (—; tutup 01:25 UTC). Swing H1: TP = TP1 ext 1,272; quant C1:
+   TP = target 8R (trail arm +2R). */
 var DTS_LE_ROWS = [
   { key: 'donchian-d1-40', label: 'Donchian D1-40', trail: true },
   { key: 'donchian-h1', label: 'Donchian H1', trail: true },
@@ -3378,7 +3419,9 @@ var DTS_LE_ROWS = [
   { key: 'e6-capped', label: 'E6 Zona TP2 — capped', trail: false },
   { key: 'e6-nocap', label: 'E6 Zona TP2 — tanpa cap', trail: false },
   { key: 'tokyo-fix', label: 'Tokyo Fix USDJPY', trail: false },
-  { key: 'ig2', label: 'IG-2 (NY Breakout)', trail: false }
+  { key: 'ig2', label: 'IG-2 (NY Breakout)', trail: false },
+  { key: 'swing', label: 'Swing H1', trail: false },
+  { key: 'quant-c1', label: 'xauusd-quant C1', trail: false }
 ];
 function dtsLiveEntryHtml(feed, live) {
   var sys = (feed && feed.systems) || {};
@@ -3398,7 +3441,7 @@ function dtsLiveEntryHtml(feed, live) {
     var extra = o.openCount > 1 ? ' <span class="mut">(+' + (o.openCount - 1) + ' lagi)</span>' : '';
     h += '<tr class="' + cls + '"><td><b>' + esc(row.label) + '</b> <span class="' + (o.side === 'BUY' ? 'g' : 'r') + '">' + o.side + '</span>' + extra + '</td><td class="num">' + f2(o.entry, dec) + '</td><td class="num">' + tpCell + '</td><td class="num">' + (o.sl == null ? '—' : f2(o.sl, dec)) + '</td></tr>';
   });
-  h += '</table><div class="sm-why">Posisi paper TERBUKA di runner VM — bukan sinyal live, bukan zona pending. Baris kosong (—) = teknik tidak punya posisi terbuka saat ini. TP — = tanpa TP tetap (Donchian/Trend: exit trail; Tokyo Fix: tutup 01:25 UTC).</div>';
+  h += '</table><div class="sm-why">Posisi paper TERBUKA di runner VM — bukan sinyal live, bukan zona pending. Baris kosong (—) = teknik tidak punya posisi terbuka saat ini. TP — = tanpa TP tetap (Donchian/Trend: exit trail; Tokyo Fix: tutup 01:25 UTC). Swing H1: TP = TP1 ext 1,272; xauusd-quant C1: TP = target 8R (trail arm +2R).</div>';
   return h;
 }
 function dtsLiveEntryRender() {
@@ -3414,62 +3457,15 @@ function dtsLiveEntryRender() {
   var fd = dtsPtFeedData();
   box.innerHTML = dtsLiveEntryHtml(fd.data, fd.live);
 }
-/* ── QUANT M1 C1 sebagai opsi dropdown (Dody 4 Des 09:19) ──
-   TIDAK punya runner forward — tampilannya komputasi in-browser dari candle
-   yang dimuat halaman (dtsQPanelHtml yang sama dengan panel Research lama).
-   Display-only: sinyal + tabel jurnal IN-JENDELA (~25 jam M1), bukan jurnal
-   runner forward seperti opsi Donchian/Trend/E6/Tokyo. Panel Research lama
-   dihapus; Quant hanya tampil lewat dropdown ini. Cache 60 dtk (pola cache
-   panel lama) supaya hitung-ulang tidak tiap render. */
-var DTS_PT_Q = { html: null, key: null, ts: 0, m1Try: 0 };
-function dtsPtRenderQuant() {
-  var note = g('ptNote');
-  if (PT_NOTE_HTML == null && note) PT_NOTE_HTML = note.innerHTML;
-  if (note) note.textContent = 'Quant M1 · C1 — komputasi di browser dari candle yang dimuat halaman ini (display-only, jendela M1 ~25 jam), BUKAN jurnal runner forward. Dihitung ulang maks tiap 60 dtk.';
-  var csv = g('ptCsv'), clr = g('ptClr');
-  if (csv) csv.style.display = 'none';
-  if (clr) clr.style.display = 'none';
-  var m1 = (S.candles && S.candles.M1 && S.candles.M1.asc) || [];
-  var h1 = (S.candles && S.candles.H1 && S.candles.H1.asc) || [];
-  if (!m1.length && Date.now() - DTS_PT_Q.m1Try > 60000) {
-    DTS_PT_Q.m1Try = Date.now();
-    try {
-      var pr = loadTF('M1');
-      if (pr && pr.then) pr.then(function () { if (PT.mode === 'QUANT') { DTS_PT_Q.ts = 0; try { ptRender(); } catch (e) {} } });
-      if (pr && pr.catch) pr.catch(function () {});
-    } catch (e) {}
-  }
-  var key = (h1.length ? h1[h1.length - 1].t : '-') + '|' + (m1.length ? m1[m1.length - 1].t : '-');
-  var html;
-  if (key === DTS_PT_Q.key && Date.now() - DTS_PT_Q.ts < 60000 && DTS_PT_Q.html) {
-    html = DTS_PT_Q.html;
-  } else {
-    try { html = dtsQPanelHtml(); } catch (e) { html = '<div class="smc-box"><div class="smc-ln">⚠ error hitung Quant: ' + esc(String((e && e.message) || e)) + '</div></div>'; }
-    DTS_PT_Q.key = key; DTS_PT_Q.ts = Date.now(); DTS_PT_Q.html = html;
-  }
-  g('ptSetup').innerHTML = '<b>Quant M1 · C1</b> · XAUUSD · komputasi di browser (display-only)<br><span class="mut">M1 · C1: hold 12j + trail +2R (1,5×ATR) · PF IS 0,97/OOS 1,25 · DD 13,5R/9,1R · RESEARCH — sinyal + jurnal in-jendela (~25 jam M1) dari candle yang dimuat halaman, bukan dari runner forward.</span>';
-  g('ptStat').innerHTML = '<span class="mut">Baseline backtest: PF IS 0,97 (n=369, DD 13,5R) / OOS PF 1,25 (DD 9,1R) · RESEARCH (gagal PF IS ≥1,30).</span>';
-  g('ptTable').innerHTML = html;
-}
 function ptRender(){var m=g('ptMode');if(m)m.value=PT.mode;
   if (DTS_PT_JOURNAL.indexOf(PT.mode) >= 0) { dtsPtRenderJournal(); return; }
-  if (PT.mode === 'QUANT') { dtsPtRenderQuant(); return; }
-  var csv0 = g('ptCsv'), clr0 = g('ptClr');
-  if (csv0) csv0.style.display = '';
-  if (clr0) clr0.style.display = '';
-  if (PT_NOTE_HTML != null && g('ptNote')) g('ptNote').innerHTML = PT_NOTE_HTML;
-  var s=ptStat();
-  g('ptStat').innerHTML='<b>'+ptStatTxt()+'</b> · NY '+s.ny.w+'W/'+s.ny.l+'L '+(s.ny.r>=0?'+':'')+s.ny.r+'R · Swing '+s.sw.w+'W/'+s.sw.l+'L '+(s.sw.r>=0?'+':'')+s.sw.r+'R · total '+PT.list.length+' trade';
-  var setup='';
-  if(INS!=='XAU_USD'){setup='<span class="y">Paper Trade IG-2 &amp; Swing hanya untuk XAUUSD — ganti Pair ke XAUUSD untuk melihat setup hari ini.</span>'}
-  else{var r=PT.mode==='SWING'?ptSwing():ptNY();
-    if(r.err)setup='<span class="y">'+esc(r.err)+'</span>'+(r.detail?'<br><span class="mut">'+esc(r.detail)+'</span>':'');
-    else if(r.tr){var tr=r.tr,rr=Math.abs(tr.tp-tr.entry)/Math.abs(tr.entry-tr.sl);
-      var stTxt=tr.st==='PENDING'?'⏳ MENUNGGU (entry belum tersentuh)':tr.st==='OPEN'?'▶️ OPEN':tr.st==='TP'?'🎯 TP HIT':tr.st==='SL'?'🛑 SL HIT':tr.st;
-      setup='<b class="'+(tr.dir>0?'g':'r')+'">'+(tr.dir>0?'BUY':'SELL')+' '+(tr.setup==='NY'?tr.variant:'Swing H1')+'</b> · '+stTxt+'<br>Entry <b>'+f2(tr.entry)+'</b> · SL '+f2(tr.sl)+' · TP '+f2(tr.tp)+(tr.tp2?' · TP2 '+f2(tr.tp2):'')+' · RR 1:'+rr.toFixed(2)+'<br><span class="mut">'+esc(r.detail||'')+'</span>'}
-    else setup='<span class="y">'+esc(r.wait||'Belum ada setup.')+'</span>'+(r.detail?'<br><span class="mut">'+esc(r.detail)+'</span>':'')}
-  g('ptSetup').innerHTML=setup;
-  g('ptTable').innerHTML='<table class="jt"><tr><th>WIB</th><th>Setup</th><th>Arah</th><th>Entry</th><th>SL</th><th>TP</th><th>Status</th><th>R</th></tr>'+PT.list.map(function(x){var stC=x.st==='TP'?'g':x.st==='SL'?'r':x.st==='OPEN'?'g':'y';return'<tr><td>'+wibDT(x.t)+' '+esc(x.pl||'XAUUSD')+'</td><td>'+esc(x.setup==='NY'?(x.variant||'NY'):(x.variant||'SWING'))+'</td><td class="'+(x.dir>0?'g':'r')+'">'+(x.dir>0?'BUY':'SELL')+'</td><td>'+f2(x.entry,x.dec||2)+'</td><td>'+f2(x.sl,x.dec||2)+'</td><td>'+f2(x.tp,x.dec||2)+'</td><td><b class="'+stC+'">'+x.st+'</b></td><td>'+(x.R!=null?(x.R>=0?'+':'')+x.R.toFixed(2):'…')+'</td></tr>'}).join('')+'</table>'}
+  /* Mode tidak dikenal (mis. localStorage lama): kembali ke jurnal default.
+     Cabang simulator lama dihapus 4 Des 2026 — simulator NY/Swing kini tampil
+     di bawah jurnal forward lewat dtsPtSimHtml (dipanggil dtsPtRenderJournal). */
+  PT.mode = 'DON-H1'; try { localStorage.setItem('dts_paper_mode', PT.mode); } catch (e) {}
+  if (m) m.value = PT.mode;
+  dtsPtRenderJournal();
+}
 /* ── broadcast ── */
 /* ── kartu gambar Telegram ── */
 function kWrap(x,t,w){var o=[],l='';String(t).split(' ').forEach(function(k){var c=l?l+' '+k:k;if(l&&x.measureText(c).width>w){o.push(l);l=k}else l=c});if(l)o.push(l);return o}
@@ -4809,621 +4805,6 @@ function comb(){var box=g('sigBox');if(!box)return;var A=SMC.A||S.analysis,ol=g(
 function vUpd(){try{SMC.V=commit();bn.innerHTML=SMC.show&&SMC.V?vHtml(SMC.V,true):'';comb();mapDraw()}catch(e){console.error(e)}}
 var _r3=render;render=function(A){_r3(A);SMC.A=A;vUpd();if(window.kirimAnalisa)kirimAnalisa(A)};setInterval(vUpd,5000);
 
-/* ══ QUANT M1 C1 — komputasi in-browser, opsi dropdown 📈 Paper Trade ══
-   (Dody 4 Des 09:19: panel Research lama dihapus — Quant pindah ke dropdown.)
-   EasyTrendline H1 DIHAPUS dari halaman (hasil kerjanya tampil lewat opsi
-   TREND di dropdown — jurnal runner forward paper-easytrendline.py).
-   Quant TIDAK punya runner forward: yang tampil di opsi QUANT adalah
-   komputasi in-browser dtsQPanelHtml dari candle yang dimuat halaman
-   (sinyal + jurnal in-jendela ~25 jam M1), display-only.
-   ATURAN LITERAL dari laporan audit 2 Des 2026 (bukan tuning, jangan ubah):
-   Quant M1, varian C1 (§14-16 follow-up 2): base M1 swing (break level
-   major → pullback 50-61,8% → stop 1,5×ATR14(M15), target 8R) +
-   max-hold 12 jam (720 bar M1) + trailing arm +2R (1,5×ATR14(M1) pada
-   bar fill, tetap, di belakang extreme berjalan). Filter SWING literal
-   (range_pct≥0,75, sesi london/overlap/ny, h4_pullback≥0,4); filter
-   spread DITANGGUHKAN (data OANDA tanpa kolom spread). Hasil C1:
-   PF IS 0,97/OOS 1,25, DD 13,5R/9,1R, n=369 — RESEARCH.
-   DISPLAY-ONLY: tidak memengaruhi verdict live-call, vote konsensus,
-   jurnal, atau learned-params. Dihitung ulang maks tiap 60 dtk atau
-   saat ada bar baru yang tutup. M1 dimuat on-demand via loadTF('M1')
-   (TFCFG.M1=1500; TIDAK masuk TFS supaya fetchAllCandles tidak ikut
-   memuatnya). Bila M1 gagal dimuat, panel menampilkan pesan menunggu
-   data (fail-open).
-   Deviasi live vs harness (didokumentasikan): kandidat quant yang
-   extreme_bar-nya SETELAH bar entry (lookahead, lih. laporan §3)
-   dilewat di tampilan live — zona entry harus sudah diketahui saat
-   bar entry tutup. */
-function dtsRsR(x,d){if(x==null||!isFinite(x))return'—';return(+x).toFixed(d==null?2:d)}
-function dtsRsRollMean(x,n){var out=new Array(x.length),s=0;for(var i=0;i<x.length;i++){s+=x[i];if(i>=n)s-=x[i-n];out[i]=s/Math.min(i+1,n)}return out}
-function dtsRsTRs(h,l,c){var tr=[];for(var i=0;i<h.length;i++){tr.push(i===0?h[i]-l[i]:Math.max(h[i]-l[i],Math.abs(h[i]-c[i-1]),Math.abs(l[i]-c[i-1])))}return tr}
-function dtsRsSearchsorted(a,x,side){var lo=0,hi=a.length;while(lo<hi){var mid=(lo+hi)>>1;if(side==='right'?(a[mid]<=x):(a[mid]<x))lo=mid+1;else hi=mid}return lo}
-function dtsRsPct(sorted,p){var n=sorted.length;if(!n)return NaN;var idx=(p/100)*(n-1),lo=Math.floor(idx),hi=Math.ceil(idx);if(lo===hi)return sorted[lo];return sorted[lo]+(sorted[hi]-sorted[lo])*(idx-lo)}
-/* ── Quant M1 C1 — port literal pipeline xauusd-quant (levels/cluster/discover/majors/structure/session/bias) ── */
-var DRS_TF_RANK={M1:0,M5:1,M15:2,M30:3,H1:4,H4:5,D1:6,W1:7};
-var DRS_SRC_CLASS={'swing_h':'decision','swing_l':'decision','eqh':'magnet','eql':'magnet','round':'decision','half_round':'decision','pdh':'magnet','pdl':'magnet','pwh':'magnet','pwl':'magnet'};
-var DRS_SESSIONS=[['rollover',21,23],['asia',23,7],['london',7,12],['overlap',12,16],['ny',16,21]];
-var DRS_SESSION_NAMES=['rollover','asia','london','overlap','ny'];
-function dtsQBars(asc,bsMin,tfname){var b={t:[],o:[],h:[],l:[],c:[],bar_seconds:bsMin*60*1000,_tf:tfname};for(var i=0;i<asc.length;i++){b.t.push(asc[i].t);b.o.push(asc[i].o);b.h.push(asc[i].h);b.l.push(asc[i].l);b.c.push(asc[i].c)}return b}
-function dtsQFindSwings(h,l,k){
-  var n=h.length,hi=[],lo=[];
-  for(var j=k;j<n-k;j++){
-    var isH=true,isL=true;
-    for(var m=j-k;m<=j+k;m++){if(m===j)continue;if(h[m]>=h[j])isH=false;if(l[m]<=l[j])isL=false;if(!isH&&!isL)break}
-    if(isH)hi.push(j);if(isL)lo.push(j);
-  }
-  return{hi:hi,lo:lo};
-}
-function dtsQDeathByBreak(close,price,born,above,buffer){
-  var n=close.length,out=new Array(price.length).fill(n);
-  var sufMax=new Array(n),sufMin=new Array(n);
-  for(var i=n-1;i>=0;i--){sufMax[i]=i===n-1?close[i]:Math.max(close[i],sufMax[i+1]);sufMin[i]=i===n-1?close[i]:Math.min(close[i],sufMin[i+1])}
-  for(var j=0;j<price.length;j++){
-    var b=born[j]+1;if(b>=n)continue;
-    var thr=price[j]+(above[j]?buffer[j]:-buffer[j]);
-    if(above[j]){if(sufMax[b]<=thr)continue;for(var k=b;k<n;k++){if(close[k]>thr){out[j]=k;break}}}
-    else{if(sufMin[b]>=thr)continue;for(var k2=b;k2<n;k2++){if(close[k2]<thr){out[j]=k2;break}}}
-  }
-  return out;
-}
-function dtsQPointsEmpty(){return{price:[],born:[],dead:[],source:[],tf:[],ref:[]}}
-function dtsQPointsAdd(P,Q){var R=dtsQPointsEmpty();['price','born','dead','source','tf','ref'].forEach(function(k){R[k]=P[k].concat(Q[k])});return R}
-function dtsQPointsSort(P){var o=P.born.map(function(_,i){return i}).sort(function(a,b){return P.born[a]-P.born[b]});var R=dtsQPointsEmpty();o.forEach(function(i){R.price.push(P.price[i]);R.born.push(P.born[i]);R.dead.push(P.dead[i]);R.source.push(P.source[i]);R.tf.push(P.tf[i]);R.ref.push(P.ref[i])});return R}
-function dtsQPointsNear(P,i,price,within){var R=dtsQPointsEmpty();for(var j=0;j<P.price.length;j++){if(Math.abs(P.price[j]-price)<=within&&P.born[j]<=i&&P.dead[j]>i){R.price.push(P.price[j]);R.born.push(P.born[j]);R.dead.push(P.dead[j]);R.source.push(P.source[j]);R.tf.push(P.tf[j]);R.ref.push(P.ref[j])}}return R}
-function dtsQSwingPoints(b,tfname,k){
-  var sw=dtsQFindSwings(b.h,b.l,k),n=b.h.length;
-  if(!sw.hi.length&&!sw.lo.length)return dtsQPointsEmpty();
-  var atr=dtsRsRollMean(dtsRsTRs(b.h,b.l,b.c),14);
-  var price=sw.hi.map(function(i){return b.h[i]}).concat(sw.lo.map(function(i){return b.l[i]}));
-  var ref=sw.hi.concat(sw.lo);
-  var above=sw.hi.map(function(){return true}).concat(sw.lo.map(function(){return false}));
-  var src=sw.hi.map(function(){return 'swing_h'}).concat(sw.lo.map(function(){return 'swing_l'}));
-  var born=ref.map(function(i){return i+k});
-  var buf=born.map(function(bb){return atr[Math.max(0,Math.min(bb,n-1))]*0.10});
-  var dead=dtsQDeathByBreak(b.c,price,born,above,buf);
-  var P={price:price,born:born,dead:dead,source:src,tf:ref.map(function(){return tfname}),ref:ref};
-  return dtsQPointsSort(P);
-}
-function dtsQEqualLevels(b,tfname,tol,k){
-  k=k||3;var min_sep=3,max_sep=60;
-  var sw=dtsQFindSwings(b.h,b.l,k),out=dtsQPointsEmpty();
-  var sides=[[sw.hi,b.h,'eqh',function(a,b){return a>b?a:b}],[sw.lo,b.l,'eql',function(a,b){return a<b?a:b}]];
-  sides.forEach(function(sd){
-    var idx=sd[0],col=sd[1],name=sd[2],take=sd[3];
-    if(idx.length<2)return;
-    var prices=idx.map(function(i){return col[i]});
-    var pr=[],bo=[],rf=[];
-    for(var a=0;a<idx.length-1;a++){
-      for(var bb=a+1;bb<idx.length;bb++){
-        var sep=idx[bb]-idx[a];
-        if(sep<min_sep)continue;
-        if(sep>max_sep)break;
-        var t=tol[Math.min(idx[bb],tol.length-1)];
-        if(Math.abs(prices[a]-prices[bb])<=t){pr.push(take(prices[a],prices[bb]));bo.push(idx[bb]+k);rf.push(idx[bb]);break}
-      }
-    }
-    if(pr.length){
-      var above=pr.map(function(){return name==='eqh'});
-      var buf=bo.map(function(x){return tol[Math.max(0,Math.min(x,tol.length-1))]});
-      var dead=dtsQDeathByBreak(b.c,pr,bo,above,buf);
-      var P={price:pr,born:bo,dead:dead,source:pr.map(function(){return name}),tf:pr.map(function(){return tfname}),ref:rf};
-      out=dtsQPointsAdd(out,P);
-    }
-  });
-  return dtsQPointsSort(out);
-}
-function dtsQRoundPoints(b,tfname){
-  var step=25.0,n=b.c.length;
-  var mn=Math.min.apply(null,b.c),mx=Math.max.apply(null,b.c);
-  var g0=Math.floor(mn/step)*step,g1=Math.ceil(mx/step)*step;
-  var pr=[],bo=[],src=[];
-  for(var k=0;k<=Math.round((g1-g0)/step);k++){
-    var g=g0+k*step,w=-1;
-    for(var i=0;i<n;i++){if(b.l[i]<=g&&b.h[i]>=g){w=i;break}}
-    var isBig=Math.abs(g/(step*2)-Math.round(g/(step*2)))<1e-9;
-    pr.push(g);bo.push(w>=0?w:0);src.push(isBig?'round':'half_round');
-  }
-  var P={price:pr,born:bo,dead:pr.map(function(){return n}),source:src,tf:pr.map(function(){return tfname}),ref:bo.slice()};
-  return dtsQPointsSort(P);
-}
-function dtsQPeriodPoints(b,tfname,period){
-  var live_periods=2,span=(period==='D'?86400000:7*86400000),n=b.t.length;
-  var bucket=b.t.map(function(t){return Math.floor(t/span)});
-  var edges=[0];for(var i=1;i<n;i++){if(bucket[i]!==bucket[i-1])edges.push(i)}
-  if(edges.length<2)return dtsQPointsEmpty();
-  var pr=[],bo=[],rf=[],src=[],expire=[],above=[];
-  for(var j=1;j<edges.length;j++){
-    var s=edges[j-1],e=edges[j];
-    var born=e;
-    var stop=(j+live_periods<edges.length)?edges[Math.min(j+live_periods,edges.length-1)]:n;
-    var hi_i=s,lo_i=s;
-    for(var k=s;k<e;k++){if(b.h[k]>b.h[hi_i])hi_i=k;if(b.l[k]<b.l[lo_i])lo_i=k}
-    pr.push(b.h[hi_i]);pr.push(b.l[lo_i]);
-    bo.push(born);bo.push(born);
-    rf.push(hi_i);rf.push(lo_i);
-    expire.push(stop);expire.push(stop);
-    above.push(true);above.push(false);
-    src.push(period==='D'?'pdh':'pwh');src.push(period==='D'?'pdl':'pwl');
-  }
-  var buf=pr.map(function(){return 0.5});
-  var broken=dtsQDeathByBreak(b.c,pr,bo,above,buf);
-  var dead=broken.map(function(x,i){return Math.min(x,expire[i])});
-  return{price:pr,born:bo,dead:dead,source:src,tf:pr.map(function(){return tfname}),ref:rf};
-}
-function dtsQBuildCluster(P,member_idx,dedup){
-  var pr=member_idx.map(function(i){return P.price[i]}),src=member_idx.map(function(i){return P.source[i]}),tfs=member_idx.map(function(i){return P.tf[i]}),born=member_idx.map(function(i){return P.born[i]});
-  if(dedup>0&&pr.length>1){
-    var keep=new Array(pr.length).fill(true),seen={};
-    var order=pr.map(function(_,i){return i}).sort(function(a,b){return pr[a]-pr[b]});
-    order.forEach(function(j){
-      var s=src[j],list=seen[s]||[],dup=false;
-      for(var q=0;q<list.length;q++){if(Math.abs(pr[j]-list[q])<=dedup){dup=true;break}}
-      if(dup)keep[j]=false;else{list.push(pr[j]);seen[s]=list}
-    });
-    if(keep.some(function(x){return x})){member_idx=member_idx.filter(function(_,i){return keep[i]});pr=pr.filter(function(_,i){return keep[i]});src=src.filter(function(_,i){return keep[i]});tfs=tfs.filter(function(_,i){return keep[i]});born=born.filter(function(_,i){return keep[i]})}
-  }
-  var best=0;
-  for(var j=1;j<pr.length;j++){
-    var rj=DRS_TF_RANK[tfs[j]]||0,rb=DRS_TF_RANK[tfs[best]]||0;
-    if(rj>rb||(rj===rb&&born[j]>=born[best]))best=j;
-  }
-  var nd=0,nm=0;
-  src.forEach(function(s){var cc=DRS_SRC_CLASS[s]||'decision';if(cc==='decision')nd++;else if(cc==='magnet')nm++});
-  return{price:pr[best],lo:Math.min.apply(null,pr),hi:Math.max.apply(null,pr),members:member_idx,weight:pr.length,n_decision:nd,n_magnet:nm,width:Math.max.apply(null,pr)-Math.min.apply(null,pr)};
-}
-function dtsQClusterPoints(P,cap,dedup){
-  var n=P.price.length;if(!n)return[];
-  var order=P.price.map(function(_,i){return i}).sort(function(a,b){return P.price[a]-P.price[b]});
-  var price=order.map(function(i){return P.price[i]});
-  var out=[],start=0;
-  for(var i=1;i<=n;i++){
-    if(i===n||(price[i]-price[start])>cap){out.push(dtsQBuildCluster(P,order.slice(start,i),dedup));start=i}
-  }
-  return out;
-}
-function dtsQRemapPoints(P,tfname,base,tfs){
-  if(tfname===base._tf)return P;
-  var src=tfs[tfname],n=base.t.length;
-  var dstClose=base.t.map(function(x){return x+base.bar_seconds});
-  function toBase(idx){
-    var past=idx>=src.t.length;
-    var t=src.t[Math.max(0,Math.min(idx,src.t.length-1))]+src.bar_seconds;
-    var m=dtsRsSearchsorted(dstClose,t,'left');
-    return past?n:m;
-  }
-  var nb=P.born.map(toBase),nd=P.dead.map(toBase);
-  var R=dtsQPointsEmpty();
-  for(var j=0;j<P.price.length;j++){if(nb[j]<n){R.price.push(P.price[j]);R.born.push(nb[j]);R.dead.push(nd[j]);R.source.push(P.source[j]);R.tf.push(P.tf[j]);R.ref.push(nb[j])}}
-  return R;
-}
-function dtsQBuildPoints(base,tfs){
-  var PLAN=[['H4','swing',{k:3}],['H1','swing',{k:3}],['M15','swing',{k:4}],['H1','equal',{k:3}],['M15','equal',{k:4}],['H1','round',{}],['M15','period',{period:'D'}],['H1','period',{period:'W'}]];
-  var out=dtsQPointsEmpty();
-  PLAN.forEach(function(pl){
-    var tfname=pl[0],kind=pl[1],kw=pl[2],b=tfs[tfname],p=null;
-    if(!b)return;
-    if(kind==='swing')p=dtsQSwingPoints(b,tfname,kw.k);
-    else if(kind==='equal')p=dtsQEqualLevels(b,tfname,dtsRsRollMean(dtsRsTRs(b.h,b.l,b.c),14).map(function(x){return x*0.15}),kw.k);
-    else if(kind==='round')p=dtsQRoundPoints(b,tfname);
-    else if(kind==='period')p=dtsQPeriodPoints(b,tfname,kw.period);
-    if(p&&p.price.length)out=dtsQPointsAdd(out,dtsQRemapPoints(p,tfname,base,tfs));
-  });
-  return dtsQPointsSort(out);
-}
-function dtsQLevelTracks(P,base,cap,tol,prox){
-  var close=base.c,n=close.length,live={},done=[];
-  for(var i=0;i<n;i+=12){
-    var act=dtsQPointsNear(P,i,close[i],prox[i]*6);
-    var seen={};
-    if(act.price.length){
-      dtsQClusterPoints(act,cap[i],tol[i]*0.25).forEach(function(cl){
-        var key=cl.price.toFixed(6);seen[key]=true;
-        var cur=live[key];
-        if(!cur)live[key]={price:cl.price,born:i,last:i,weight:cl.weight,n_members:cl.members.length,n_decision:cl.n_decision,n_magnet:cl.n_magnet,width:cl.width};
-        else cur.last=i;
-      });
-    }
-    Object.keys(live).forEach(function(k){
-      if(!seen[k]){var t=live[k];delete live[k];t.dead=Math.min(t.last+12,n);done.push(t)}
-    });
-  }
-  Object.keys(live).forEach(function(k){var t=live[k];t.dead=n;done.push(t)});
-  return done;
-}
-function dtsQMeasureMajors(bars,tracks,atr){
-  var n=bars.t.length,m=tracks.length;
-  var touches=new Array(m).fill(0),respects=new Array(m).fill(0),first_touch=new Array(m).fill(-1);
-  for(var j=0;j<m;j++){
-    var p=tracks[j].price,lo=tracks[j].born,hi=Math.min(tracks[j].dead,n);
-    if(hi-lo<2)continue;
-    var tol=atr[Math.min(lo,n-1)]*0.20;
-    if(tol<=0)continue;
-    var inband=[],outside=[];
-    for(var i=lo;i<hi;i++){inband.push(bars.l[i]<=p+tol&&bars.h[i]>=p-tol);outside.push(bars.l[i]>p+tol*1.5||bars.h[i]<p-tol*1.5)}
-    var anyIn=false;inband.forEach(function(x){if(x)anyIn=true});
-    if(!anyIn)continue;
-    var starts=[],ends=[];
-    if(inband[0])starts.push(0);
-    for(var k=0;k<inband.length-1;k++){if(!inband[k]&&inband[k+1])starts.push(k+1);if(inband[k]&&!inband[k+1])ends.push(k)}
-    if(inband[inband.length-1])ends.push(inband.length-1);
-    var out_idx=[];outside.forEach(function(x,i){if(x)out_idx.push(i)});
-    var cnt=0,first=-1,last_end=-1;
-    for(var s=0;s<starts.length;s++){
-      var st=starts[s],en=ends[s],armed;
-      if(cnt===0)armed=true;
-      else{var kk=dtsRsSearchsorted(out_idx,last_end+1,'left');armed=kk<out_idx.length&&out_idx[kk]<st}
-      if(armed){cnt++;if(first<0)first=lo+st}
-      last_end=en;
-    }
-    touches[j]=cnt;first_touch[j]=first;
-    respects[j]=tracks[j].dead<n?Math.max(0,cnt-1):cnt;
-  }
-  return{price:tracks.map(function(t){return t.price}),born:tracks.map(function(t){return t.born}),dead:tracks.map(function(t){return Math.min(t.dead,n)}),touches:touches,respects:respects,first_touch:first_touch,age:tracks.map(function(t){return Math.min(t.dead,n)-t.born}),n_members:tracks.map(function(t){return t.n_members})};
-}
-function dtsQIsMajor(mj){
-  var out=[];
-  for(var j=0;j<mj.price.length;j++){
-    var rr=mj.touches[j]>0?mj.respects[j]/mj.touches[j]:0.5;
-    out.push(mj.touches[j]>=1&&rr>=0.5&&mj.age[j]>=0);
-  }
-  return out;
-}
-function dtsQMajorBreaks(brk,mj,atr,mask){
-  var idx=[];for(var j=0;j<mask.length;j++)if(mask[j])idx.push(j);
-  var empty={bar:[],level:[],direction:[],kind:[],origin:[],origin_bar:[],extreme:[],extreme_bar:[]};
-  if(!idx.length||!brk.bar.length)return{sel:empty,lvl:[]};
-  var prices=idx.map(function(i){return mj.price[i]});
-  var order=prices.map(function(_,i){return i}).sort(function(a,b){return prices[a]-prices[b]});
-  var sp=order.map(function(i){return prices[i]}),sidx=order.map(function(i){return idx[i]});
-  var keep=[],lvl=[];
-  for(var j=0;j<brk.bar.length;j++){
-    var b=brk.bar[j],tol=atr[Math.min(b,atr.length-1)]*0.30,p=brk.level[j];
-    var a=dtsRsSearchsorted(sp,p-tol,'left'),z=dtsRsSearchsorted(sp,p+tol,'right');
-    if(z<=a)continue;
-    var best=-1,bd=Infinity;
-    for(var k=a;k<z;k++){
-      var ci=sidx[k];
-      if(mj.born[ci]<=b&&mj.dead[ci]>=b){var dd=Math.abs(mj.price[ci]-p);if(dd<bd){bd=dd;best=ci}}
-    }
-    if(best<0)continue;
-    keep.push(j);lvl.push(best);
-  }
-  var sel={bar:[],level:[],direction:[],kind:[],origin:[],origin_bar:[],extreme:[],extreme_bar:[]};
-  keep.forEach(function(j){sel.bar.push(brk.bar[j]);sel.level.push(brk.level[j]);sel.direction.push(brk.direction[j]);sel.kind.push(brk.kind[j]);sel.origin.push(brk.origin[j]);sel.origin_bar.push(brk.origin_bar[j]);sel.extreme.push(brk.extreme[j]);sel.extreme_bar.push(brk.extreme_bar[j])});
-  return{sel:sel,lvl:lvl};
-}
-function dtsQFindBreaks(bars,k,atr){
-  k=k||3;
-  var n=bars.t.length,sw=dtsQFindSwings(bars.h,bars.l,k);
-  var empty={bar:[],level:[],direction:[],kind:[],origin:[],origin_bar:[],extreme:[],extreme_bar:[]};
-  if(!sw.hi.length||!sw.lo.length)return empty;
-  var high=bars.h,low=bars.l,close=bars.c;
-  var buf=atr.map(function(a){return a*0.05});
-  var hp=sw.hi.map(function(i){return high[i]}),lp=sw.lo.map(function(i){return low[i]});
-  var h_born=sw.hi.map(function(i){return i+k}),l_born=sw.lo.map(function(i){return i+k});
-  var h_break=dtsQDeathByBreak(close,hp,h_born,sw.hi.map(function(){return true}),h_born.map(function(b){return buf[Math.max(0,Math.min(b,n-1))]}));
-  var l_break=dtsQDeathByBreak(close,lp,l_born,sw.lo.map(function(){return false}),l_born.map(function(b){return buf[Math.max(0,Math.min(b,n-1))]}));
-  var ev_bar=h_break.concat(l_break),ev_lvl=hp.concat(lp),ev_dir=sw.hi.map(function(){return 'up'}).concat(sw.lo.map(function(){return 'down'})),ev_swing=sw.hi.concat(sw.lo);
-  var alive=[];for(var j=0;j<ev_bar.length;j++)if(ev_bar[j]<n)alive.push(j);
-  ev_bar=alive.map(function(j){return ev_bar[j]});ev_lvl=alive.map(function(j){return ev_lvl[j]});ev_dir=alive.map(function(j){return ev_dir[j]});ev_swing=alive.map(function(j){return ev_swing[j]});
-  if(!ev_bar.length)return empty;
-  var order=ev_bar.map(function(_,i){return i}).sort(function(a,b){return ev_bar[a]-ev_bar[b]});
-  ev_bar=order.map(function(i){return ev_bar[i]});ev_lvl=order.map(function(i){return ev_lvl[i]});ev_dir=order.map(function(i){return ev_dir[i]});ev_swing=order.map(function(i){return ev_swing[i]});
-  var keep=new Array(ev_bar.length).fill(true);
-  for(var j2=1;j2<ev_bar.length;j2++){
-    if(ev_bar[j2]===ev_bar[j2-1]&&ev_dir[j2]===ev_dir[j2-1]){
-      var prev=j2-1;while(prev>=0&&!keep[prev])prev--;
-      if(prev>=0){
-        var better=ev_dir[j2]==='up'?ev_lvl[j2]>ev_lvl[prev]:ev_lvl[j2]<ev_lvl[prev];
-        if(better)keep[prev]=false;else keep[j2]=false;
-      }
-    }
-  }
-  ev_bar=ev_bar.filter(function(_,i){return keep[i]});ev_lvl=ev_lvl.filter(function(_,i){return keep[i]});ev_dir=ev_dir.filter(function(_,i){return keep[i]});ev_swing=ev_swing.filter(function(_,i){return keep[i]});
-  var kinds=[],trend=null;
-  for(var j3=0;j3<ev_bar.length;j3++){var dd=ev_dir[j3];kinds.push(trend!==null&&trend!==dd?'choch':'bos');trend=dd}
-  var origin=new Array(ev_bar.length),origin_bar=new Array(ev_bar.length),extreme=new Array(ev_bar.length),extreme_bar=new Array(ev_bar.length);
-  var max_leg=400,lo_conf=sw.lo.map(function(i){return i+k}),hi_conf=sw.hi.map(function(i){return i+k});
-  for(var j4=0;j4<ev_bar.length;j4++){
-    var b=ev_bar[j4],e_hi=Math.min(b+max_leg,n);
-    if(ev_dir[j4]==='up'){
-      var p=dtsRsSearchsorted(sw.lo,ev_swing[j4],'left')-1;
-      while(p>=0&&lo_conf[p]>b)p--;
-      var o_bar=p>=0?sw.lo[p]:Math.max(0,b-50);
-      origin[j4]=low[o_bar];origin_bar[j4]=o_bar;
-      var run=high.slice(b,e_hi),endi=run.length-1,pk=-Infinity;
-      for(var q=0;q<run.length;q++){if(run[q]>pk)pk=run[q];var tr2=pk-(pk-origin[j4])*0.5;if(low[b+q]<=tr2){endi=q;break}}
-      var e2=0;for(var q2=0;q2<=endi;q2++){if(run[q2]>run[e2])e2=q2}
-      extreme[j4]=run[e2];extreme_bar[j4]=b+e2;
-    }else{
-      var p2=dtsRsSearchsorted(sw.hi,ev_swing[j4],'left')-1;
-      while(p2>=0&&hi_conf[p2]>b)p2--;
-      var o_bar2=p2>=0?sw.hi[p2]:Math.max(0,b-50);
-      origin[j4]=high[o_bar2];origin_bar[j4]=o_bar2;
-      var run2=low.slice(b,e_hi),endi2=run2.length-1,tr3=Infinity;
-      for(var q3=0;q3<run2.length;q3++){if(run2[q3]<tr3)tr3=run2[q3];var tg=tr3+(origin[j4]-tr3)*0.5;if(high[b+q3]>=tg){endi2=q3;break}}
-      var e3=0;for(var q4=0;q4<=endi2;q4++){if(run2[q4]<run2[e3])e3=q4}
-      extreme[j4]=run2[e3];extreme_bar[j4]=b+e3;
-    }
-  }
-  return{bar:ev_bar,level:ev_lvl,direction:ev_dir,kind:kinds,origin:origin,origin_bar:origin_bar,extreme:extreme,extreme_bar:extreme_bar};
-}
-function dtsQTrendState(n,brkBar,brkDir){
-  var out=new Array(n).fill(0);
-  if(!brkBar.length)return out;
-  var vals=brkDir.map(function(d){return d==='up'?1:-1});
-  for(var i=0;i<n;i++){var idx=dtsRsSearchsorted(brkBar,i,'right')-1;out[i]=idx>=0?vals[Math.min(idx,vals.length-1)]:0}
-  return out;
-}
-function dtsQPctRank(x,window){
-  var n=x.length,out=new Array(n).fill(0.5);
-  if(n<50)return out;
-  var fin=x.filter(function(v){return isFinite(v)}).sort(function(a,b){return a-b});
-  var lo=dtsRsPct(fin,0.5),hi=dtsRsPct(fin,99.5);
-  if(!isFinite(lo)||hi<=lo)return out;
-  var step=Math.max(1,Math.floor(n/4000));
-  var grid=[];for(var g=0;g<n;g+=step)grid.push(g);
-  var exact=grid.map(function(i){var s=Math.max(0,i-window),cnt=0,ln=0;for(var k=s;k<=i;k++){ln++;if(x[k]<x[i])cnt++}return ln>1?cnt/ln:0.5});
-  for(var i2=0;i2<n;i2++){
-    if(i2<=grid[0])out[i2]=exact[0];
-    else if(i2>=grid[grid.length-1])out[i2]=exact[exact.length-1];
-    else{
-      var gi=Math.floor(i2/step),x0=grid[gi],x1=grid[gi+1],y0=exact[gi],y1=exact[gi+1];
-      out[i2]=y0+(y1-y0)*(i2-x0)/(x1-x0);
-    }
-  }
-  return out;
-}
-function dtsQSessionFeatures(base){
-  var t=base.t,n=t.length;
-  var hour=new Array(n),session_name=new Array(n);
-  for(var i=0;i<n;i++){
-    var h=new Date(t[i]).getUTCHours();hour[i]=h;
-    var s=1;
-    DRS_SESSIONS.forEach(function(sn,idx){var a=sn[1],b=sn[2];var m=a<b?(h>=a&&h<b):(h>=a||h<b);if(m)s=idx});
-    session_name[i]=DRS_SESSION_NAMES[s];
-  }
-  var high=base.h,low=base.l,day=new Array(n),day_rng=new Array(n).fill(0);
-  for(var i2=0;i2<n;i2++)day[i2]=Math.floor(t[i2]/86400000);
-  var edges=[0];for(var k=1;k<n;k++)if(day[k]!==day[k-1])edges.push(k);
-  edges.forEach(function(s,kk){
-    var e=kk+1<edges.length?edges[kk+1]:n;
-    var mx=-Infinity,mn=Infinity;
-    for(var j=s;j<e;j++){if(high[j]>mx)mx=high[j];if(low[j]<mn)mn=low[j];day_rng[j]=mx-mn}
-  });
-  var bars_per_day=Math.max(1,Math.floor(86400/(base.bar_seconds/1000)));
-  var range_pct=dtsQPctRank(day_rng,bars_per_day*60);
-  return{hour:hour,session:session_name,range_pct:range_pct};
-}
-function dtsQAlignMap(base,tf){
-  var bc=base.t.map(function(x){return x+base.bar_seconds});
-  var oc=tf.t.map(function(x){return x+tf.bar_seconds});
-  var out=new Array(base.t.length);
-  for(var i=0;i<base.t.length;i++)out[i]=dtsRsSearchsorted(oc,bc[i],'right')-1;
-  return out;
-}
-function dtsQThreshold(base,tfs,tfSrc,mult,srcAtr,baseAtr){
-  var m=dtsQAlignMap(base,tfs[tfSrc]);
-  var out=new Array(base.t.length).fill(NaN);
-  var ratio=tfs[tfSrc].bar_seconds/base.bar_seconds;
-  for(var i=0;i<base.t.length;i++){
-    if(m[i]>=0)out[i]=srcAtr[m[i]]*mult;
-    else{var fb=baseAtr!=null?baseAtr:srcAtr;out[i]=fb[i]*Math.sqrt(ratio)*mult}
-  }
-  return out;
-}
-function dtsQBiasBuild(base,tfs){
-  var n=base.t.length,out={};
-  ['H4','H1'].forEach(function(tfname){
-    var b=tfs[tfname];
-    var atr_tf=dtsRsRollMean(dtsRsTRs(b.h,b.l,b.c),14);
-    var brk=dtsQFindBreaks(b,3,atr_tf);
-    var tr=dtsQTrendState(b.t.length,brk.bar,brk.direction);
-    var origin=new Array(b.t.length).fill(NaN),extreme=new Array(b.t.length).fill(NaN);
-    for(var j=0;j<brk.bar.length;j++){
-      var s=brk.bar[j],e=j+1<brk.bar.length?brk.bar[j+1]:b.t.length;
-      for(var k=s;k<e;k++){origin[k]=brk.origin[j];extreme[k]=brk.extreme[j]}
-    }
-    var pos=new Array(b.t.length),leg=new Array(b.t.length);
-    for(var i=0;i<b.t.length;i++){
-      var sp=extreme[i]-origin[i],p;
-      if(Math.abs(sp)>1e-12)p=(b.c[i]-origin[i])/sp;else p=0.5;
-      if(!isFinite(p))p=0.5;
-      pos[i]=Math.max(-0.5,Math.min(1.5,p));
-      leg[i]=Math.abs(isFinite(sp)?sp:0);
-    }
-    var m=dtsQAlignMap(base,b);
-    var dir_b=new Array(n).fill(0),pos_b=new Array(n).fill(0.5),leg_b=new Array(n).fill(0);
-    for(var i2=0;i2<n;i2++){if(m[i2]>=0){dir_b[i2]=tr[m[i2]];pos_b[i2]=pos[m[i2]];leg_b[i2]=leg[m[i2]]}}
-    out[tfname]={dir:dir_b,pos:pos_b,leg:leg_b};
-  });
-  var h4_pullback=new Array(n);
-  for(var i3=0;i3<n;i3++)h4_pullback[i3]=Math.max(0,Math.min(1.5,1.0-out.H4.pos[i3]));
-  return{h4_dir:out.H4.dir,h1_dir:out.H1.dir,h4_pos:out.H4.pos,h1_pos:out.H1.pos,h4_pullback:h4_pullback};
-}
-function dtsQBuildCandidates(m1,tfs){
-  var base=m1;
-  var m15=tfs.M15,h1=tfs.H1,h4=tfs.H4;
-  var atr_m15=dtsRsRollMean(dtsRsTRs(m15.h,m15.l,m15.c),14);
-  var atr_base=dtsRsRollMean(dtsRsTRs(base.h,base.l,base.c),14);
-  var atr=dtsQThreshold(base,tfs,'M15',1.50,atr_m15,atr_base).map(function(x){return x/1.50});
-  var cap=dtsQThreshold(base,tfs,'M15',0.375,atr_m15,atr_base);
-  var tol=dtsQThreshold(base,tfs,'M15',0.15,atr_m15,atr_base);
-  var prox=dtsQThreshold(base,tfs,'H1',0.50,dtsRsRollMean(dtsRsTRs(h1.h,h1.l,h1.c),14),atr_base);
-  var pts=dtsQBuildPoints(base,tfs);
-  var tracks=dtsQLevelTracks(pts,base,cap,tol,prox);
-  var mj=dtsQMeasureMajors(base,tracks,atr);
-  var brk=dtsQFindBreaks(base,3,atr);
-  var mb=dtsQMajorBreaks(brk,mj,atr,dtsQIsMajor(mj));
-  var st=dtsQSessionFeatures(base);
-  var bi=dtsQBiasBuild(base,tfs);
-  var n=base.t.length,rows=[],armed=[];
-  var lastBreak=null;
-  for(var j=0;j<mb.sel.bar.length;j++){if(!lastBreak||mb.sel.bar[j]>lastBreak.bar)lastBreak={bar:mb.sel.bar[j],level:mb.sel.level[j],direction:mb.sel.direction[j],kind:mb.sel.kind[j],extreme_bar:mb.sel.extreme_bar[j],origin:mb.sel.origin[j]}}
-  for(var j2=0;j2<mb.sel.bar.length;j2++){
-    var up=mb.sel.direction[j2]==='up',d=up?'buy':'sell';
-    var e_bar=mb.sel.extreme_bar[j2],ext=mb.sel.extreme[j2];
-    var leg=Math.abs(ext-mb.sel.origin[j2]);
-    if(leg<=0)continue;
-    var near=up?ext-leg*0.50:ext+leg*0.50;
-    var far=up?ext-leg*0.618:ext+leg*0.618;
-    var s=e_bar+1,e=Math.min(e_bar+1+48,n);
-    if(e<=s)continue;
-    var i=-1;
-    for(var k=s;k<e;k++){
-      if(up?((base.l[k]<=near)&&(base.h[k]>=far)):((base.h[k]>=near)&&(base.l[k]<=far))){i=k;break}
-    }
-    if(i<0)continue;
-    if(e_bar>i)continue;
-    var a=atr[i];
-    if(!isFinite(a)||a<=0)continue;
-    if(i+1>=n){
-      var fillEst=base.c[n-1],riskA=1.5*a;
-      armed.push({bar:i,fill_bar:i+1,direction:d,fillEst:fillEst,risk:riskA,stop:d==='buy'?fillEst-riskA:fillEst+riskA,target:d==='buy'?fillEst+8*riskA:fillEst-8*riskA,near:near,far:far,level:mb.sel.level[j2],extreme_bar:e_bar,range_pct:st.range_pct[i],session:st.session[i],h4_pullback:bi.h4_pullback[i],htf_stack:0,touches:mj.touches[mb.lvl[j2]]});
-      continue;
-    }
-    var fill=base.o[i+1],fill_t=base.t[i+1];
-    var risk=1.5*a;
-    var stop=d==='buy'?fill-risk:fill+risk;
-    var target=d==='buy'?fill+8*risk:fill-8*risk;
-    var p1=dtsRsSearchsorted(base.t,fill_t,'left');
-    var p2=Math.min(p1+1440,base.t.length);
-    if(p2-p1<2)continue;
-    var want=d==='buy'?1:-1;
-    rows.push({bar:i,fill_bar:i+1,fill_t:fill_t,direction:d,fill:fill,risk:risk,stop:stop,target:target,p1:p1,p2:p2,extreme_bar:e_bar,range_pct:st.range_pct[i],session:st.session[i],h4_pullback:bi.h4_pullback[i],htf_stack:(bi.h4_dir[i]===want?1:0)+(bi.h1_dir[i]===want?1:0),touches:mj.touches[mb.lvl[j2]],level:mb.sel.level[j2]});
-  }
-  return{rows:rows,armed:armed,lastBreak:lastBreak,sessionNow:st.session[n-1],n_points:pts.price.length,n_tracks:tracks.length,n_breaks:brk.bar.length,n_major:mb.sel.bar.length};
-}
-function dtsQSimTrail(direction,entry,stop,target,risk,m1,p1,p2,atr_m1_fill){
-  var fill=entry;
-  var risk2=Math.abs(fill-stop);
-  var trail_dist=1.5*atr_m1_fill;
-  var h=m1.h.slice(p1,p2),l=m1.l.slice(p1,p2),c=m1.c.slice(p1,p2);
-  var m=h.length,buy=direction==='buy';
-  var arm_px=buy?fill+2.0*risk2:fill-2.0*risk2;
-  var armed=false,ext=buy?-Infinity:Infinity,ei=m-1,kind='TIME',px=c[m-1];
-  for(var i=0;i<m;i++){
-    if(buy){
-      if(h[i]>ext)ext=h[i];
-      if(!armed&&h[i]>=arm_px)armed=true;
-      var eff=armed?Math.max(stop,ext-trail_dist):stop;
-      if(l[i]<=eff){ei=i;kind=(armed&&eff>stop)?'TRAIL':'SL';px=eff;break}
-      if(h[i]>=target){ei=i;kind='TP';px=target;break}
-    }else{
-      if(l[i]<ext)ext=l[i];
-      if(!armed&&l[i]<=arm_px)armed=true;
-      var eff2=armed?Math.min(stop,ext+trail_dist):stop;
-      if(h[i]>=eff2){ei=i;kind=(armed&&eff2<stop)?'TRAIL':'SL';px=eff2;break}
-      if(l[i]<=target){ei=i;kind='TP';px=target;break}
-    }
-  }
-  var gross=buy?(px-fill):(fill-px);
-  var effStop=buy?(armed?Math.max(stop,ext-trail_dist):stop):(armed?Math.min(stop,ext+trail_dist):stop);
-  return{exit_i:p1+ei,kind:kind,exit_px:px,gross:gross,R:(gross-0.32)/risk2,risk_used:risk2,bars:ei+1,armed:armed,eff_stop:effStop,ext:ext};
-}
-function dtsQState(m1,tfs){
-  var pipe=dtsQBuildCandidates(m1,tfs);
-  var allRows=pipe.rows.slice().sort(function(a,b){return a.fill_t-b.fill_t});
-  var rows=allRows.filter(function(r){return r.range_pct>=0.75&&(r.session==='london'||r.session==='ny'||r.session==='overlap')&&r.h4_pullback>=0.4});
-  var atr_m1=dtsRsRollMean(dtsRsTRs(m1.h,m1.l,m1.c),14);
-  var n1=m1.t.length;
-  var sims=[],n_floor=0;
-  rows.forEach(function(r){
-    if(r.risk<0.32){n_floor++;sims.push(null);return}
-    var p2=Math.min(r.p1+720,n1);
-    sims.push(dtsQSimTrail(r.direction,r.fill,r.stop,r.target,r.risk,m1,r.p1,p2,atr_m1[r.p1]));
-  });
-  var last_day=null,last_exit=-1,trades=[];
-  for(var k=0;k<rows.length;k++){
-    var r=rows[k],s=sims[k];
-    if(!s)continue;
-    var day=Math.floor(r.fill_t/86400000);
-    if(day===last_day)continue;
-    if(r.p1<=last_exit)continue;
-    last_day=day;last_exit=s.exit_i;
-    trades.push({row:r,sim:s,exit_t:m1.t[s.exit_i]});
-  }
-  var lastTrade=trades.length?trades[trades.length-1]:null;
-  var diag={n_points:pipe.n_points,n_tracks:pipe.n_tracks,n_breaks:pipe.n_breaks,n_major:pipe.n_major,n_rows:allRows.length,n_filtered:rows.length,n_floor:n_floor,n_trades:trades.length,trades:trades.map(function(t){return{fill_t:t.row.fill_t,direction:t.row.direction,fill:t.row.fill,kind:t.sim.kind,R:t.sim.R,exit_i:t.sim.exit_i,exit_px:t.sim.exit_px,exit_t:t.exit_t}}),lastBreak:pipe.lastBreak,lastRow:allRows.length?allRows[allRows.length-1]:null,lastTrade:lastTrade?{kind:lastTrade.sim.kind,R:lastTrade.sim.R,exit_t:lastTrade.exit_t,direction:lastTrade.row.direction,fill:lastTrade.row.fill}:null};
-  for(var k2=trades.length-1;k2>=0;k2--){
-    var tr2=trades[k2],rr=tr2.row,ss=tr2.sim;
-    var p2x=Math.min(rr.p1+720,n1);
-    if(ss.kind==='TIME'&&p2x>=n1){
-      var lastClose=m1.c[n1-1];
-      var curR=rr.direction==='buy'?(lastClose-rr.fill)/rr.risk:(rr.fill-lastClose)/rr.risk;
-      return{st:'open',dir:rr.direction==='buy'?1:-1,fill:rr.fill,stop:ss.eff_stop,risk:rr.risk,target:rr.target,entry_t:rr.fill_t,entry_bar:rr.fill_bar,armed:ss.armed,curR:curR,lastClose:lastClose,bars:n1-rr.p1,remain:Math.max(0,720-(n1-rr.p1)),diag:diag};
-    }
-  }
-  var fillDay=Math.floor((m1.t[n1-1]+60000)/86400000);
-  var armedOk=null;
-  for(var a=0;a<pipe.armed.length;a++){
-    var ac=pipe.armed[a];
-    if(!(ac.range_pct>=0.75&&(ac.session==='london'||ac.session==='ny'||ac.session==='overlap')&&ac.h4_pullback>=0.4))continue;
-    if(ac.risk<0.32)continue;
-    if(fillDay===last_day)continue;
-    armedOk=ac;
-  }
-  if(armedOk){
-    return{st:'armed',dir:armedOk.direction==='buy'?1:-1,fillEst:armedOk.fillEst,stop:armedOk.stop,target:armedOk.target,risk:armedOk.risk,near:armedOk.near,far:armedOk.far,level:armedOk.level,session:armedOk.session,diag:diag};
-  }
-  return{st:'wait',lastClose:m1.c[n1-1],sessionNow:pipe.sessionNow,diag:diag};
-}
-/* ── Render panel (HTML, pola .smc-box seperti panel SMC) ── */
-/* ── Jurnal in-jendela Quant (Dody 2 Des 2026) ──
-   Trade tertutup yang SUDAH dihitung simulasinya (diag.trades) sebelumnya
-   hanya disebut satu baris ("trade terakhir") — kini ditampilkan sebagai
-   tabel Jurnal di panel Quant, seperti Jurnal live-call (tanggal tutup,
-   arah, jenis exit, entry, exit, R + ringkasan n/total R/WR). Tetap
-   display-only: tidak menulis Jurnal live-call / learned-params. Jendela
-   terbatas data yang dimuat (Quant ~25 jam M1) — bukan riwayat backtest
-   penuh (itu ada di laporan audit). Tanpa kata 'journal' huruf kecil di
-   modul ini (cek display-only di test-research-panels.js). */
-function dtsRsDay(t){
-  var d=new Date(t+7*3600000),M=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
-  function p(x){return (x<10?'0':'')+x}
-  return d.getUTCDate()+' '+M[d.getUTCMonth()]+' '+p(d.getUTCHours())+':'+p(d.getUTCMinutes());
-}
-function dtsRsTradesHtml(title, rows, winLbl){
-  var n=rows.length,tot=0,w=0,i;
-  for(i=0;i<n;i++){tot+=rows[i].R;if(rows[i].R>0)w++}
-  var h='<div class="smc-ln"><b>Jurnal '+esc(title)+' ('+esc(winLbl)+')</b> &middot; n='+n+' &middot; total <b>'+(tot>=0?'+':'')+dtsRsR(tot,2)+'R</b> &middot; WR '+(n?Math.round(100*w/n):'&mdash;')+'%</div>';
-  if(!n)return h+'<div class="smc-ln">belum ada trade tertutup di jendela ini</div>';
-  h+='<table class="lv-tbl"><tr><td class="mut">Tutup</td><td class="mut">Arah</td><td class="mut">Jenis</td><td class="num mut">Entry</td><td class="num mut">Exit</td><td class="num mut">R</td></tr>';
-  var show=rows.slice(-5).reverse();
-  for(i=0;i<show.length;i++){
-    var r=show[i];
-    h+='<tr class="'+(r.R>=0?'up':'down')+'"><td>'+dtsRsDay(r.t)+' WIB</td><td>'+esc(r.label)+'</td><td>'+esc(r.kind)+'</td><td class="num">'+dtsRsR(r.entryPx,2)+'</td><td class="num">'+dtsRsR(r.exitPx,2)+'</td><td class="num"><b>'+(r.R>=0?'+':'')+dtsRsR(r.R,2)+'R</b></td></tr>';
-  }
-  return h+'</table>';
-}
-function dtsQPanelHtml(){
-  var tag='<span class="pn-tag rs">RESEARCH · QUANT M1 · C1</span>';
-  var ref='<div class="smc-ln">M1 · C1: hold 12j + trail +2R (1,5×ATR) · PF IS 0,97/OOS 1,25 · DD 13,5R/9,1R · RESEARCH</div>';
-  var m1=S.candles.M1,m15=S.candles.M15,h1=S.candles.H1,h4=S.candles.H4;
-  if(!m1||!m1.asc.length||!m15||!m15.asc.length||!h1||!h1.asc.length||!h4||!h4.asc.length){
-    return '<div class="smc-box"><div class="smc-hd">'+tag+'<span class="sig-agree idle">⏸ menunggu data</span></div><div class="smc-ln">M1/M15/H1/H4 belum lengkap — M1 dimuat on-demand, tunggu sebentar</div>'+ref+'</div>';
-  }
-  var st;
-  try{st=dtsQState(dtsQBars(m1.asc,1,'M1'),{M15:dtsQBars(m15.asc,15,'M15'),H1:dtsQBars(h1.asc,60,'H1'),H4:dtsQBars(h4.asc,240,'H4')})}catch(e){return '<div class="smc-box"><div class="smc-hd">'+tag+'<span class="sig-agree bad">⚠ error hitung</span></div><div class="smc-ln">'+esc(String(e&&e.message||e))+'</div>'+ref+'</div>'}
-  var dg=st.diag,lastT=dg.lastTrade?(' · trade terakhir: '+dg.lastTrade.kind+' '+(dg.lastTrade.R>=0?'+':'')+dtsRsR(dg.lastTrade.R,2)+'R'):'';
-  var jr=dtsRsTradesHtml('Quant',dg.trades.map(function(tr){return{t:tr.exit_t,label:tr.direction==='buy'?'LONG':'SHORT',kind:tr.kind,entryPx:tr.fill,exitPx:tr.exit_px,R:tr.R}}),'jendela M1 ~25 jam');
-  if(st.st==='open'){
-    var dn=st.dir>0?'LONG':'SHORT';
-    return '<div class="smc-box"><div class="smc-hd">'+tag+'<span class="sig-agree ok">'+dn+' · posisi terbuka</span></div>'+
-    '<div class="smc-ln">entry <b>'+f2(st.fill)+'</b> · SL '+(st.armed?'(trail aktif) ':'')+'<b class="r">'+f2(st.stop)+'</b> · TP <b class="g">'+f2(st.target)+'</b> · R kini <b>'+(st.curR>=0?'+':'')+dtsRsR(st.curR,2)+'R</b> · bar ke-'+st.bars+'/720 · sejak '+wibHM(new Date(st.entry_t))+' WIB</div>'+ref+jr+'</div>';
-  }
-  if(st.st==='armed'){
-    var dn2=st.dir>0?'LONG':'SHORT';
-    return '<div class="smc-box"><div class="smc-hd">'+tag+'<span class="sig-agree mid">'+dn2+' · entry armed</span></div>'+
-    '<div class="smc-ln">fill (est, open bar berikut) <b>'+f2(st.fillEst)+'</b> · SL <b class="r">'+f2(st.stop)+'</b> · TP <b class="g">'+f2(st.target)+'</b> · zona pullback '+f2(st.near)+'–'+f2(st.far)+' · sesi '+esc(st.session)+'</div>'+ref+jr+'</div>';
-  }
-  var lb=dg.lastBreak?('break major terakhir: '+dg.lastBreak.direction.toUpperCase()+' @'+f2(dg.lastBreak.level)+' ('+dg.lastBreak.kind+')'):'belum ada break major di jendela M1';
-  var lr='';
-  if(dg.lastRow){var f=[];if(dg.lastRow.range_pct<0.75)f.push('range '+dtsRsR(dg.lastRow.range_pct*100,0)+'% < 75%');if(!(dg.lastRow.session==='london'||dg.lastRow.session==='ny'||dg.lastRow.session==='overlap'))f.push('sesi '+dg.lastRow.session);if(dg.lastRow.h4_pullback<0.4)f.push('h4_pullback '+dtsRsR(dg.lastRow.h4_pullback,2)+' < 0,4');lr=f.length?(' · kandidat terakhir gagal filter: '+f.join(' · ')):' · kandidat terakhir lolos filter';}
-  return '<div class="smc-box"><div class="smc-hd">'+tag+'<span class="sig-agree idle">⏸ menunggu level</span></div>'+
-  '<div class="smc-ln">'+esc(lb)+' · sesi kini '+esc(st.sessionNow)+lr+lastT+'</div>'+ref+jr+'</div>';
-}
-/* ══ AKHIR QUANT M1 C1 ══ */
 
 })();
 
