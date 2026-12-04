@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview — Kekuatan Level &amp; Zona (Dody 4 Des 2026)</title>
+<style>
+  :root { --bg:#070b07; --panel:#0c120c; --panel2:#101a10; --ink:#e9f2e9; --mut:#7d9b7d; --line:#1e2b1e; --acc:#f59e0b; --acc2:#fbbf24; --grn:#089981; --red:#f23645; --grnbg:rgba(8,153,129,.16); --redbg:rgba(242,54,69,.14); --yelbg:rgba(245,158,11,.14); --mono:ui-monospace,'Cascadia Mono',Menlo,Consolas,monospace; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--mono); font-size:13px; line-height:1.5; padding:16px; max-width:860px; }
+  h1 { font-size:18px; margin:0 0 4px; }
+  .sub { color:var(--mut); font-size:12px; margin-bottom:14px; }
+  .card { border:1px solid var(--line); border-radius:12px; background:var(--panel); padding:12px 14px; margin:10px 0; }
+  .mut { color:var(--mut); } .small { font-size:11px; }
+  .g { color:var(--grn); } .r { color:var(--red); } .y { color:var(--acc2); }
+  button { background:var(--acc); color:#111; border:0; border-radius:6px; padding:7px 14px; font-family:var(--mono); font-weight:700; cursor:pointer; }
+  button.ghost { background:var(--panel2); color:var(--ink); border:1px solid var(--line); }
+  .note { font-size:12px; color:var(--mut); }
+  .note b { color:var(--ink); }
+  /* ── panel LEVEL & ZONA (disalin dari dts.html) ── */
+  .pn-h { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .pn-tag { font-size:11px; font-weight:800; letter-spacing:1px; color:var(--acc); }
+  .pn-time { font-size:11px; color:var(--mut); }
+  .sm-why { font-size:12px; color:var(--mut); margin:8px 0 4px; }
+  .sm-why b { color:var(--ink); }
+  .sm-c { margin-top:8px; display:flex; flex-wrap:wrap; gap:5px; }
+  .sm-c i { font-style:normal; font-size:11px; border-radius:10px; padding:2px 8px; border:1px solid var(--line); background:var(--panel2); }
+  .sm-c i.ok { color:var(--grn); border-color:var(--grn); }
+  .sm-c i.bad { color:var(--red); border-color:var(--red); }
+  .sm-c i.up { color:var(--grn); border-color:var(--grn); background:var(--grnbg); }
+  .sm-c i.down { color:var(--red); border-color:var(--red); background:var(--redbg); }
+  .sm-c i.inzone { background:#facc15; border-color:#facc15; font-weight:700; }
+  .sm-c i.inzone.up, .sm-c i.inzone.ok { color:#166534; border-color:#166534; }
+  .sm-c i.inzone.down, .sm-c i.inzone.bad { color:#991b1b; border-color:#991b1b; }
+  .sm-c i.strong { outline:2px solid var(--grn); }
+  .lv-tbl { width:100%; border-collapse:collapse; font-size:12px; margin:2px 0 10px; }
+  .lv-tbl td { padding:4px 6px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  .lv-tbl td:first-child { white-space:normal; }
+  .lv-tbl td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .lv-tbl td.mut { color:var(--mut); }
+  .lv-tbl td.warn { color:var(--red); font-weight:700; }
+  .lv-tbl td.ok { color:var(--grn); }
+  .lv-tbl td.bad { color:var(--red); }
+  .lv-tbl tr.inzone td { background:#facc15; font-weight:700; }
+  .lv-tbl tr.inzone td:first-child { border-left:3px solid var(--acc); }
+  .lv-tbl tr.inzone.up td, .lv-tbl tr.inzone.up td b { color:#166534; }
+  .lv-tbl tr.inzone.down td, .lv-tbl tr.inzone.down td b { color:#991b1b; }
+  .lv-tbl tr.up td b { color:var(--grn); }
+  .lv-tbl tr.down td b { color:var(--red); }
+  .lv-tbl tr.up:not(.inzone) td { background:var(--grnbg); }
+  .lv-tbl tr.down:not(.inzone) td { background:var(--redbg); }
+  .lv-tbl tr.up td:first-child { border-left:3px solid var(--grn); }
+  .lv-tbl tr.down td:first-child { border-left:3px solid var(--red); }
+  .lv-tbl tr.strong td { font-weight:700; }
+  .str { font-weight:700; white-space:nowrap; }
+  .str.k { color:var(--grn); }
+  .str.s { color:var(--acc2); }
+  .str.l { color:var(--mut); }
+  .lv-tbl td.str { text-align:right; font-size:11px; }
+  .lv-tbl td.str small { display:block; font-weight:400; font-size:10px; color:var(--mut); white-space:normal; }
+  .rg-chip { font-size:10px; font-weight:700; letter-spacing:.5px; border-radius:10px; padding:2px 8px; border:1px solid var(--line); background:var(--panel2); color:var(--mut); white-space:nowrap; }
+  .rg-chip.up { color:var(--grn); border-color:var(--grn); background:var(--grnbg); }
+  .rg-chip.down { color:var(--red); border-color:var(--red); background:var(--redbg); }
+</style>
+</head>
+<body>
+<h1>Preview — Kekuatan Level &amp; Zona</h1>
+<div class="sub">PREVIEW, belum live. Panel <b>LEVEL &amp; ZONA</b> persis seperti nanti di dts.html (di bawah Konsensus), dihitung langsung dari candle live Worker OANDA — tiap level kini punya <b>keyakinan: KUAT / SEDANG / LEMAH + alasannya</b>. Baris <b>Zona terkuat terdekat</b> di atas tabel menunjuk support &amp; resistance terkuat yang paling dekat dengan harga (★ di tabel).</div>
+
+<div class="card">
+  <div id="status" class="small mut">Memuat candle Worker OANDA…</div>
+  <div style="margin:8px 0"><button id="btnReload" type="button">⟳ Muat ulang</button> <span id="clock" class="small mut"></span></div>
+  <div id="srBox"></div>
+</div>
+
+<div class="card note">
+  <b>Yang berubah di halaman (staging, belum live):</b> tiap level di panel LEVEL &amp; ZONA dinilai kekuatannya oleh fungsi murni <b>dtsLevelStrength</b> — skor dari (a) jumlah sentuhan 120 bar terakhir + kesegaran sentuhan, (b) konfluensi: dekat angka bulat $25/$50, dekat PDH/PDL, dekat level Fib, sepakat multi-sumber (S/R, Pivot, VP, Donchian), (c) status sentuhan terakhir (reject = nahan, jebol = lemah). Ambang: skor ≥7 <b>KUAT</b>, 4–6,9 <b>SEDANG</b>, &lt;4 <b>LEMAH</b>. Level tanpa data cukup → LEMAH, tidak dikarang kuat. Level yang sering ditabrak (≥4×) justru menurun skornya — order di sana menipis. Kolom <b>Kekuatan</b> baru di semua tabel level (Pivot, Camarilla, Volume Profile, Donchian) + label di chip S/R + baris <b>Zona terkuat terdekat</b> di atas tabel.<br>
+  <b>Yang TIDAK berubah:</b> logika break-vs-reject, verdict zona, rezim, skor Konsensus, daemon/gate live — ini murni tampilan analisa di halaman.<br>
+  <b>Kalibrasi (pakem tangan 4 Des 13:25 WIB, harga 3645,64 — test-level-strength.js 26/26):</b> R 3677,74 KUAT (skor 10,5 · PDH + round 3675 · 4 sumber) · R 3669,11 KUAT 8 (ekspektasi SEDANG-KUAT, dalam toleransi 1 tingkat) · R 3688,24 SEDANG 4 · S 3637,14 SEDANG 6 (ekspektasi KUAT-SEDANG, dalam toleransi) · S 3625,00 KUAT 8,5 · S 3599,93 KUAT 8 · S 3570,99 KUAT 8.<br>
+  <b>Yang belum:</b> halaman tidak menghitung level Fib — skor Fib hanya jalan di kalibrasi pakem; di halaman, konfluensi Fib tidak ikut (bila Dody mau, Fib bisa ditambah sebagai sumber berikutnya). Verdict rezim di preview ini netral (RANGE) karena skor tren tidak dimuat — di dts.html live, verdict ikut rezim seperti biasa.
+</div>
+
+<script>
+/* ── util + stub (sama seperti dts.html) ── */
+function g(i) { return document.getElementById(i); }
+function pad(n) { return ('0' + n).slice(-2); }
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function f2(x, d) { if (x == null || !isFinite(x)) return '—'; return x.toLocaleString('id-ID', { useGrouping: false, minimumFractionDigits: (d == null ? PC.dec : d), maximumFractionDigits: (d == null ? PC.dec : d) }); }
+function wibHM(ms) {
+  try {
+    return new Date(ms).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false }).replace('.', ':');
+  } catch (e) { return '--:--'; }
+}
+var PC = { dec: 2, label: 'XAUUSD', tag: 'XAUUSD' };
+var S = {};
+
+/* ── VERBATIM dari dts.html staging (panel LEVEL & ZONA + kekuatan level) ── */
+function minA(a) { var m = Infinity; for (var i = 0; i < a.length; i++) if (a[i] < m) m = a[i]; return m; }
+function maxA(a) { var m = -Infinity; for (var i = 0; i < a.length; i++) if (a[i] > m) m = a[i]; return m; }
+function pvl(h,l,c){var r=h-l,P=(h+l+c)/3,o={P:P,R1:2*P-l,S1:2*P-h,R2:P+r,S2:P-r,R3:h+2*(P-l),S3:l-2*(h-P)};
+ [[1,12],[2,6],[3,4],[4,2]].forEach(function(k){o['CR'+k[0]]=c+r*1.1/k[1];o['CS'+k[0]]=c-r*1.1/k[1]});
+ o.CR5=o.CR4+1.168*(o.CR4-o.CR3);o.CS5=o.CS4-1.168*(o.CS3-o.CS4);o.CR6=h/l*c;o.CS6=c-(o.CR6-c);return o}
+function volumeProfile(paxgAsc, offset) {
+  if (!paxgAsc || paxgAsc.length < 30) return null;
+  var lo = minA(paxgAsc.map(function (c) { return c.l; })), hi = maxA(paxgAsc.map(function (c) { return c.h; }));
+  var bins = 24, bw = (hi - lo) / bins || 1, vol = new Array(bins).fill(0), tot = 0;
+  paxgAsc.forEach(function (c) {
+    var idx = Math.min(bins - 1, Math.max(0, Math.floor((c.c - lo) / bw)));
+    vol[idx] += c.v || 0; tot += c.v || 0;
+  });
+  if (!tot) return null;
+  var pocI = 0; for (var i = 1; i < bins; i++) if (vol[i] > vol[pocI]) pocI = i;
+  var need = tot * 0.70, acc = vol[pocI], u = pocI, d = pocI;
+  while (acc < need && (u < bins - 1 || d > 0)) {
+    var upV = u < bins - 1 ? vol[u + 1] : -1, dnV = d > 0 ? vol[d - 1] : -1;
+    if (upV >= dnV) { u++; acc += vol[u]; } else { d--; acc += vol[d]; }
+  }
+  var off = offset || 0;
+  var avgV = tot / bins, hvn = [];
+  for (var hv = 0; hv < bins; hv++) {
+    if (hv === pocI) continue;
+    if (vol[hv] >= 1.5 * avgV && vol[hv] >= (vol[hv - 1] || 0) && vol[hv] >= (vol[hv + 1] || 0)) hvn.push(lo + (hv + 0.5) * bw + off);
+  }
+  return {
+    poc: lo + (pocI + 0.5) * bw + off, vah: lo + (u + 1) * bw + off, val: lo + d * bw + off,
+    pocRaw: lo + (pocI + 0.5) * bw, vahRaw: lo + (u + 1) * bw, valRaw: lo + d * bw, totVol: tot, hvn: hvn
+  };
+}
+function dtsRegimeDetect(ts15, tsH1) {
+  if (ts15 == null || tsH1 == null || !isFinite(ts15) || !isFinite(tsH1)) return 'RANGE';
+  if (ts15 >= 5 && tsH1 >= 4) return 'TREND_UP';
+  if (ts15 <= -5 && tsH1 <= -4) return 'TREND_DOWN';
+  return 'RANGE';
+}
+function dtsRegimeOf(A) {
+  try {
+    var m15 = A && A.sums && A.sums['M15'], h1 = A && A.sums && A.sums['H1'];
+    var ts15 = m15 ? m15.ts : null, tsh1 = h1 ? h1.ts : null;
+    return { name: dtsRegimeDetect(ts15, tsh1), ts15: ts15, tsH1: tsh1 };
+  } catch (e) { return { name: 'RANGE', ts15: null, tsH1: null }; }
+}
+function dtsRegimeChipHtml(A) {
+  var rg = dtsRegimeOf(A);
+  if (rg.ts15 == null || rg.tsH1 == null) return '';
+  var s = function (v) { return (v >= 0 ? '+' : '') + v; };
+  if (rg.name === 'TREND_UP') return '<span class="rg-chip up">&#9650; TREND_UP &middot; M15 ' + s(rg.ts15) + ' / H1 ' + s(rg.tsH1) + '</span>';
+  if (rg.name === 'TREND_DOWN') return '<span class="rg-chip down">&#9660; TREND_DOWN &middot; M15 ' + s(rg.ts15) + ' / H1 ' + s(rg.tsH1) + '</span>';
+  return '<span class="rg-chip">RANGE &middot; M15 ' + s(rg.ts15) + ' / H1 ' + s(rg.tsH1) + '</span>';
+}
+function dtsZoneVerdict(isRes, A, d) {
+  /* REZIM TREN: di TREND, level = target bukan tembok — verdict "Mantul
+     Disini" diganti searah tren (sama dengan daemon). */
+  var rg = dtsRegimeOf(A);
+  if (rg.name === 'TREND_UP') return 'Lanjut Up — level = target';
+  if (rg.name === 'TREND_DOWN') return 'Lanjut Down — level = target';
+  function leanOf(tf, layer) {
+    try { var sm = A && A.sums && A.sums[tf]; if (!sm || !sm.layers || !sm.layers[layer]) return 0; var L = sm.layers[layer].lean; return L === 'BULLISH' ? 1 : L === 'BEARISH' ? -1 : 0; } catch (e) { return 0; }
+  }
+  var base = (A && A.bt) ? A.bt.base : 'M5';
+  var score = leanOf('M15', 1) + leanOf('H1', 1) + leanOf(base, 2) + leanOf(base, 4);
+  if (d && d.don && d.don.biasOk && d.don.bias) score += d.don.bias;
+  if (score >= 2) return isRes ? 'Mantul Disini Turun' : 'Lanjut Up';
+  if (score <= -2) return isRes ? 'Lanjut Down' : 'Mantul Disini Naik';
+  return 'Mantul Disini ' + (isRes ? 'Turun' : 'Naik');
+}
+function dtsSrLevels(bc, atr, px) {
+  var N = bc.length, k = 3, mrg = 0.25 * atr, i, j;
+  var highs = [], lows = [];
+  var start = Math.max(k, N - 120);
+  for (i = start; i < N - k; i++) {
+    var hOk = true, lOk = true;
+    for (j = i - k; j <= i + k; j++) {
+      if (j === i) continue;
+      if (bc[j].h > bc[i].h || (j < i && bc[j].h === bc[i].h)) hOk = false;
+      if (bc[j].l < bc[i].l || (j < i && bc[j].l === bc[i].l)) lOk = false;
+    }
+    if (hOk) highs.push({ px: bc[i].h, i: i });
+    if (lOk) lows.push({ px: bc[i].l, i: i });
+  }
+  function merge(arr) {
+    var out = [];
+    arr.forEach(function (lv) {
+      var ex = null;
+      for (var q = 0; q < out.length; q++) if (Math.abs(out[q].px - lv.px) <= mrg) { ex = out[q]; break; }
+      if (ex) { if (lv.i > ex.i) { ex.px = lv.px; ex.i = lv.i; } }
+      else out.push({ px: lv.px, i: lv.i });
+    });
+    return out;
+  }
+  var res = merge(highs).filter(function (lv) { return lv.px > px; })
+    .sort(function (a, b) { return a.px - b.px; }).slice(0, 2);
+  var sup = merge(lows).filter(function (lv) { return lv.px < px; })
+    .sort(function (a, b) { return b.px - a.px; }).slice(0, 2);
+  return { sup: sup, res: res };
+}
+function dtsSrStatus(L, bc, atr, isRes) {
+  if (!bc || !bc.length || !(atr > 0)) return 'belum disentuh';
+  var buf = 0.1 * atr, win = bc.slice(-120);
+  for (var k = win.length - 1; k >= 0; k--) {
+    var c = win[k];
+    if (isRes) {
+      if (c.h + buf < L) continue;         /* bar ini tidak menyentuh level */
+      if (c.c > L + buf) return 'jebol';   /* close tembus ke atas level */
+      if (c.c < L - buf) return 'reject';  /* wick ke level, close balik ke bawah */
+      /* close nempel di level (±buf): belum jelas — lanjut ke bar sebelumnya */
+    } else {
+      if (c.l - buf > L) continue;
+      if (c.c < L - buf) return 'jebol';
+      if (c.c > L + buf) return 'reject';
+    }
+  }
+  return 'belum disentuh';
+}
+function dtsTouchCount(L, bc, atr) {
+  if (!bc || !bc.length || !(atr > 0)) return 0;
+  var tol = 0.1 * atr, win = bc.slice(-120), n = 0;
+  for (var q = 0; q < win.length; q++) { var c = win[q]; if (c.l - tol <= L && L <= c.h + tol) n++; }
+  return n;
+}
+function dtsLastTouchBars(L, bc, atr) {
+  if (!bc || !bc.length || !(atr > 0)) return null;
+  var tol = 0.1 * atr, win = bc.slice(-120);
+  for (var k = win.length - 1; k >= 0; k--) {
+    var c = win[k];
+    if (c.l - tol <= L && L <= c.h + tol) return win.length - 1 - k;
+  }
+  return null;
+}
+function dtsLevelStrength(level, ctx) {
+  function num(v, dflt) { return (v != null && isFinite(v)) ? v : dflt; }
+  var out = { label: 'LEMAH', cls: 'l', score: 0, why: 'belum ada data', tags: [] };
+  if (!isFinite(level)) return out;
+  ctx = ctx || {};
+  var atr = num(ctx.atr, 10), tol = Math.max(3, 0.3 * atr), sc = 0, tags = [];
+  var touch = num(ctx.touch, 0);
+  if (touch === 1) { sc += 1; tags.push('1× sentuh'); }
+  else if (touch === 2) { sc += 2; tags.push('2× sentuh'); }
+  else if (touch === 3) { sc += 2; tags.push('3× sentuh · sering ditabrak'); }
+  else if (touch >= 4) { sc += 1.5; tags.push(touch + '× sentuh · menipis'); }
+  var st = ctx.status || null;
+  if (st === 'reject') { sc += 2; tags.push('reject · nahan'); }
+  else if (st === 'jebol') { sc -= 2; tags.push('sudah jebol'); }
+  var bst = (ctx.barsSinceTouch != null && isFinite(ctx.barsSinceTouch)) ? ctx.barsSinceTouch : null;
+  if (bst != null && bst <= 12) { sc += 1; tags.push('baru dites'); }
+  else if (bst != null && bst <= 60) { sc += 0.5; }
+  var r50 = (ctx.round50 != null && isFinite(ctx.round50)) ? ctx.round50 : null;
+  var r25 = (ctx.round25 != null && isFinite(ctx.round25)) ? ctx.round25 : null;
+  if (r50 != null && r50 <= 3) { sc += 2; tags.push('round $' + (Math.round(level / 50) * 50)); }
+  else if (r25 != null && r25 <= 3) { sc += 1.5; tags.push('round $' + (Math.round(level / 25) * 25)); }
+  var pdh = (ctx.pdh != null && isFinite(ctx.pdh)) ? ctx.pdh : null;
+  var pdl = (ctx.pdl != null && isFinite(ctx.pdl)) ? ctx.pdl : null;
+  if (pdh != null && pdh <= tol) { sc += 2; tags.push('PDH'); }
+  if (pdl != null && pdl <= tol) { sc += 2; tags.push('PDL'); }
+  var fib = (ctx.fib != null && isFinite(ctx.fib)) ? ctx.fib : null;
+  if (fib != null && fib <= tol) { sc += 1.5; tags.push('Fib'); }
+  var src = num(ctx.sources, 1);
+  if (src >= 4) { sc += 2; tags.push(src + ' sumber'); }
+  else if (src === 3) { sc += 1.5; tags.push('3 sumber'); }
+  else if (src === 2) { sc += 1; tags.push('2 sumber'); }
+  if (touch === 0 && st !== 'jebol') tags.push('belum pernah dites');
+  if (src <= 1 && touch === 0) tags.push('1 sumber');
+  sc = Math.round(sc * 10) / 10;
+  out.score = sc;
+  out.tags = tags;
+  out.why = tags.length ? tags.join(' · ') : 'belum ada data';
+  if (sc >= 7) { out.label = 'KUAT'; out.cls = 'k'; }
+  else if (sc >= 4) { out.label = 'SEDANG'; out.cls = 's'; }
+  return out;
+}
+function dtsRunningBar(lastClosed, m1InBar, live) {
+  var o = (lastClosed && isFinite(lastClosed.c)) ? lastClosed.c : live;
+  if (!m1InBar || !m1InBar.length) return { o: o, h: Math.max(o, live), l: Math.min(o, live), c: live, m1n: 0 };
+  var h = -Infinity, l = Infinity, i;
+  for (i = 0; i < m1InBar.length; i++) { if (m1InBar[i].h > h) h = m1InBar[i].h; if (m1InBar[i].l < l) l = m1InBar[i].l; }
+  return { o: m1InBar[0].o, h: Math.max(h, live), l: Math.min(l, live), c: live, m1n: m1InBar.length };
+}
+function dtsBreakReject(level, isRes, run, m1, atr) {
+  var out = { v: 'MENUNGGU', why: '', pen: 0, retrace: 0, wickShare: 0, m1Beyond: 0, m1Inside: 0, hasM1: !!(m1 && m1.length) };
+  if (!(atr > 0) || !isFinite(level) || !run || !isFinite(run.c) || !isFinite(run.o) || !isFinite(run.h) || !isFinite(run.l)) { out.why = 'data belum cukup'; return out; }
+  var pen = isRes ? run.h - level : level - run.l;
+  out.pen = pen;
+  if (pen <= 0.05 * atr) { out.why = 'belum menyentuh ' + level.toFixed(2); return out; }
+  var curBeyond = isRes ? run.c - level : level - run.c;
+  var inside = -curBeyond;
+  var m1b = 0, m1i = 0, i;
+  if (m1 && m1.length) {
+    for (i = 0; i < m1.length; i++) { if (isRes ? m1[i] > level : m1[i] < level) m1b++; else break; }
+    for (i = 0; i < m1.length; i++) { if (isRes ? m1[i] < level : m1[i] > level) m1i++; else break; }
+  }
+  out.m1Beyond = m1b; out.m1Inside = m1i;
+  var rng = run.h - run.l;
+  var wick = isRes ? run.h - Math.max(run.o, run.c) : Math.min(run.o, run.c) - run.l;
+  var wickShare = rng > 0 ? wick / rng : 0;
+  out.wickShare = wickShare;
+  var retrace = pen >= 0.1 * atr ? inside / pen : 0;   /* pen mungil = retrace tak bermakna */
+  out.retrace = retrace;
+  var bodyReject = isRes ? run.c < run.o : run.c > run.o;
+  var bodyBreak = isRes ? run.c > run.o : run.c < run.o;
+  var side = (isRes ? 'R ' : 'S ') + level.toFixed(2);
+  if (retrace >= 0.5 && m1i >= 3 && bodyReject) {
+    out.v = 'REJECT_KUAT'; out.why = 'tusuk $' + pen.toFixed(2) + ' lalu balik ' + Math.round(retrace * 100) + '% + ' + m1i + '× close M1 di dalam';
+  } else if ((retrace >= 0.5 && (m1i >= 1 || wickShare >= 0.5)) || (m1i >= 2 && wickShare >= 0.5)) {
+    out.v = 'REJECT_LEMAH'; out.why = 'balik ' + Math.round(retrace * 100) + '% (sumbu ' + Math.round(wickShare * 100) + '%, M1 ' + m1i + '× di dalam)';
+  } else if (curBeyond > 0 && m1b >= 3 && pen >= 0.2 * atr && bodyBreak) {
+    out.v = 'BREAK_KUAT'; out.why = m1b + '× close M1 di luar ' + side + ', tembus $' + pen.toFixed(2);
+  } else if (curBeyond > 0) {
+    out.v = 'BREAK_LEMAH'; out.why = 'harga di luar ' + side + ' (M1 ' + m1b + '×, tembus $' + pen.toFixed(2) + ')';
+  } else {
+    out.why = 'tusuk tipis $' + pen.toFixed(2) + ', balik ' + Math.round(retrace * 100) + '% — belum jelas';
+  }
+  return out;
+}
+function dtsBrVerdictText(br, isRes) {
+  if (br.v === 'REJECT_KUAT') return isRes ? 'Mantul Disini Turun · reject kuat ⏳' : 'Mantul Disini Naik · reject kuat ⏳';
+  if (br.v === 'REJECT_LEMAH') return isRes ? 'Mantul Disini Turun · reject lemah ⏳' : 'Mantul Disini Naik · reject lemah ⏳';
+  if (br.v === 'BREAK_KUAT') return isRes ? 'Lanjut Up · break kuat ⏳' : 'Lanjut Down · break kuat ⏳';
+  if (br.v === 'BREAK_LEMAH') return isRes ? 'Lanjut Up · break lemah ⏳' : 'Lanjut Down · break lemah ⏳';
+  return null;
+}
+function dtsBrRowVerdict(px, isRes, A, d) {
+  var v = dtsZoneVerdict(isRes, A, d);
+  if (!d || !d.br) return v;
+  if (dtsRegimeOf(A).name !== 'RANGE') return v;
+  var br = null;
+  if (isRes && d.br.resPx != null && Math.abs(px - d.br.resPx) < 0.01) br = d.br.res;
+  if (!isRes && d.br.supPx != null && Math.abs(px - d.br.supPx) < 0.01) br = d.br.sup;
+  if (!br || br.v === 'MENUNGGU') return v;
+  return dtsBrVerdictText(br, isRes) || v;
+}
+function dtsBrStripHtml(d) {
+  if (!d || !d.br || (!d.br.res && !d.br.sup)) return '';
+  function line(br, px, isRes, tag) {
+    if (!br || px == null || !isFinite(px)) return '';
+    var dirUp = (isRes && br.v.indexOf('BREAK') === 0) || (!isRes && br.v.indexOf('REJECT') === 0);
+    var cls = dirUp ? 'up' : 'down';
+    var lbl = br.v === 'MENUNGGU' ? 'MENUNGGU' : br.v.replace('_', ' ');
+    return '<i class="' + cls + '">' + tag + ' ' + f2(px) + ' · ' + lbl + ' — ' + esc(br.why) + '</i>';
+  }
+  var h = '<div class="sm-why"><b>BREAK vs REJECT (live)</b> — bar ' + esc(d.br.tf || 'M5') + ' berjalan + konfirmasi M1 · ⏳ vonis sementara, yang mengonfirmasi tetap close bar' + (d.br.hasM1 ? '' : ' · tanpa data M1 (maks LEMAH)') + '</div>';
+  h += '<div class="sm-c">' + line(d.br.res, d.br.resPx, true, 'R') + line(d.br.sup, d.br.supPx, false, 'S') + '</div>';
+  return h;
+}
+function dtsPivotDay(y, ctx) {
+  if (!y || !isFinite(y.h) || !isFinite(y.l) || !isFinite(y.c)) return null;
+  var dayKey = new Date(y.t).toISOString().slice(0, 10);
+  var pin = null;
+  try { pin = JSON.parse(localStorage.getItem('dts_pivot_' + dayKey) || 'null'); } catch (e) {}
+  if (pin && isFinite(pin.h) && isFinite(pin.l) && isFinite(pin.c) && pin.h >= pin.l) return { h: pin.h, l: pin.l, c: pin.c, pinned: true };
+  var offLive = (ctx && isFinite(ctx.offLive)) ? ctx.offLive : 0;
+  var anchor = offLive, anchored = false;
+  if (ctx && ctx.live != null && isFinite(ctx.live) && ctx.paxgLast != null && isFinite(ctx.paxgLast)) { anchor = ctx.live - ctx.paxgLast; anchored = true; }
+  var out = { h: y.h - offLive + anchor, l: y.l - offLive + anchor, c: y.c - offLive + anchor, pinned: false };
+  if (anchored) { try { localStorage.setItem('dts_pivot_' + dayKey, JSON.stringify({ h: out.h, l: out.l, c: out.c })); } catch (e) {} }
+  return out;
+}
+function dtsVpOffset(lastPx) {
+  var live = (typeof S !== 'undefined') ? S.live : null;
+  if (live == null || !isFinite(live) || lastPx == null || !isFinite(lastPx)) return 0;
+  var dayKey = new Date().toISOString().slice(0, 10);
+  var pin = null;
+  try { pin = JSON.parse(localStorage.getItem('dts_vpoff_' + dayKey) || 'null'); } catch (e) {}
+  if (pin && isFinite(pin.off)) return pin.off;
+  var off = live - lastPx;
+  try { localStorage.setItem('dts_vpoff_' + dayKey, JSON.stringify({ off: off })); } catch (e) {}
+  return off;
+}
+function dtsDonchian(px, atr) {
+  if (typeof S === 'undefined' || !S.candles || px == null || !(atr > 0)) return null;
+  function atr14W(bars) {
+    if (!bars || bars.length < 15) return null;
+    var tr = [];
+    for (var i = 0; i < bars.length; i++) {
+      if (i === 0) tr.push(bars[i].h - bars[i].l);
+      else tr.push(Math.max(bars[i].h - bars[i].l, Math.abs(bars[i].h - bars[i - 1].c), Math.abs(bars[i].l - bars[i - 1].c)));
+    }
+    var n = 14, sum = 0, j, a;
+    for (j = 0; j < n; j++) sum += tr[j];
+    a = sum / n;
+    for (j = n; j < tr.length; j++) a = (a * (n - 1) + tr[j]) / n;
+    return a;
+  }
+  function channel(tf, n) {
+    var a = (S.candles[tf] && S.candles[tf].asc) ? S.candles[tf].asc : null;
+    if (!a || a.length < n) return null;
+    var b = a.slice(-n), up = -Infinity, lo = Infinity;
+    b.forEach(function (c) { if (c.h > up) up = c.h; if (c.l < lo) lo = c.l; });
+    if (!isFinite(up) || !isFinite(lo)) return null;
+    return { up: up, mid: (up + lo) / 2, lo: lo, n: n, bars: a };
+  }
+  function variant(tf, bias) {
+    var ch = channel(tf, 40);
+    if (!ch) return null;
+    var bars = ch.bars, n = bars.length, a14 = atr14W(bars);
+    var hi22 = -Infinity, lo22 = Infinity;
+    for (var k = Math.max(0, n - 22); k < n; k++) { if (bars[k].h > hi22) hi22 = bars[k].h; if (bars[k].l < lo22) lo22 = bars[k].l; }
+    var v = { up: ch.up, mid: ch.mid, lo: ch.lo, n: 40, atr14: a14,
+      trailLong: (a14 != null) ? hi22 - 3 * a14 : null,
+      trailShort: (a14 != null) ? lo22 + 3 * a14 : null,
+      sig: 0, entry: null };
+    if (n > 40 && a14 != null) {
+      var up = -Infinity, lo = Infinity, last = bars[n - 1];
+      for (var j = n - 1 - 40; j < n - 1; j++) { if (bars[j].h > up) up = bars[j].h; if (bars[j].l < lo) lo = bars[j].l; }
+      var sig = 0;
+      if (last.c > up) sig = 1;
+      else if (last.c < lo) sig = -1;
+      v.sig = sig;
+      if (sig !== 0 && bias === sig) {
+        var entry = last.c, risk = 2.5 * a14;
+        v.entry = { dir: sig, price: entry, sl: sig > 0 ? entry - risk : entry + risk,
+          trail: sig > 0 ? v.trailLong : v.trailShort, risk: risk, chLevel: sig > 0 ? up : lo };
+      }
+    }
+    return v;
+  }
+  var bias = 0, biasOk = false;
+  var Dav = (S.candles.D && S.candles.D.asc) ? S.candles.D.asc : null;
+  if (Dav && Dav.length > 40) {
+    for (var i = 40; i < Dav.length; i++) {
+      var up = -Infinity, lo = Infinity;
+      for (var j = i - 40; j < i; j++) { if (Dav[j].h > up) up = Dav[j].h; if (Dav[j].l < lo) lo = Dav[j].l; }
+      if (Dav[i].c > up) bias = 1;
+      else if (Dav[i].c < lo) bias = -1;
+    }
+    biasOk = true;
+  }
+  var d1 = variant('H4', bias), h1 = variant('H1', bias);
+  if (!d1 && !h1) return null;
+  return { d1: d1, h1: h1, bias: bias, biasOk: biasOk, px: px };
+}
+function dtsSrCollect(A) {
+  if (!A || !A.bt || !A.atrQ) return null;
+  var base = A.bt.base;
+  if (typeof S === 'undefined' || !S.candles || !S.candles[base] || !S.candles[base].asc || S.candles[base].asc.length < 30) return null;
+  var bc = S.candles[base].asc, atr = A.atrQ;
+  var px = (S.live != null) ? S.live : A.price;
+  if (px == null || !isFinite(px) || !(atr > 0)) return null;
+  /* S/R dari bar H1 (Dody 1 Des 2026: S/R M5 gerak-gerak aneh). Penyebab: (1) fraktal M5
+     terbentuk/hilang tiap 5 menit, (2) candle PAXG digeser offset OANDA yang dikunci ulang
+     tiap bar M5 — jadi seluruh grid S/R ikut lompat tiap bar. H1 stabil per jam (fraktal
+     120 bar H1 = 5 hari, offset dikunci per bar H1); yang berubah cuma peran
+     resisten/support saat harga melewati levelnya. Fallback ke TF dasar bila H1 belum ada. */
+  var srBars = (typeof S !== 'undefined' && S.candles && S.candles.H1 && S.candles.H1.asc && S.candles.H1.asc.length >= 30) ? S.candles.H1.asc : bc;
+  var srAtr = (A.sums && A.sums.H1 && A.sums.H1.atr > 0) ? A.sums.H1.atr : atr;
+  var lv = dtsSrLevels(srBars, srAtr, px);
+  function withSt(list, isRes) {
+    return list.map(function (x) {
+      return { px: x.px, dist: x.px - px, st: dtsSrStatus(x.px, srBars, srAtr, isRes), touch: dtsTouchCount(x.px, srBars, srAtr), lastTouch: dtsLastTouchBars(x.px, srBars, srAtr) };
+    });
+  }
+  var d = { px: px, atr: atr, tf: A.bt.label || base, sup: withSt(lv.sup, false), res: withSt(lv.res, true), sndSup: [], sndDem: [], fvgBull: null, fvgBear: null, ifvgBull: null, ifvgBear: null, piv: null, pdh: null, pdl: null, vp: null };
+  try {
+    var eng = (typeof window !== 'undefined' && window.SMC && window.SMC.eng) ? window.SMC.eng : null;
+    if (eng && eng.fvgs && eng.snds && eng.atrA) {
+      var c = bc.slice(-150), aArr = eng.atrA(c), f = eng.fvgs(c, aArr), s = eng.snds(c, aArr);
+      var sup = [], dem = [];
+      s.forEach(function (z) {
+        var lo = Math.min(z.prox, z.dist), hi = Math.max(z.prox, z.dist);
+        var item = { type: z.type, lo: lo, hi: hi, sc: z.sc, touch: z.touch, st: z.touch > 0 ? 'terisi' : 'aktif', d: z.d };
+        if (z.d < 0 && lo > px) sup.push(item);
+        else if (z.d > 0 && hi < px) dem.push(item);
+      });
+      sup.sort(function (x, y) { return x.lo - y.lo; });
+      dem.sort(function (x, y) { return y.hi - x.hi; });
+      d.sndSup = sup.slice(0, 2); d.sndDem = dem.slice(0, 2);
+      f.f.forEach(function (z) {
+        var it = { lo: z.lo, hi: z.hi, ce: z.ce, fill: z.fill, st: z.fill > 0 ? ('terisi ' + Math.round(z.fill * 100) + '%') : 'belum terisi' };
+        if (z.d > 0 && (!d.fvgBull || Math.abs(z.ce - px) < Math.abs(d.fvgBull.ce - px))) d.fvgBull = it;
+        if (z.d < 0 && (!d.fvgBear || Math.abs(z.ce - px) < Math.abs(d.fvgBear.ce - px))) d.fvgBear = it;
+      });
+      f.i.forEach(function (z) {
+        var it2 = { lo: z.lo, hi: z.hi, ce: z.ce, touch: z.touch, st: 'terbalik' + (z.touch > 0 ? (' · ' + z.touch + '×') : ' · belum disentuh') };
+        if (z.d > 0 && (!d.ifvgBull || Math.abs(z.ce - px) < Math.abs(d.ifvgBull.ce - px))) d.ifvgBull = it2;
+        if (z.d < 0 && (!d.ifvgBear || Math.abs(z.ce - px) < Math.abs(d.ifvgBear.ce - px))) d.ifvgBear = it2;
+      });
+    }
+  } catch (e) { /* mesin SMC belum siap: panel tetap tampil dengan S/R saja */ }
+  /* Pivot harian + Camarilla (D1 kemarin = hari terakhir yang SUDAH TUTUP): pakai pvl() yang sudah ada
+     di file (rumus klasik + Camarilla standar 1.1 — sama dengan pivotLevels() snd.html; pivots() di file
+     ini memakai varian Camarilla 1.0, jadi TIDAK dipakai di sini). Pilih bar terakhir yang harinya sudah
+     berakhir (t+24 jam <= sekarang) — tahan terhadap bar hari berjalan yang kadang ikut terkirim feed.
+     Dulu: asc[len-2] dengan asumsi bar terakhir = hari berjalan; asumsi itu salah bila loader sudah
+     membuang bar belum tutup (normCandles) → pivot yang tampil basi sehari. */
+  try {
+    var Dav = (typeof S !== 'undefined' && S.candles && S.candles.D && S.candles.D.asc) ? S.candles.D.asc : null;
+    var pvlFn = (typeof window !== 'undefined' && window.SMC && window.SMC.eng && window.SMC.eng.pvl) ? window.SMC.eng.pvl : null;
+    if (Dav && Dav.length && pvlFn) {
+      var y = null, nowMs = Date.now();
+      for (var di = Dav.length - 1; di >= 0; di--) { if (Dav[di].t + 864e5 <= nowMs) { y = Dav[di]; break; } }
+      if (y && isFinite(y.h) && isFinite(y.l) && isFinite(y.c)) {
+        /* Level harian DIAM: H/L/C dikunci per hari via dtsPivotDay (lihat atas) — bukan lagi
+           bar D mentah yang ikut harga live lewat offset. */
+        var pxgLast = (typeof S !== 'undefined' && S.paxg && S.paxg.length) ? S.paxg[S.paxg.length - 1].c : null;
+        var pivDay = dtsPivotDay(y, { offLive: (typeof S !== 'undefined' && S._offByGran && isFinite(S._offByGran.D)) ? S._offByGran.D : 0, live: (typeof S !== 'undefined') ? S.live : null, paxgLast: pxgLast });
+        if (pivDay) d.piv = pvlFn(pivDay.h, pivDay.l, pivDay.c);
+      }
+      if (d.piv) {
+        /* Hitungan sentuhan tiap level pivot/Camarilla (analisa pelemahan level: makin sering ditabrak
+           makin tipis; >=3 sentuhan = melemah). */
+        var tk = {};
+        ['P', 'R1', 'R2', 'R3', 'S1', 'S2', 'S3', 'CR1', 'CR2', 'CR3', 'CR4', 'CS1', 'CS2', 'CS3', 'CS4'].forEach(function (k) { if (d.piv[k] != null && isFinite(d.piv[k])) tk[k] = dtsTouchCount(d.piv[k], bc, atr); });
+        if (pivDay) { d.pdh = pivDay.h; d.pdl = pivDay.l; tk.PDH = dtsTouchCount(pivDay.h, bc, atr); tk.PDL = dtsTouchCount(pivDay.l, bc, atr); }
+        d.pivTouch = tk;
+      }
+    }
+  } catch (e) { d.piv = null; }
+  /* Volume Profile (PAXG mentah + jangkar OANDA): POC/VAH/VAL/HVN untuk panel. */
+  try {
+    var pxg = (typeof S !== 'undefined' && S.paxg && S.paxg.length >= 30) ? S.paxg : null;
+    if (pxg) {
+      var lastPx = pxg[pxg.length - 1].c;
+      var off = dtsVpOffset(lastPx);
+      var vp = volumeProfile(pxg, off);
+      if (vp) {
+        var hvnNear = (vp.hvn || []).slice().sort(function (a, b) { return Math.abs(a - px) - Math.abs(b - px); }).slice(0, 2);
+        d.vp = { poc: vp.poc, vah: vp.vah, val: vp.val, hvn: hvnNear,
+          touch: { poc: dtsTouchCount(vp.poc, bc, atr), vah: dtsTouchCount(vp.vah, bc, atr), val: dtsTouchCount(vp.val, bc, atr),
+            hvn: hvnNear.map(function (hv) { return dtsTouchCount(hv, bc, atr); }) } };
+      }
+    }
+  } catch (e) { d.vp = null; }
+  /* Donchian (VALIDATING): channel D1-40 (H4-40) + H1 (H1-40) + bias D1 sticky (channel saja). */
+  try {
+    var don = dtsDonchian(px, atr);
+    if (don) {
+      d.don = don;
+      if (don.d1) don.d1.touch = { up: dtsTouchCount(don.d1.up, bc, atr), mid: dtsTouchCount(don.d1.mid, bc, atr), lo: dtsTouchCount(don.d1.lo, bc, atr) };
+      if (don.h1) don.h1.touch = { up: dtsTouchCount(don.h1.up, bc, atr), mid: dtsTouchCount(don.h1.mid, bc, atr), lo: dtsTouchCount(don.h1.lo, bc, atr) };
+    }
+  } catch (e) { d.don = null; }
+  /* BREAK vs REJECT live: nilai R terdekat + S terdekat dari bar dasar yang
+     sedang berjalan (M1 di dalam bar + harga live). M1 boleh belum ada
+     (dtsSrRender memuatnya malas bila harga dekat level) — tanpa M1, vonis
+     KUAT tidak bisa keluar (maks LEMAH), dan itu ditulis jujur di strip. */
+  try {
+    var lastClosed = bc[bc.length - 1];
+    var barMs = (typeof TF_MS !== 'undefined' && TF_MS[base]) ? TF_MS[base] : 300000;
+    var barStart = Math.floor(Date.now() / barMs) * barMs;
+    var m1rec = (typeof S !== 'undefined' && S.candles && S.candles.M1 && S.candles.M1.asc) ? S.candles.M1.asc : null;
+    var m1InBar = null, m1Closes = null;
+    if (m1rec && m1rec.length) {
+      m1InBar = m1rec.filter(function (c) { return c.t >= barStart; });
+      if (m1InBar.length) m1Closes = m1InBar.map(function (c) { return c.c; }).reverse();
+    }
+    var runBar = dtsRunningBar(lastClosed, m1InBar, px);
+    var brR = d.res.length ? dtsBreakReject(d.res[0].px, true, runBar, m1Closes, atr) : null;
+    var brS = d.sup.length ? dtsBreakReject(d.sup[0].px, false, runBar, m1Closes, atr) : null;
+    d.br = { res: brR, sup: brS,
+      resPx: d.res.length ? d.res[0].px : null, supPx: d.sup.length ? d.sup[0].px : null,
+      nearLevel: (d.res.length && Math.abs(d.res[0].px - px) <= 0.5 * atr) || (d.sup.length && Math.abs(d.sup[0].px - px) <= 0.5 * atr),
+      hasM1: !!(m1Closes && m1Closes.length), tf: base };
+  } catch (e) { d.br = null; }
+  return d;
+}
+function dtsSrPanelHtml(d, A) {
+  var tf = (A && A.bt) ? (A.bt.label || A.bt.base) : (d ? d.tf : '');
+  /* REZIM TREN (3 Des 2026): chip rezim di header; di TREND, baris/chip
+     in-zone TIDAK kuning mantul (inTrend) — warna arah saja. */
+  var rg = dtsRegimeOf(A), inTrend = rg.name !== 'RANGE';
+  var h = '<div class="pn-h"><span class="pn-tag">LEVEL &amp; ZONA</span><span class="pn-time">' + esc(PC.tag) + ' &middot; ' + esc(tf) + ' &middot; ' + wibHM(Date.now()) + ' WIB</span>' + dtsRegimeChipHtml(A) + '</div>';
+  if (!d) {
+    h += '<div class="sm-why">Data level &amp; zona belum tersedia &mdash; menunggu candle cukup.</div>';
+    return h;
+  }
+  /* Strip BREAK vs REJECT live di atas tabel level (Dody 3 Des 2026). */
+  h += dtsBrStripHtml(d);
+  /* ── Kekuatan level (Dody 4 Des 2026): tiap level/zona dinilai KUAT /
+     SEDANG / LEMAH + alasan (dtsLevelStrength) — bukan cuma angka. ── */
+  var lvTol = Math.max(3, 0.3 * d.atr);
+  var lvSrcs = [];
+  function lvAdd(px, src) { if (px != null && isFinite(px)) lvSrcs.push({ px: px, src: src }); }
+  d.res.forEach(function (r) { lvAdd(r.px, 'SR'); });
+  d.sup.forEach(function (s) { lvAdd(s.px, 'SR'); });
+  if (d.piv) { ['P', 'R1', 'R2', 'R3', 'S1', 'S2', 'S3', 'CR1', 'CR2', 'CR3', 'CR4', 'CS1', 'CS2', 'CS3', 'CS4'].forEach(function (k) { lvAdd(d.piv[k], 'PIV'); }); }
+  if (d.pdh != null && isFinite(d.pdh)) lvAdd(d.pdh, 'PIV');
+  if (d.pdl != null && isFinite(d.pdl)) lvAdd(d.pdl, 'PIV');
+  if (d.vp) { lvAdd(d.vp.poc, 'VP'); lvAdd(d.vp.vah, 'VP'); lvAdd(d.vp.val, 'VP'); (d.vp.hvn || []).forEach(function (hv) { lvAdd(hv, 'VP'); }); }
+  if (d.don) { if (d.don.d1) { lvAdd(d.don.d1.up, 'DON'); lvAdd(d.don.d1.mid, 'DON'); lvAdd(d.don.d1.lo, 'DON'); } if (d.don.h1) { lvAdd(d.don.h1.up, 'DON'); lvAdd(d.don.h1.mid, 'DON'); lvAdd(d.don.h1.lo, 'DON'); } }
+  /* Sumber independen yang sepakat: jumlah kelompok sumber lain (SR/PIV/VP/DON)
+     yang levelnya dekat (<= lvTol). 1 = level itu sendiri. */
+  function lvSources(px, selfSrc) {
+    var seen = {}, n = 0, k;
+    lvSrcs.forEach(function (e) { if (e.src !== selfSrc && Math.abs(e.px - px) <= lvTol) seen[e.src] = 1; });
+    for (k in seen) n++;
+    return 1 + n;
+  }
+  function lvCtx(px, opt) {
+    opt = opt || {};
+    return { touch: opt.touch || 0, status: opt.status || null,
+      barsSinceTouch: (opt.barsSinceTouch != null ? opt.barsSinceTouch : null),
+      round25: Math.abs(px - Math.round(px / 25) * 25),
+      round50: Math.abs(px - Math.round(px / 50) * 50),
+      pdh: (d.pdh != null && isFinite(d.pdh)) ? Math.abs(px - d.pdh) : null,
+      pdl: (d.pdl != null && isFinite(d.pdl)) ? Math.abs(px - d.pdl) : null,
+      fib: null, sources: lvSources(px, opt.src || 'SR'), atr: d.atr };
+  }
+  function lvStr(px, opt) { return dtsLevelStrength(px, lvCtx(px, opt)); }
+  /* Zona terkuat terdekat: support terkuat di bawah harga + resistance
+     terkuat di atas harga (skor tertinggi; seri → paling dekat harga). */
+  var lvCands = [];
+  d.res.forEach(function (r) { lvCands.push({ px: r.px, isRes: true, s: lvStr(r.px, { touch: r.touch, status: r.st, barsSinceTouch: r.lastTouch, src: 'SR' }) }); });
+  d.sup.forEach(function (s) { lvCands.push({ px: s.px, isRes: false, s: lvStr(s.px, { touch: s.touch, status: s.st, barsSinceTouch: s.lastTouch, src: 'SR' }) }); });
+  if (d.piv) {
+    var tk = d.pivTouch || {};
+    [['P', d.piv.P], ['R1', d.piv.R1], ['R2', d.piv.R2], ['R3', d.piv.R3], ['S1', d.piv.S1], ['S2', d.piv.S2], ['S3', d.piv.S3],
+     ['CR1', d.piv.CR1], ['CR2', d.piv.CR2], ['CR3', d.piv.CR3], ['CR4', d.piv.CR4], ['CS1', d.piv.CS1], ['CS2', d.piv.CS2], ['CS3', d.piv.CS3], ['CS4', d.piv.CS4]].forEach(function (kv) {
+      if (kv[1] != null && isFinite(kv[1])) lvCands.push({ px: kv[1], isRes: kv[1] > d.px, s: lvStr(kv[1], { touch: tk[kv[0]] || 0, src: 'PIV' }) });
+    });
+    if (d.pdh != null && isFinite(d.pdh)) lvCands.push({ px: d.pdh, isRes: true, s: lvStr(d.pdh, { touch: tk.PDH || 0, src: 'PIV' }) });
+    if (d.pdl != null && isFinite(d.pdl)) lvCands.push({ px: d.pdl, isRes: false, s: lvStr(d.pdl, { touch: tk.PDL || 0, src: 'PIV' }) });
+  }
+  if (d.vp) {
+    var vpT = d.vp.touch || {};
+    [['POC', d.vp.poc], ['VAH', d.vp.vah], ['VAL', d.vp.val]].forEach(function (kv) {
+      if (kv[1] != null && isFinite(kv[1])) lvCands.push({ px: kv[1], isRes: kv[1] > d.px, s: lvStr(kv[1], { touch: vpT[kv[0].toLowerCase()] || 0, src: 'VP' }) });
+    });
+    (d.vp.hvn || []).forEach(function (hv, i) { lvCands.push({ px: hv, isRes: hv > d.px, s: lvStr(hv, { touch: (vpT.hvn || [])[i] || 0, src: 'VP' }) }); });
+  }
+  if (d.don) {
+    [['D1-40 Atas', d.don.d1 && d.don.d1.up, (d.don.d1 && d.don.d1.touch || {}).up], ['D1-40 Tengah', d.don.d1 && d.don.d1.mid, (d.don.d1 && d.don.d1.touch || {}).mid], ['D1-40 Bawah', d.don.d1 && d.don.d1.lo, (d.don.d1 && d.don.d1.touch || {}).lo],
+     ['H1 Atas', d.don.h1 && d.don.h1.up, (d.don.h1 && d.don.h1.touch || {}).up], ['H1 Tengah', d.don.h1 && d.don.h1.mid, (d.don.h1 && d.don.h1.touch || {}).mid], ['H1 Bawah', d.don.h1 && d.don.h1.lo, (d.don.h1 && d.don.h1.touch || {}).lo]].forEach(function (kv) {
+      if (kv[1] != null && isFinite(kv[1])) lvCands.push({ px: kv[1], isRes: kv[1] > d.px, s: lvStr(kv[1], { touch: kv[2] || 0, src: 'DON' }) });
+    });
+  }
+  function lvBestBelow() { var best = null; lvCands.forEach(function (c) { if (c.px < d.px && (!best || c.s.score > best.s.score || (c.s.score === best.s.score && c.px > best.px))) best = c; }); return best; }
+  function lvBestAbove() { var best = null; lvCands.forEach(function (c) { if (c.px > d.px && (!best || c.s.score > best.s.score || (c.s.score === best.s.score && c.px < best.px))) best = c; }); return best; }
+  var lvBestS = lvBestBelow(), lvBestR = lvBestAbove(), winPx = {};
+  if (lvBestS) winPx[lvBestS.px.toFixed(2)] = 1;
+  if (lvBestR) winPx[lvBestR.px.toFixed(2)] = 1;
+  function lvBestLine(c, tag) {
+    if (!c) return tag + ' —';
+    return tag + ' ' + f2(c.px) + ' · <span class="str ' + c.s.cls + '">' + c.s.label + '</span> (' + esc(c.s.why) + ')';
+  }
+  h += '<div class="sm-why"><b>Zona terkuat terdekat</b> — ' + lvBestLine(lvBestS, 'S') + ' · ' + lvBestLine(lvBestR, 'R') + '</div>';
+  function dist(x) { return (x >= 0 ? '+' : '') + f2(x); }
+  function chip(txt, cls) { return '<i' + (cls ? ' class="' + cls + '"' : '') + '>' + txt + '</i>'; }
+  /* Penjelasan zona = verdict analisa gabungan (dtsZoneVerdict): tren + momentum + volume
+     + bias Donchian — bukan aturan kaku per posisi zona. */
+  /* Satu grup = baris label kecil + baris chip; grup kosong tetap tampil dengan chip '&mdash;'. */
+  function group(label, chips) {
+    h += '<div class="sm-why"><b>' + esc(label) + '</b></div>';
+    h += '<div class="sm-c">' + (chips.length ? chips.join('') : chip('&mdash;')) + '</div>';
+  }
+  /* Tabel level LENGKAP (Dody 3 Des 2026: "tampilin semua level" — membatalkan
+     potongan 2 atas + 2 bawah dari 1 Des): semua baris tampil, urut harga
+     tertinggi di atas. Kolom: level | harga | jarak | sentuh
+     (N×; ⚠ bila >=3 = sering ditabrak, makin tipis). */
+  function lvlTable(label, rows) {
+    var list = rows.slice().sort(function (a, b) { return b.px - a.px; });
+    if (!list.length) { group(label, []); return; }
+    var t = '<div class="sm-why"><b>' + esc(label) + '</b></div><table class="lv-tbl">';
+    t += '<tr><td class="mut">Level</td><td class="num mut">Harga</td><td class="num mut">Jarak</td><td class="num mut">Sentuh</td><td class="num mut">Kekuatan</td></tr>';
+    list.forEach(function (r) {
+      var n = r.touch || 0;
+      /* Harga di zona level (±0,1 ATR, sama dengan toleransi sentuhan): beri warna mencolok. */
+      var inZ = Math.abs(r.px - d.px) <= 0.1 * d.atr;
+      var vdt = dtsBrRowVerdict(r.px, r.px > d.px, A, d);
+      var ex = inZ ? ' · ' + vdt : '';
+      /* Warna arah (Dody 2 Des 2026): baris hijau = verdict NAIK/Up (BUY), merah = TURUN/Down (SELL). */
+      var dirCls = /Naik|Up/.test(vdt) ? 'up' : 'down';
+      /* Kekuatan menilai ZONA (harga), bukan baris: bila harga ini zona
+         terkuat terdekat, pakai skor pemenang (bukti terkuat di harga itu)
+         supaya semua baris/chip di harga yang sama sepakat — jangan sampai
+         satu harga tampil KUAT di chip tapi LEMAH di tabel. */
+      var isWin = !!winPx[r.px.toFixed(2)];
+      var st = isWin ? (r.px > d.px ? lvBestR.s : lvBestS.s) : lvStr(r.px, { touch: n, src: r.src || 'PIV' });
+      var rowCls = (inZ && !inTrend ? 'inzone ' : '') + dirCls + (isWin ? ' strong' : '');
+      t += '<tr class="' + rowCls + '"><td' + (r.cls ? ' class="' + r.cls + '"' : '') + '><b>' + (isWin ? '★ ' : '') + esc(r.name) + ex + '</b></td><td class="num">' + f2(r.px) + '</td><td class="num mut">' + dist(r.px - d.px) + '</td><td class="num' + (n >= 3 ? ' warn' : '') + '">' + (n > 0 ? n + '×' + (n >= 3 ? ' ⚠' : '') : '—') + '</td><td class="str ' + st.cls + '">' + st.label + '<br><small>' + esc(st.tags.slice(0, 2).join(' · ') || '—') + '</small></td></tr>';
+    });
+    h += t + '</table>';
+  }
+  function stCls(st) { return st === 'reject' ? 'ok' : st === 'jebol' ? 'bad' : ''; }
+  /* S/R: warna ikut status — reject hijau (ok), jebol merah (bad), belum disentuh polos.
+     Suffix sentuhan = analisa pelemahan level (makin sering ditabrak makin tipis; >=3x = melemah). */
+  function tchN(n) { return n > 0 ? ' · ' + n + '×' + (n >= 3 ? ' ⚠' : '') : ''; }
+  function inZonePx(px) { return Math.abs(px - d.px) <= 0.1 * d.atr; }
+  var sr = [];
+  d.res.forEach(function (r, i) { var z = inZonePx(r.px); var isWinR = !!winPx[r.px.toFixed(2)]; var st = isWinR ? lvBestR.s : lvStr(r.px, { touch: r.touch, status: r.st, barsSinceTouch: r.lastTouch, src: 'SR' }); sr.push(chip('R' + (i + 1) + ' ' + f2(r.px) + ' (' + dist(r.dist) + ') · ' + r.st + tchN(r.touch) + ' · ' + st.label + (z ? ' · ' + dtsBrRowVerdict(r.px, true, A, d) : ''), stCls(r.st) + (z && !inTrend ? ' inzone' : '') + (isWinR ? ' strong' : ''))); });
+  d.sup.forEach(function (s, i) { var z = inZonePx(s.px); var isWinS = !!winPx[s.px.toFixed(2)]; var st = isWinS ? lvBestS.s : lvStr(s.px, { touch: s.touch, status: s.st, barsSinceTouch: s.lastTouch, src: 'SR' }); sr.push(chip('S' + (i + 1) + ' ' + f2(s.px) + ' (' + dist(s.dist) + ') · ' + s.st + tchN(s.touch) + ' · ' + st.label + (z ? ' · ' + dtsBrRowVerdict(s.px, false, A, d) : ''), stCls(s.st) + (z && !inTrend ? ' inzone' : '') + (isWinS ? ' strong' : ''))); });
+  group('S/R', sr);
+  /* SND (= POI / point of interest): zona supply-demand; harga di dalam zona diberi warna. */
+  function inZoneRg(lo, hi) { return d.px >= lo && d.px <= hi; }
+  var snd = [];
+  /* Warna arah chip zona (Dody 2 Des 2026): hijau = verdict NAIK/Up (BUY), merah = TURUN/Down (SELL). */
+  function dirClsFor(isRes) { var v = dtsZoneVerdict(isRes, A, d); return /Naik|Up/.test(v) ? 'up' : 'down'; }
+  d.sndSup.forEach(function (z) { var zn = inZoneRg(z.lo, z.hi); snd.push(chip('Supply ' + z.type + ' ' + f2(z.lo) + '&ndash;' + f2(z.hi) + ' · skor ' + z.sc.toFixed(1) + ' · ' + z.st + (zn ? ' · ' + dtsZoneVerdict(true, A, d) : ''), dirClsFor(true) + (zn && !inTrend ? ' inzone' : ''))); });
+  d.sndDem.forEach(function (z) { var zn = inZoneRg(z.lo, z.hi); snd.push(chip('Demand ' + z.type + ' ' + f2(z.lo) + '&ndash;' + f2(z.hi) + ' · skor ' + z.sc.toFixed(1) + ' · ' + z.st + (zn ? ' · ' + dtsZoneVerdict(false, A, d) : ''), dirClsFor(false) + (zn && !inTrend ? ' inzone' : ''))); });
+  group('SND / POI', snd);
+  /* FVG */
+  var fv = [];
+  if (d.fvgBull) { var zb = inZoneRg(d.fvgBull.lo, d.fvgBull.hi); fv.push(chip('bull ' + f2(d.fvgBull.lo) + '&ndash;' + f2(d.fvgBull.hi) + ' · ' + d.fvgBull.st + (zb ? ' · ' + dtsZoneVerdict(false, A, d) : ''), dirClsFor(false) + (zb && !inTrend ? ' inzone' : ''))); }
+  if (d.fvgBear) { var zr = inZoneRg(d.fvgBear.lo, d.fvgBear.hi); fv.push(chip('bear ' + f2(d.fvgBear.lo) + '&ndash;' + f2(d.fvgBear.hi) + ' · ' + d.fvgBear.st + (zr ? ' · ' + dtsZoneVerdict(true, A, d) : ''), dirClsFor(true) + (zr && !inTrend ? ' inzone' : ''))); }
+  group('FVG', fv);
+  /* IFVG */
+  var iv = [];
+  if (d.ifvgBull) { var zb2 = inZoneRg(d.ifvgBull.lo, d.ifvgBull.hi); iv.push(chip('bull ' + f2(d.ifvgBull.lo) + '&ndash;' + f2(d.ifvgBull.hi) + ' · ' + d.ifvgBull.st + (zb2 ? ' · ' + dtsZoneVerdict(false, A, d) : ''), dirClsFor(false) + (zb2 && !inTrend ? ' inzone' : ''))); }
+  if (d.ifvgBear) { var zr2 = inZoneRg(d.ifvgBear.lo, d.ifvgBear.hi); iv.push(chip('bear ' + f2(d.ifvgBear.lo) + '&ndash;' + f2(d.ifvgBear.hi) + ' · ' + d.ifvgBear.st + (zr2 ? ' · ' + dtsZoneVerdict(true, A, d) : ''), dirClsFor(true) + (zr2 && !inTrend ? ' inzone' : ''))); }
+  group('IFVG', iv);
+  /* Pivot harian (D1 kemarin) + Camarilla — dari d.piv (pvl(): klasik + Camarilla 1.1) */
+  if (!d.piv) {
+    h += '<div class="sm-why"><b>Pivot harian</b></div><div class="sm-why">data D1 belum tersedia.</div>';
+    h += '<div class="sm-why"><b>Camarilla</b></div><div class="sm-why">data D1 belum tersedia.</div>';
+  } else {
+    var p = d.piv, px = d.px, tk = d.pivTouch || {};
+    function tchK(k) { return tk[k] || 0; }
+    /* PP diwarnai bias harian: harga di atas PP hijau (ok), di bawah PP merah (bad) */
+    var pvRows = [{ name: 'P', px: p.P, touch: tchK('P'), src: 'PIV', cls: px > p.P ? 'ok' : px < p.P ? 'bad' : '' }];
+    [['R1', p.R1], ['R2', p.R2], ['R3', p.R3]].forEach(function (kv) { pvRows.push({ name: kv[0], px: kv[1], touch: tchK(kv[0]), src: 'PIV' }); });
+    [['S1', p.S1], ['S2', p.S2], ['S3', p.S3]].forEach(function (kv) { pvRows.push({ name: kv[0], px: kv[1], touch: tchK(kv[0]), src: 'PIV' }); });
+    if (d.pdh != null && isFinite(d.pdh)) pvRows.push({ name: 'PDH', px: d.pdh, touch: tchK('PDH'), src: 'PIV' });
+    if (d.pdl != null && isFinite(d.pdl)) pvRows.push({ name: 'PDL', px: d.pdl, touch: tchK('PDL'), src: 'PIV' });
+    lvlTable('Pivot harian', pvRows);
+    var cmRows = [];
+    [['R4', p.CR4], ['R3', p.CR3], ['R2', p.CR2], ['R1', p.CR1]].forEach(function (kv) { cmRows.push({ name: kv[0], px: kv[1], touch: tchK('C' + kv[0]), src: 'PIV' }); });
+    [['S1', p.CS1], ['S2', p.CS2], ['S3', p.CS3], ['S4', p.CS4]].forEach(function (kv) { cmRows.push({ name: kv[0], px: kv[1], touch: tchK('C' + kv[0]), src: 'PIV' }); });
+    lvlTable('Camarilla', cmRows);
+  }
+  /* Volume Profile: POC/VAH/VAL/HVN (PAXG + jangkar OANDA). */
+  if (d.vp) {
+    var vpT = d.vp.touch || {};
+    var vpRows = [{ name: 'POC', px: d.vp.poc, touch: vpT.poc || 0, src: 'VP' }, { name: 'VAH', px: d.vp.vah, touch: vpT.vah || 0, src: 'VP' }, { name: 'VAL', px: d.vp.val, touch: vpT.val || 0, src: 'VP' }];
+    (d.vp.hvn || []).forEach(function (hv, i) { vpRows.push({ name: 'HVN' + (i + 1), px: hv, touch: (vpT.hvn || [])[i] || 0, src: 'VP' }); });
+    lvlTable('Volume Profile', vpRows);
+  }
+  /* Donchian (sistem VALIDATING): channel + posisi harga + bias D1. */
+  if (d.don) {
+    var dn = d.don;
+    var donRows = [];
+    if (dn.d1) { donRows.push({ name: 'D1-40 Atas', px: dn.d1.up, touch: (dn.d1.touch || {}).up || 0, src: 'DON' }); donRows.push({ name: 'D1-40 Tengah', px: dn.d1.mid, touch: (dn.d1.touch || {}).mid || 0, src: 'DON' }); donRows.push({ name: 'D1-40 Bawah', px: dn.d1.lo, touch: (dn.d1.touch || {}).lo || 0, src: 'DON' }); }
+    if (dn.h1) { donRows.push({ name: 'H1 Atas', px: dn.h1.up, touch: (dn.h1.touch || {}).up || 0, src: 'DON' }); donRows.push({ name: 'H1 Tengah', px: dn.h1.mid, touch: (dn.h1.touch || {}).mid || 0, src: 'DON' }); donRows.push({ name: 'H1 Bawah', px: dn.h1.lo, touch: (dn.h1.touch || {}).lo || 0, src: 'DON' }); }
+    lvlTable('Donchian', donRows);
+    function donPos(ch) { if (d.px > ch.up) return 'di atas channel'; if (d.px > ch.mid) return 'di atas tengah'; if (d.px < ch.lo) return 'di bawah channel'; if (d.px < ch.mid) return 'di bawah tengah'; return 'di tengah channel'; }
+    if (dn.d1) h += '<div class="sm-why">D1-40: ' + f2(dn.d1.lo) + '&ndash;' + f2(dn.d1.up) + ' &middot; tengah ' + f2(dn.d1.mid) + ' &middot; ' + donPos(dn.d1) + '</div>';
+    if (dn.h1) h += '<div class="sm-why">H1: ' + f2(dn.h1.lo) + '&ndash;' + f2(dn.h1.up) + ' &middot; tengah ' + f2(dn.h1.mid) + ' &middot; ' + donPos(dn.h1) + '</div>';
+    h += '<div class="sm-why">Bias D1: ' + (dn.biasOk ? (dn.bias > 0 ? 'BUY' : dn.bias < 0 ? 'SELL' : 'NETRAL') : '&mdash;') + ' (channel saja, tanpa EMA200 &mdash; data D 90 bar)</div>';
+    function donEntryLine(v, label) {
+      if (!v) return '';
+      if (v.entry) {
+        var e = v.entry;
+        return '&#128293; ENTRY ' + label + ' ' + (e.dir > 0 ? 'BUY' : 'SELL') + ' @ ' + f2(e.price) + ' &middot; SL ' + f2(e.sl) + ' &middot; Trail ' + f2(e.trail) + ' (break ' + f2(e.chLevel) + ')';
+      }
+      if (v.atr14 == null) return label + ': data ATR belum cukup.';
+      if (dn.biasOk && dn.bias > 0) return label + ': ENTRY BUY bila close > ' + f2(v.up) + ' &middot; SL ' + f2(v.up - 2.5 * v.atr14);
+      if (dn.biasOk && dn.bias < 0) return label + ': ENTRY SELL bila close < ' + f2(v.lo) + ' &middot; SL ' + f2(v.lo + 2.5 * v.atr14);
+      return label + ': bias NETRAL &mdash; tunggu bias &middot; BUY > ' + f2(v.up) + ' / SELL < ' + f2(v.lo);
+    }
+    if (dn.d1) h += '<div class="sm-why">' + donEntryLine(dn.d1, 'D1-40') + '</div>';
+    if (dn.h1) h += '<div class="sm-why">' + donEntryLine(dn.h1, 'H1') + '</div>';
+  }
+  return h;
+}
+
+/* ── glue preview saja (bukan bagian dts.html) ── */
+var WORKER = 'https://dts-oanda-worker.hanjakal.workers.dev/';
+var BIN_HOSTS = ['https://api.binance.com', 'https://api1.binance.com', 'https://api2.binance.com'];
+function fetchTimeout(url, ms) {
+  var c = new AbortController();
+  var t = setTimeout(function () { c.abort(); }, ms || 8000);
+  return fetch(url, { signal: c.signal }).finally(function () { clearTimeout(t); });
+}
+async function workerCandles(gran, count) {
+  var r = await fetchTimeout(WORKER + '?instrument=XAU_USD&granularity=' + gran + '&count=' + count + '&price=M&candles=1&t=' + Date.now(), 9000);
+  var d = await r.json();
+  var arr = Array.isArray(d) ? d : (d && Array.isArray(d.candles) ? d.candles : null);
+  if (!arr || arr.length < 12) throw new Error('Worker belum menyediakan candle');
+  var out = arr.filter(function (x) { return !!x; }).map(function (x) {
+    var m = x.mid || x, t = x.time != null ? Date.parse(x.time) : (+x.t > 1e12 ? +x.t : +x.t * 1000);
+    return { t: t, o: +m.o, h: +m.h, l: +m.l, c: +m.c, v: +(x.volume != null ? x.volume : x.v || 0), complete: x.complete };
+  }).filter(function (c) { return isFinite(c.t) && c.o > 0 && c.h >= c.l && c.c > 0; });
+  out.sort(function (a, b) { return a.t - b.t; });
+  return out.filter(function (c) { return c.complete !== false; });
+}
+async function binPaxg(count) {
+  for (var i = 0; i < BIN_HOSTS.length; i++) {
+    try {
+      var r = await fetchTimeout(BIN_HOSTS[i] + '/api/v3/klines?symbol=PAXGUSDT&interval=15m&limit=' + count, 8000);
+      if (!r.ok) continue;
+      var j = await r.json();
+      if (!Array.isArray(j) || j.length < 30) continue;
+      return j.map(function (k) { return { t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] }; }).sort(function (a, b) { return a.t - b.t; });
+    } catch (e) { /* host berikut */ }
+  }
+  return null;
+}
+function atr14(bars) {
+  if (!bars || bars.length < 15) return null;
+  var tr = [];
+  for (var i = 0; i < bars.length; i++) {
+    if (i === 0) tr.push(bars[i].h - bars[i].l);
+    else tr.push(Math.max(bars[i].h - bars[i].l, Math.abs(bars[i].h - bars[i - 1].c), Math.abs(bars[i].l - bars[i - 1].c)));
+  }
+  var n = 14, sum = 0, j, a;
+  for (j = 0; j < n; j++) sum += tr[j];
+  a = sum / n;
+  for (j = n; j < tr.length; j++) a = (a * (n - 1) + tr[j]) / n;
+  return a;
+}
+window.SMC = { eng: { pvl: pvl } }; /* pivot harian + Camarilla saja; SND/FVG dilewati (guard di dtsSrCollect) */
+async function load() {
+  g('status').textContent = 'Memuat candle Worker OANDA…';
+  try {
+    var m5 = await workerCandles('M5', 150);
+    var h1 = await workerCandles('H1', 150);
+    var h4 = await workerCandles('H4', 120);
+    var dd = await workerCandles('D', 6);
+    var m1 = await workerCandles('M1', 12).catch(function () { return []; });
+    var pxg = await binPaxg(100);
+    var live = m5[m5.length - 1].c;
+    S.live = live;
+    S.candles = { M5: { asc: m5 }, H1: { asc: h1 }, H4: { asc: h4 }, D: { asc: dd }, M1: { asc: m1 } };
+    S.paxg = pxg;
+    S._offByGran = { D: 0 };
+    var A = { bt: { base: 'M5', label: 'M5' }, atrQ: atr14(m5), price: live,
+      sums: { M15: { ts: 0, layers: { 1: { lean: 'NETRAL' } } },
+              H1: { ts: 0, atr: atr14(h1), layers: { 1: { lean: 'NETRAL' } } },
+              M5: { layers: { 2: { lean: 'NETRAL' }, 4: { lean: 'NETRAL' } } } } };
+    var d = dtsSrCollect(A);
+    g('srBox').innerHTML = dtsSrPanelHtml(d, A);
+    g('status').innerHTML = 'Harga live <b>' + f2(live) + '</b> · ATR M5 ' + (A.atrQ || 0).toFixed(2) + ' · VP ' + (pxg ? 'PAXG OK' : 'PAXG gagal (tabel VP kosong)') + ' · candle Worker OANDA';
+    g('clock').textContent = wibHM(Date.now()) + ' WIB';
+  } catch (e) {
+    g('status').textContent = 'Gagal memuat: ' + e.message;
+  }
+}
+g('btnReload').onclick = load;
+load();
+</script>
+</body>
+</html>
