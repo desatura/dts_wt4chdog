@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview — Panel E6 Zona di samping Konsensus (Dody 4 Des 2026)</title>
+<style>
+  :root { --panel:#111827; --panel2:#1f2937; --line:#374151; --mut:#9ca3af; --grn:#34d399; --red:#f87171; --acc:#fbbf24; --grnbg:rgba(52,211,153,.14); --redbg:rgba(248,113,113,.12); --yelbg:rgba(245,158,11,.14); }
+  body { background:#0b1220; color:#e5e7eb; font:14px/1.5 system-ui, sans-serif; margin:0; padding:16px; }
+  h1 { font-size:18px; margin:0 0 4px; }
+  .sub { color:var(--mut); font-size:12px; margin-bottom:14px; }
+  .card { border:1px solid var(--line); border-radius:12px; background:var(--panel); padding:12px 14px; margin:10px 0; }
+  .duo { display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:start; }
+  @media (max-width: 900px) { .duo { grid-template-columns:1fr; } }
+  .mapcard { margin:0 0 14px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--panel); }
+  .pn-h { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .pn-tag { font-size:11px; font-weight:800; letter-spacing:1px; color:var(--acc); }
+  .pn-time { font-size:11px; color:var(--mut); }
+  .sm { border:1px solid var(--line); border-left:5px solid var(--acc); border-radius:12px; background:var(--panel); padding:12px 14px; margin:6px 0 14px; }
+  .sm-b { border-left-color:var(--grn); background:linear-gradient(90deg,var(--grnbg),transparent 65%),var(--panel); }
+  .sm-s { border-left-color:var(--red); background:linear-gradient(90deg,var(--redbg),transparent 65%),var(--panel); }
+  .sm-w { border-left-color:var(--acc); background:linear-gradient(90deg,var(--yelbg),transparent 65%),var(--panel); }
+  .sm-top { display:flex; align-items:center; gap:12px; }
+  .sm-ar { font-size:36px; line-height:1; font-weight:800; }
+  .sm-dir { font-size:clamp(20px,5vw,28px); font-weight:800; letter-spacing:.5px; line-height:1.1; }
+  .sm-dir small { font-size:11px; opacity:.7; letter-spacing:1px; }
+  .sm-st { font-size:13px; font-weight:700; margin-top:3px; }
+  .sm-g { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:12px 0 8px; }
+  .sm-g div { background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:7px 4px; text-align:center; }
+  .sm-g span { display:block; font-size:9px; letter-spacing:1px; color:var(--mut); }
+  .sm-g b { font-size:clamp(14px,3.8vw,19px); }
+  .sm-sub { font-size:11px; color:var(--mut); }
+  .sm-why { font-size:11.5px; color:var(--mut); line-height:1.55; margin-top:4px; }
+  .sm-why b { color:#e5e7eb; }
+  .sm-c { margin-top:8px; display:flex; flex-wrap:wrap; gap:5px; }
+  .sm-c i { font-style:normal; font-size:11px; border-radius:10px; padding:2px 8px; border:1px solid var(--line); background:var(--panel2); }
+  .sm-c i.ok { color:var(--grn); border-color:var(--grn); }
+  .sm-c i.bad { color:var(--red); border-color:var(--red); }
+  .lv-tbl { width:100%; border-collapse:collapse; font-size:12px; margin:2px 0 10px; }
+  .lv-tbl td { padding:4px 6px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  .lv-tbl td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .lv-tbl td.mut { color:var(--mut); }
+  .lv-tbl tr.up td b { color:var(--grn); }
+  .lv-tbl tr.down td b { color:var(--red); }
+  .lv-tbl tr.up:not(.inzone) td { background:var(--grnbg); }
+  .lv-tbl tr.down:not(.inzone) td { background:var(--redbg); }
+  .lv-tbl tr.inzone td { background:#facc15; font-weight:700; }
+  .lv-tbl tr.inzone.up td, .lv-tbl tr.inzone.up td b { color:#166534; }
+  .lv-tbl tr.inzone.down td, .lv-tbl tr.inzone.down td b { color:#991b1b; }
+  .g { color:var(--grn); } .r { color:var(--red); }
+  button { background:var(--panel2); color:#e5e7eb; border:1px solid var(--line); border-radius:8px; padding:6px 12px; font-size:12px; cursor:pointer; margin:2px; }
+  button.on { border-color:var(--acc); color:var(--acc); font-weight:700; }
+  button:disabled { opacity:.4; cursor:default; }
+  .note { font-size:12px; color:var(--mut); }
+  .note b { color:#e5e7eb; }
+  .ok { color:var(--grn); } .bad { color:var(--red); }
+</style>
+</head>
+<body>
+<h1>Preview — Panel E6 Zona di samping Konsensus</h1>
+<div class="sub">PREVIEW, belum live. Panel kiri = Konsensus (DEMO — voter contoh, dihitung fungsi <b>knBuild</b> verbatim dari dts.html staging). Panel kanan = E6 Zona, dihitung LANGSUNG dari candle OANDA M15 live (Worker) dengan fungsi <b>dtsE6*</b> verbatim dari staging. test-e6-panel.js lolos (paritas preview↔staging dicek). Simulator: ubah harga tanpa menunggu sentuhan sungguhan.</div>
+
+<div class="card">
+  <b>Mode data E6:</b>
+  <button id="bLive" onclick="setMode('live')">Live (OANDA Worker)</button>
+  <button id="bContoh" onclick="setMode('contoh')">Contoh nyata — state paper 4 Des 08:48</button><br><br>
+  <b>Simulator harga:</b>
+  <button id="bBuy" onclick="simTouch('BUY')">Sentuh zona BUY terdekat</button>
+  <button id="bSell" onclick="simTouch('SELL')">Sentuh zona SELL terdekat</button>
+  <button id="bTp" onclick="simTo('TP')">Harga → TP</button>
+  <button id="bSl" onclick="simTo('SL')">Harga → SL</button>
+  <button id="bReset" onclick="simReset()">Reset ke harga live</button>
+  <div class="note" id="simNote" style="margin-top:6px"></div>
+</div>
+
+<div class="duo">
+  <section class="mapcard" id="knCard"><div class="sm-why">Memuat konsensus demo…</div></section>
+  <section class="mapcard" id="e6Card"><div class="sm-why">Memuat zona M15…</div></section>
+</div>
+
+<div class="card note" id="vsLine"></div>
+
+<div class="card note">
+  <b>Yang berubah di halaman (staging, belum live):</b> panel baru <b>#e6Box</b> tepat di bawah panel Konsensus (#knBox) — isinya zona M15 terdekat di atas/di bawah harga + sinyal E6 aktif bila ada + satu baris perbandingan vs vonis Konsensus + statistik paper-test (capped &amp; nocap). Panel Konsensus TIDAK diubah; daemon, gate F6, CAP, Swing P1, rezim, skor, dan semua call tidak berubah — ini murni tampilan.<br>
+  <b>Yang TIDAK berubah:</b> dts.html live (staging saja), Konsensus, daemon, paper runner. Angka paper-test di panel masih <b>snapshot 4 Des 2026 08:54 WIB</b> (runner jalan sejak 08:46 WIB, 0 trade tertutup) — begitu jurnal gabungan memublikasikan <b>paper-e6-zone-capped-last.json</b> + <b>paper-e6-zone-nocap-last.json</b> ke Pages, panel membaca angka live-nya sendiri (tanpa ubah kode lagi).<br>
+  <b>Angka verifikasi backtest (zone-e6-tune-backtest-2026-12-04.md):</b> TP2 I0.25 CAPPED IS PF 1,71 (n=293) / OOS PF 3,10 (n=598), DD 8,6/6,6R, WF 6/6, MC p5 OOS 2,68; NOCAP IS 1,86 (n=376) / OOS 3,53 (n=1.091), DD 9,7/8,6R. Zona = cluster swing M15 trailing 512 bar; tol bust 0,25&times; ATR14 M15; SL intrabar di batas bust; TP 2R; TIME exit close bar ke-12; spread $0,32. Median trade ditahan 15 menit, maks 3 jam, tidak ada yang menginap.<br>
+  <b>Catatan simulator:</b> harga simulasi hanya menggerakkan panel ini — paper runner tetap memakai close bar M15 asli. Hasil simulasi dihitung rumus paper yang sama: R = (gross − $0,32) / risiko.
+</div>
+
+<script>
+/* ── util (sama seperti dts.html) ── */
+function f2(x) { return Number(x).toFixed(2); }
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function wibHM(ms) {
+  try {
+    return new Date(ms).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false }).replace('.', ':');
+  } catch (e) { return '--:--'; }
+}
+var PC = { tag: 'XAUUSD · PREVIEW' };
+var KNC = { col: '#1a237e', minAgree: 3, minShare: 0.6 };
+function dtsRegimeChipHtml(A) { return ''; } /* preview: tanpa chip rezim */
+
+/* ── VERBATIM dari dts.html staging (knBuild + kartu konsensus) ── */
+function knBuild(px, atr, list, prr){   /* agregasi murni — diuji unit dengan data sintetis */
+  var rows = [], buy = 0, sell = 0, nU = 0, i, w;
+  for (i = 0; i < list.length; i++){
+    var it = list[i];
+    if (it.usable){
+      w = (0.5 + 0.5 * Math.max(0, Math.min(100, it.score)) / 100) * (it.confirmed ? 1 : 0.6);
+      it.w = w;
+      if (it.side === 'BUY') buy += w; else sell += w;
+      nU++;
+    }
+    rows.push(it);
+  }
+  var side = buy > sell ? 'BUY' : sell > buy ? 'SELL' : null, total = buy + sell, d = side ? (side === 'BUY' ? 1 : -1) : 0;
+  var agree = side ? rows.filter(function(r){ return r.usable && r.side === side; }) : [];
+  var nA = agree.length, wA = 0, sumE = 0;
+  agree.forEach(function(r){ wA += r.w; sumE += r.entry * r.w; });
+  var res = { rows: rows, side: side, votes: { buy: buy, sell: sell, total: total }, nUsable: nU, nAgree: nA, share: total > 0 ? wA / total : 0, px: px, setup: null };
+  if (!side || !nA) return res;
+  var ens = agree.map(function(r){ return r.entry; }), sls = agree.map(function(r){ return r.sl; }), tps = agree.map(function(r){ return r.tp; });
+  var eLo = Math.min.apply(null, ens), eHi = Math.max.apply(null, ens), ideal = sumE / wA;
+  var sl = d > 0 ? Math.min.apply(null, sls) : Math.max.apply(null, sls);
+  var st = tps.slice().sort(function(a, b){ return a - b; });
+  var tp = d > 0 ? st[Math.floor((st.length - 1) / 2)] : st[Math.ceil((st.length - 1) / 2)];
+  var tp2 = d > 0 ? Math.max.apply(null, tps) : Math.min.apply(null, tps);
+  var risk = Math.abs(ideal - sl);
+  if (!(risk > 0)){ res.reason = 'risk ≤ 0 (SL engine setuju tidak berada di sisi yang benar dari entry ideal)'; return res; }
+  var rr1 = Math.abs(tp - ideal) / risk, rr2 = Math.abs(tp2 - ideal) / risk;
+  var slHit = (px - sl) * d <= 0, hitTp = (px - tp) * d >= 0, near = Math.abs(px - ideal) <= atr * 1.2;
+  var majorOk = nA >= KNC.minAgree || (nA >= 2 && nU <= 3);
+  var gate = Math.max(1.3, prr || 2), lowrr = rr1 < gate;
+  var sc = 30 + res.share * 35 + nA * 6 + (lowrr ? 0 : 10) + (near ? 6 : 0) + (majorOk ? 5 : 0);
+  if (slHit || hitTp) sc = Math.min(sc, 25);
+  var status;
+  if (slHit) status = 'GAGAL — harga sudah di balik SL konsensus ' + f2(sl);
+  else if (hitTp) status = 'TERLEWAT — target median ' + f2(tp) + ' sudah tersentuh tanpa entry';
+  else if (!majorOk) status = 'MENUNGGU — mayoritas belum cukup: ' + nA + '/' + nU + ' engine setuju (butuh ≥ ' + KNC.minAgree + ', atau ≥ 2 bila engine aktif ≤ 3)';
+  else if (lowrr) status = 'WAIT — RR 1:' + rr1.toFixed(2) + ' < 1:' + gate + ' → JANGAN ENTRY';
+  else status = (near ? 'VALID — ' : 'SIAP — ') + nA + '/' + nU + ' engine setuju ' + side + ' (bobot ' + Math.round(res.share * 100) + '%)' + (near ? ' & harga dekat entry ideal' : ' — tunggu harga masuk koridor');
+  var q = function(v){ var m = Math.pow(10, px >= 20 ? 1 : 5); return Math.round(v * m) / m; };
+  var aksi = (side === 'SELL' ? 'AKSI: mayoritas SELL → pasang SELL LIMIT ' : 'AKSI: mayoritas BUY → pasang BUY LIMIT ') + f2(ideal) +
+    ' (koridor ' + f2(eLo) + '–' + f2(eHi) + '), SL ' + f2(sl) + ' (paling protektif), TP1 ' + f2(tp) + ' RR 1:' + rr1.toFixed(2) +
+    ' · TP2 ' + f2(tp2) + ' RR 1:' + rr2.toFixed(2) + '. Batalkan bila harga close di ' + (side === 'SELL' ? 'atas' : 'bawah') + ' SL.';
+  if (eHi - eLo > atr * 2) aksi += ' Catatan: koridor lebar (' + f2(eHi - eLo) + ') — entry engine tidak berkerumun, pegang entry ideal (rata-rata tertimbang).';
+  res.setup = { side: side, dir: d, kind: 'KN ' + side + ' ' + nA + '/' + nU, entry: ideal, sl: sl, tp: tp, tp2: tp2, rr: rr1, rr2: rr2, risk: risk,
+    eLo: eLo, eHi: eHi, votes: res.votes, nAgree: nA, nUsable: nU, share: res.share, agree: agree,
+    confirmed: majorOk && !slHit && !hitTp && !lowrr, failed: slHit, missed: hitTp, near: near, majorOk: majorOk, lowrr: lowrr, gate: gate,
+    status: status, aksi: aksi, score: Math.max(0, Math.min(100, Math.round(sc))), abs: side + '|' + q(ideal) + '|' + q(sl), px: px };
+  return res;
+}
+function dtsKnScore(rr) {
+  if (rr == null || !isFinite(rr)) return 75;
+  return Math.max(0, Math.min(100, 75 + Math.min(20, (rr - 2) * 10)));
+}
+function dtsKnShortStatus(res) {
+  /* Label status pendek untuk kartu (tampilan saja): knBuild tetap memakai
+     string panjangnya verbatim dari snd.html; di sini hanya dipendekkan.
+     GAGAL/TERLEWAT tidak dipetakan — ditampilkan mentah (peringatan penting). */
+  if (!res.setup) return 'Seri &mdash; bobot BUY = SELL, belum ada arah mayoritas';
+  var s = res.setup.status || '', share = Math.round(res.share * 100);
+  if (s.indexOf('VALID') === 0) return '✅ VALID &mdash; ' + res.nAgree + '/' + res.nUsable + ' setuju &middot; bobot ' + share + '%';
+  if (s.indexOf('SIAP') === 0) return '✅ SIAP &mdash; ' + res.nAgree + '/' + res.nUsable + ' setuju &middot; tunggu harga masuk koridor';
+  if (s.indexOf('MENUNGGU') === 0) return '⏳ Menunggu &mdash; ' + res.nAgree + '/' + res.nUsable + ' setuju (butuh &ge;3)';
+  if (s.indexOf('WAIT') === 0) return '⏳ Tunggu &mdash; RR 1:' + (res.setup.rr != null ? res.setup.rr.toFixed(2) : '&mdash;') + ' < 1:2';
+  return esc(s);
+}
+function dtsKnCardHtml(res, tm, A) {
+  var tf = (A && A.bt) ? (A.bt.label || A.bt.base) : '';
+  var dir = res.side;
+  var smCls = dir === 'BUY' ? 'sm-b' : dir === 'SELL' ? 'sm-s' : 'sm-w';
+  var h = '<div class="sm ' + smCls + '"><div class="pn-h"><span class="pn-tag">KONSENSUS &middot; DTS</span><span class="pn-time">' + esc(PC.tag) + ' &middot; ' + esc(tf) + ' &middot; ' + wibHM(Date.now()) + ' WIB &middot; ' + res.nAgree + '/' + res.nUsable + ' setuju</span>' + dtsRegimeChipHtml(A) + '</div>';
+  if (!res.nUsable) {
+    h += '<div class="sm-why">Belum ada voter &mdash; semua sumber masih NO TRADE / menunggu.</div>';
+    return h + '</div>';
+  }
+  var st = dtsKnShortStatus(res);
+  var col = dir === 'BUY' ? 'g' : dir === 'SELL' ? 'r' : 'y';
+  var arrow = dir === 'BUY' ? '&#8599;' : dir === 'SELL' ? '&#8600;' : '&bull;';
+  var share = Math.round(res.share * 100);
+  h += '<div class="sm-top"><div class="sm-ar ' + col + '">' + arrow + '</div><div><div class="sm-dir ' + col + '">' + (dir || '&mdash;') + ' <small>' + share + '% bobot &middot; skor ' + (res.setup ? res.setup.score : '&mdash;') + '</small></div><div class="sm-st">' + st + '</div></div></div>';
+  if (res.setup) {
+    var s = res.setup;
+    h += '<div class="sm-g"><div><span>ENTRY IDEAL</span><b>' + f2(s.entry) + '</b></div><div><span>STOP LOSS</span><b class="r">' + f2(s.sl) + '</b></div><div><span>TARGET 1</span><b class="g">' + f2(s.tp) + '</b></div></div>';
+    h += '<div class="sm-sub">Koridor ' + f2(s.eLo) + '&ndash;' + f2(s.eHi) + ' &middot; TP2 ' + f2(s.tp2) + ' &middot; RR 1:' + s.rr.toFixed(2) + '</div>';
+    /* Penjelasan dipendekkan (Dody 1 Des 2026): aksi panjang dihapus — angkanya sudah di grid
+       di atas; yang tersisa cuma pembatalan + catatan koridor lebar. */
+    var wide = A && A.atrQ > 0 && (s.eHi - s.eLo) > A.atrQ * 2;
+    h += '<div class="sm-why">Batal bila close ' + (dir === 'BUY' ? 'di bawah' : 'di atas') + ' SL.' + (wide ? ' Koridor lebar &mdash; pegang entry ideal.' : '') + '</div>';
+  }
+  var chips = res.rows.map(function (r) {
+    if (!r.usable) return r.blocked ? '<i class="bad">' + esc(r.name) + ' diblokir &middot; ' + esc(r.blockedReason || '') + '</i>' : '<i>' + esc(r.name) + ' &mdash;</i>';
+    var cls = (res.side && r.side === res.side) ? 'ok' : 'bad';
+    var wPct = res.votes.total > 0 ? Math.round((r.w / res.votes.total) * 100) : 0;
+    return '<i class="' + cls + '">' + esc(r.name) + ' ' + r.side + ' &middot; ' + wPct + '%' + (r.confirmed ? '' : ' (tunggu)') + '</i>';
+  }).join('');
+  h += '<div class="sm-c">' + chips + '</div>';
+  var against = res.rows.filter(function (r) { return r.usable && res.side && r.side !== res.side; });
+  if (against.length) h += '<div class="sm-why">Melawan: ' + against.map(function (r) { return esc(r.name) + ' ' + r.side; }).join(', ') + ' &mdash; konsensus penguat arah, bukan jaminan.</div>';
+  if (tm) {
+    h += '<div class="sm-why">&#129522; ' + esc(tm.verdict) + ' &middot; ' + tm.rating + ' (' + tm.score + ')</div>';
+    /* Magnet + dinding digabung satu baris; notes teknis + alasan RR panjang dibuang (Dody 1 Des 2026). */
+    var mb = [];
+    if (tm.magnets.length) mb.push('Magnet: ' + tm.magnets.slice(0, 3).map(function (m) { return f2(m.px); }).join(', '));
+    if (tm.blockers.length) mb.push('Dinding: ' + tm.blockers.slice(0, 3).map(function (b) { return f2(b.px); }).join(', '));
+    if (mb.length) h += '<div class="sm-why">&#129522; ' + mb.join(' &middot; ') + '</div>';
+    if (tm.rrInv) h += '<div class="sm-why">&#9888;&#65039; RR terbalik (TP1 lebih dekat dari SL)</div>';
+  }
+  return h + '</div>';
+}
+
+/* ── VERBATIM dari dts.html staging (paritas dicek test-e6-panel.js) ── */
+function dtsE6Atr(bars, n) {
+  n = n || 14;
+  var m = bars.length, out = new Array(m), tr = new Array(m), i, sum = 0;
+  for (i = 0; i < m; i++) {
+    var pc = i === 0 ? bars[0].c : bars[i - 1].c;
+    tr[i] = Math.max(bars[i].h - bars[i].l, Math.abs(bars[i].h - pc), Math.abs(bars[i].l - pc));
+  }
+  for (i = 0; i < m; i++) { sum += tr[i]; if (i >= n) sum -= tr[i - n]; out[i] = sum / Math.min(i + 1, n); }
+  return out;
+}
+function dtsE6UpperBound(arr, x) {
+  var lo = 0, hi = arr.length, mid;
+  while (lo < hi) { mid = (lo + hi) >> 1; if (arr[mid] <= x) lo = mid + 1; else hi = mid; }
+  return lo;
+}
+function dtsE6Swings(segH, segL) {
+  var sh = [], sl = [], i, j, isH, isL;
+  for (i = 3; i < segH.length - 3; i++) {
+    isH = true; isL = true;
+    for (j = i - 3; j <= i + 3; j++) {
+      if (j === i) continue;
+      if (!(segH[i] >= segH[j])) isH = false;
+      if (!(segL[i] <= segL[j])) isL = false;
+      if (!isH && !isL) break;
+    }
+    if (isH) sh.push(segH[i]);
+    if (isL) sl.push(segL[i]);
+  }
+  return { sh: sh, sl: sl };
+}
+function dtsE6Cluster(vals, gap) {
+  var s = vals.slice().sort(function (a, b) { return a - b; });
+  var groups = [], grp = [s[0]], k, sum, i;
+  for (k = 1; k < s.length; k++) {
+    if (s[k] - grp[grp.length - 1] <= gap) grp.push(s[k]);
+    else { groups.push(grp); grp = [s[k]]; }
+  }
+  groups.push(grp);
+  return groups.map(function (g) {
+    sum = 0; for (i = 0; i < g.length; i++) sum += g[i];
+    return { v: sum / g.length, kon: g.length, lo: g[0], hi: g[g.length - 1] };
+  });
+}
+function dtsE6Build(m15, atr15, h1, atr1) {
+  var r = m15.length, lo = Math.max(0, r - E6Z.WIN), i;
+  var segH = [], segL = [], segC = [];
+  for (i = lo; i < r; i++) { segH.push(m15[i].h); segL.push(m15[i].l); segC.push(m15[i].c); }
+  var atr15r = r > 0 ? atr15[r - 1] : 3.0;
+  var tol = E6Z.TOL_ATR * atr15r;
+  var h1T = h1.map(function (b) { return b.t; });
+  var h1i = dtsE6UpperBound(h1T, m15[r - 1].t - 45 * 60e3) - 1;
+  var atr1r = h1i >= 0 ? atr1[h1i] : 15.0;
+  var gap = Math.max(3.0, 0.4 * atr1r);
+  var px = segC[segC.length - 1];
+  var sw = dtsE6Swings(segH, segL), sh = sw.sh, sl = sw.sl;
+  function maxH(a) { return a.reduce(function (m, v) { return v > m ? v : m; }, -Infinity); }
+  function minL(a) { return a.reduce(function (m, v) { return v < m ? v : m; }, Infinity); }
+  sh.push(maxH(segH.slice(-300)), maxH(segH.slice(-50)));
+  sl.push(minL(segL.slice(-300)), minL(segL.slice(-50)));
+  var v;
+  for (v = Math.floor(Math.floor(px - 150) / 25) * 25; v < Math.floor(px + 150); v += 25) {
+    if (Math.abs(v - px) < 150) (v < px ? sl : sh).push(v);
+  }
+  var zones = [];
+  var cl = dtsE6Cluster(sh.concat(sl), gap);
+  for (i = 0; i < cl.length; i++) {
+    var z = cl[i], lv = z.v, d = lv - px;
+    if (!(Math.abs(d) >= 1.0 && Math.abs(d) <= 8 * atr1r)) continue;
+    zones.push({ lv: lv, side: lv < px ? 'BUY' : 'SELL', lo: z.lo, hi: z.hi, kon: z.kon });
+  }
+  zones.sort(function (a, b) { return a.lv - b.lv; });
+  return { zones: zones, tol: tol, atr15: atr15r, atr1: atr1r, px: px, winBars: r - lo };
+}
+function dtsE6Signal(zones, tol, px, runBar) {
+  var below = null, above = null, i, z;
+  for (i = 0; i < zones.length; i++) {
+    z = zones[i];
+    if (z.lv <= px && (!below || z.lv > below.lv)) below = z;
+    if (z.lv > px && (!above || z.lv < above.lv)) above = z;
+  }
+  function sigFor(zz) {
+    if (!zz || !runBar || !(runBar.l <= zz.lv && zz.lv <= runBar.h)) return null;
+    var risk = tol, entry = zz.lv;
+    var sl = zz.side === 'BUY' ? entry - tol : entry + tol;
+    var tp = zz.side === 'BUY' ? entry + 2 * risk : entry - 2 * risk;
+    var busted = zz.side === 'BUY' ? px < zz.lv - tol : px > zz.lv + tol;
+    return { side: zz.side, lv: zz.lv, entry: entry, sl: sl, tp: tp, risk: risk, rr: 2, busted: busted, kon: zz.kon, lo: zz.lo, hi: zz.hi };
+  }
+  /* Sinyal dicari di SEMUA zona yang disentuh bar berjalan — bukan hanya
+     below/above menurut harga live: harga bisa sudah menembus zona (busted)
+     sehingga zona BUY kini berada DI ATAS harga, dan sebaliknya. */
+  var sigBuy = null, sigSell = null;
+  if (runBar) {
+    var touched = zones.filter(function (zz) { return runBar.l <= zz.lv && zz.lv <= runBar.h; });
+    touched.sort(function (a, b) { return Math.abs(a.lv - px) - Math.abs(b.lv - px); });
+    for (i = 0; i < touched.length; i++) {
+      var s = sigFor(touched[i]);
+      if (s && s.side === 'BUY' && !sigBuy) sigBuy = s;
+      if (s && s.side === 'SELL' && !sigSell) sigSell = s;
+    }
+  }
+  return { below: below, above: above, sigBuy: sigBuy, sigSell: sigSell, tol: tol };
+}
+function dtsE6PaperSnapshot() {
+  return {
+    at: '4 Des 2026 08:54 WIB',
+    capped: { key: 'capped', label: 'CAPPED (1 trade/hari)', n: 0, wins: 0, losses: 0, totalR: 0, pf: null, maxDD: 0, verdict: 'BELUM DINILAI', baseIS: 'PF 1,71 (n=293)', baseOOS: 'PF 3,10 (n=598)' },
+    nocap: { key: 'nocap', label: 'NOCAP', n: 0, wins: 0, losses: 0, totalR: 0, pf: null, maxDD: 0, verdict: 'BELUM DINILAI', baseIS: 'PF 1,86 (n=376)', baseOOS: 'PF 3,53 (n=1.091)' }
+  };
+}
+function dtsE6SnapFromLast(cap, nocap) {
+  if (!cap || !nocap || !cap.stats || !nocap.stats) return null;
+  var hard = dtsE6PaperSnapshot();
+  function v(x, h) {
+    return { key: h.key, label: h.label, n: x.stats.n, wins: x.stats.wins, losses: x.stats.losses, totalR: x.stats.totalR, pf: x.stats.profitFactor, maxDD: x.stats.maxDD, verdict: (x.verdict && x.verdict.status) || h.verdict, baseIS: h.baseIS, baseOOS: h.baseOOS };
+  }
+  return { at: wibHM(Date.parse(cap.runAt)) + ' WIB', live: true, capped: v(cap, hard.capped), nocap: v(nocap, hard.nocap) };
+}
+function dtsE6FetchJson(url, ms) {
+  return Promise.race([fetch(url, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }), new Promise(function (_, rej) { setTimeout(function () { rej(new Error('timeout')); }, ms || 5000); })]);
+}
+function dtsE6VsKn(knRes, sig) {
+  var e6side = null;
+  if (sig) {
+    if (sig.sigBuy && !sig.sigBuy.busted) e6side = 'BUY';
+    else if (sig.sigSell && !sig.sigSell.busted) e6side = 'SELL';
+  }
+  var k = 'Konsensus: ';
+  if (!knRes || !knRes.side) k += 'belum ada arah';
+  else k += knRes.side + ' ' + (knRes.setup ? knRes.setup.status.split(' ')[0] : '') + ' ' + knRes.nAgree + '/' + knRes.nUsable + ' setuju';
+  if (!e6side) return k + ' · E6: diam (tidak ada sentuhan zona)';
+  return k + ' · E6: ' + e6side + ' — ' + (knRes && knRes.side === e6side ? 'SEARAH ✅' : 'BERLAWANAN ⚠️');
+}
+function dtsE6Html(d, knRes) {
+  var snap = (d && d.snap) || dtsE6PaperSnapshot();
+  var sig = (d && d.sig) || null;
+  var act = (sig && sig.sigBuy && !sig.sigBuy.busted) ? sig.sigBuy : (sig && sig.sigSell && !sig.sigSell.busted) ? sig.sigSell : null;
+  var smCls = act ? (act.side === 'BUY' ? 'sm-b' : 'sm-s') : 'sm-w';
+  var h = '<div class="sm ' + smCls + '"><div class="pn-h"><span class="pn-tag">E6 ZONA &middot; TP2 I0.25</span><span class="pn-time">XAUUSD &middot; M15 &middot; ' + wibHM(Date.now()) + ' WIB &middot; PAPER-TEST</span></div>';
+  if (d && d.loading) { h += '<div class="sm-why">Memuat zona M15 (512 bar)…</div>'; return h + '</div>'; }
+  if (d && d.err) { h += '<div class="sm-why">Zona belum bisa dihitung: ' + esc(d.err) + ' — coba lagi beberapa saat.</div>'; return h + '</div>'; }
+  var px = d.live, tol = d.tol;
+  h += '<div class="sm-why">Harga <b>' + f2(px) + '</b> &middot; tol bust $' + tol.toFixed(2) + ' (0,25&times; ATR14 M15 ' + d.atr15.toFixed(2) + ') &middot; ATR H1 ' + d.atr1.toFixed(2) + ' &middot; ' + d.zones.length + ' zona &middot; sumber: ' + esc(d.src || 'OANDA Worker') + '</div>';
+  var belows = d.zones.filter(function (z) { return z.lv <= px; }).sort(function (a, b) { return b.lv - a.lv; }).slice(0, 2);
+  var aboves = d.zones.filter(function (z) { return z.lv > px; }).sort(function (a, b) { return a.lv - b.lv; }).slice(0, 2);
+  function zrow(z, tag) {
+    var touched = d.runBar && d.runBar.l <= z.lv && z.lv <= d.runBar.h;
+    var dist = z.lv - px;
+    return '<tr class="' + (z.side === 'BUY' ? 'up' : 'down') + (touched ? ' inzone' : '') + '"><td><b>' + tag + ' ' + f2(z.lv) + ' &middot; ' + z.side + '</b>' + (touched ? ' &middot; MENYENTUH' : '') + '</td><td class="num">' + f2(z.lv) + '</td><td class="num">' + (dist >= 0 ? '+' : '') + f2(dist) + '</td><td class="num mut">kon ' + (z.kon != null ? z.kon : '—') + '</td></tr>';
+  }
+  h += '<table class="lv-tbl">';
+  aboves.forEach(function (z) { h += zrow(z, 'R'); });
+  belows.forEach(function (z) { h += zrow(z, 'S'); });
+  h += '</table>';
+  if (act) {
+    h += '<div class="sm-g"><div><span>ENTRY (LIMIT)</span><b>' + f2(act.entry) + '</b></div><div><span>STOP LOSS</span><b class="r">' + f2(act.sl) + '</b></div><div><span>TARGET (2R)</span><b class="g">' + f2(act.tp) + '</b></div></div>';
+    h += '<div class="sm-sub">Sinyal ' + act.side + ' @ zona ' + f2(act.lv) + ' (kon ' + act.kon + ') &middot; risiko $' + act.risk.toFixed(2) + ' &middot; RR 1:2 &middot; TIME exit close bar ke-12</div>';
+    h += '<div class="sm-why">⏳ Sinyal sementara (display-only) — entry resmi tetap dari paper runner saat close bar M15 menyentuh zona.</div>';
+  } else if ((sig && sig.sigBuy && sig.sigBuy.busted) || (sig && sig.sigSell && sig.sigSell.busted)) {
+    var b = (sig.sigBuy && sig.sigBuy.busted) ? sig.sigBuy : sig.sigSell;
+    h += '<div class="sm-why">Zona ' + f2(b.lv) + ' disentuh tapi harga sudah di balik batas bust (' + (b.side === 'BUY' ? 'di bawah ' : 'di atas ') + f2(b.sl) + ') — tidak ada entry (nofill bust).</div>';
+  } else {
+    h += '<div class="sm-why">Tidak ada sentuhan zona saat ini — sinyal muncul saat bar M15 menyentuh zona terdekat.</div>';
+  }
+  h += '<div class="sm-why"><b>vs Konsensus:</b> ' + esc(dtsE6VsKn(knRes, sig)) + '</div>';
+  function prow(v) {
+    return '<tr><td><b>' + esc(v.label) + '</b></td><td class="num">n ' + v.n + ' &middot; PF ' + (v.pf == null ? '—' : v.pf) + ' &middot; total ' + (v.totalR >= 0 ? '+' : '') + v.totalR.toFixed(2) + 'R &middot; DD ' + v.maxDD + 'R</td><td class="num mut">' + esc(v.verdict) + '</td></tr>';
+  }
+  h += '<div class="sm-why"><b>PAPER-TEST</b> — ' + (snap.live ? 'angka live ' + esc(snap.at) + ' (dari jurnal gabungan)' : 'snapshot ' + esc(snap.at) + ' (angka live menyusul saat jurnal gabungan memublikasikan state paper)') + '</div>';
+  h += '<table class="lv-tbl">' + prow(snap.capped) + prow(snap.nocap) + '</table>';
+  h += '<div class="sm-why">Baseline backtest — CAPPED: IS ' + esc(snap.capped.baseIS) + ' / OOS ' + esc(snap.capped.baseOOS) + ' &middot; NOCAP: IS ' + esc(snap.nocap.baseIS) + ' / OOS ' + esc(snap.nocap.baseOOS) + '. Penilaian setelah ≥20 trade &amp; ≥4 minggu; lolos bila PF ≥1,2, totalR &gt;0, DD ≤15R.</div>';
+  return h + '</div>';
+}
+
+/* ── data live: Worker OANDA (pendekatan yang sama dengan workerCandles dts.html) ── */
+var WORKER = 'https://dts-oanda-worker.hanjakal.workers.dev/';
+var BIN_HOSTS = ['https://api.binance.com', 'https://api1.binance.com', 'https://api2.binance.com'];
+function fetchTimeout(url, ms) {
+  var c = new AbortController();
+  var t = setTimeout(function () { c.abort(); }, ms || 8000);
+  return fetch(url, { signal: c.signal }).finally(function () { clearTimeout(t); });
+}
+async function workerCandles(gran, count) {
+  var r = await fetchTimeout(WORKER + '?instrument=XAU_USD&granularity=' + gran + '&count=' + count + '&price=M&candles=1&t=' + Date.now(), 9000);
+  var d = await r.json();
+  var arr = Array.isArray(d) ? d : (d && Array.isArray(d.candles) ? d.candles : null);
+  if (!arr || arr.length < 12) throw new Error('Worker belum menyediakan candle');
+  var out = arr.filter(function (x) { return !!x; }).map(function (x) {
+    var m = x.mid || x, t = x.time != null ? Date.parse(x.time) : (+x.t > 1e12 ? +x.t : +x.t * 1000);
+    return { t: t, o: +m.o, h: +m.h, l: +m.l, c: +m.c, v: +(x.volume != null ? x.volume : x.v || 0), complete: x.complete };
+  }).filter(function (c) { return isFinite(c.t) && c.o > 0 && c.h >= c.l && c.c > 0; });
+  out.sort(function (a, b) { return a.t - b.t; });
+  return out.filter(function (c) { return c.complete !== false; });
+}
+async function binanceKlines(gran, count) {
+  var intv = { M15: '15m', H1: '1h' }[gran];
+  var lastErr = null;
+  for (var i = 0; i < BIN_HOSTS.length; i++) {
+    try {
+      var r = await fetchTimeout(BIN_HOSTS[i] + '/api/v3/klines?symbol=PAXGUSDT&interval=' + intv + '&limit=' + count, 7000);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      var kk = await r.json();
+      return kk.map(function (x) { return { t: +x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4], v: +(x[5] || 0), complete: true }; });
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error('Binance gagal');
+}
+
+/* ── contoh nyata: armed zones dari paper-e6-zone-capped-state.json, 4 Des 08:48 WIB ── */
+var CONTOH = {
+  zones: [
+    { lv: 3629.89, side: 'BUY', lo: 3552.14, hi: 3704.49, kon: null },
+    { lv: 3720.44, side: 'BUY', lo: 3715.87, hi: 3725, kon: null },
+    { lv: 3774.62, side: 'SELL', lo: 3766.31, hi: 3778.11, kon: null },
+    { lv: 3800, side: 'SELL', lo: 3800, hi: 3800, kon: null },
+    { lv: 3825, side: 'SELL', lo: 3825, hi: 3825, kon: null },
+    { lv: 3850, side: 'SELL', lo: 3850, hi: 3850, kon: null },
+    { lv: 3875, side: 'SELL', lo: 3875, hi: 3875, kon: null }
+  ],
+  tol: 1.764, atr15: 7.06, atr1: 15, px: 3734.755, lastClose: 3734.755,
+  src: 'state paper 4 Des 08:48 WIB'
+};
+
+/* ── state preview ── */
+var MODE = 'live';
+var LIVE = { zones: null, tol: null, atr15: null, atr1: null, px: null, lastClose: null, src: null, err: null, loaded: false };
+var SIM = { px: null, note: '' };
+var SNAP_LIVE = null; /* snapshot paper live dari -last.json bila sudah dipublikasi ke Pages */
+async function loadSnap() {
+  try {
+    var cap = await dtsE6FetchJson('paper-e6-zone-capped-last.json');
+    var nocap = await dtsE6FetchJson('paper-e6-zone-nocap-last.json');
+    var s = dtsE6SnapFromLast(cap, nocap);
+    if (s) { SNAP_LIVE = s; renderAll(); }
+  } catch (e) { /* belum dipublikasi — panel pakai snapshot hardcoded */ }
+}
+
+function demoVoters(px) {
+  return [
+    { name: 'Gate 6', usable: true, confirmed: true, side: 'SELL', entry: px - 2, sl: px + 5, tp: px - 18, score: 80 },
+    { name: 'Reversal', usable: true, confirmed: true, side: 'SELL', entry: px - 1, sl: px + 5, tp: px - 17, score: 78 },
+    { name: 'Break', usable: true, confirmed: true, side: 'SELL', entry: px - 3, sl: px + 3, tp: px - 16, score: 82 },
+    { name: 'Swing', usable: false, confirmed: false, side: null, entry: null, sl: null, tp: null, score: 0 },
+    { name: 'SMC Struktur', usable: true, confirmed: false, side: 'BUY', entry: px + 4, sl: px - 3, tp: px + 12, score: 77 },
+    { name: 'SMC Sweep', usable: false, confirmed: false, side: null, entry: null, sl: null, tp: null, score: 0 }
+  ];
+}
+function curData() {
+  if (MODE === 'contoh') {
+    return { zones: CONTOH.zones, tol: CONTOH.tol, atr15: CONTOH.atr15, atr1: CONTOH.atr1, px: CONTOH.px, live: SIM.px != null ? SIM.px : CONTOH.px, lastClose: CONTOH.lastClose, src: CONTOH.src };
+  }
+  if (!LIVE.loaded) return null;
+  return { zones: LIVE.zones, tol: LIVE.tol, atr15: LIVE.atr15, atr1: LIVE.atr1, px: LIVE.px, live: SIM.px != null ? SIM.px : LIVE.px, lastClose: LIVE.lastClose, src: LIVE.src };
+}
+function renderAll() {
+  var d = curData();
+  var knHtml = '<div class="sm-why">Konsensus demo belum bisa dihitung (butuh harga).</div>';
+  var knRes = null;
+  var pxForKn = d ? d.live : null;
+  if (pxForKn != null) {
+    knRes = knBuild(pxForKn, d ? d.atr15 : 5, demoVoters(pxForKn), 2.0);
+    knHtml = dtsKnCardHtml(knRes, null, { bt: { label: 'M15', base: 'M15' }, atrQ: d ? d.atr15 : 5 });
+    knHtml += '<div class="sm-why">⚠️ DEMO — voter contoh (bukan konsensus live halaman). Dipakai supaya perbandingan vs E6 bisa dilihat di preview ini.</div>';
+  }
+  document.getElementById('knCard').innerHTML = knHtml;
+  var e6El = document.getElementById('e6Card');
+  if (!d) {
+    e6El.innerHTML = dtsE6Html({ err: LIVE.err || 'memuat…' }, knRes);
+  } else {
+    var runBar = { o: d.lastClose, h: Math.max(d.lastClose, d.live), l: Math.min(d.lastClose, d.live), c: d.live };
+    var sig = dtsE6Signal(d.zones, d.tol, d.live, runBar);
+    var dd = { zones: d.zones, tol: d.tol, atr15: d.atr15, atr1: d.atr1, px: d.px, live: d.live, runBar: runBar, sig: sig, src: d.src, t: Date.now(), snap: SNAP_LIVE || undefined };
+    e6El.innerHTML = dtsE6Html(dd, knRes);
+    var act = (sig.sigBuy && !sig.sigBuy.busted) ? sig.sigBuy : (sig.sigSell && !sig.sigSell.busted) ? sig.sigSell : null;
+    var vs = '<b>Perbandingan (harga ' + f2(d.live) + '):</b> ' + esc(dtsE6VsKn(knRes, sig));
+    if (SIM.note) vs += '<br>' + SIM.note;
+    if (act && SIM.px != null) vs += '<br>Sinyal aktif: ' + act.side + ' entry ' + f2(act.entry) + ' · SL ' + f2(act.sl) + ' · TP ' + f2(act.tp) + ' · RR 1:2';
+    document.getElementById('vsLine').innerHTML = vs;
+  }
+  document.getElementById('bLive').classList.toggle('on', MODE === 'live');
+  document.getElementById('bContoh').classList.toggle('on', MODE === 'contoh');
+  document.getElementById('simNote').innerHTML = SIM.px != null
+    ? 'SIMULASI AKTIF — harga digeser ke <b>' + f2(SIM.px) + '</b> (bukan harga live). Panel Konsensus demo + E6 dihitung ulang dari harga simulasi.'
+    : (MODE === 'contoh' ? 'Mode contoh nyata — zona + harga dari state paper runner 4 Des 08:48 WIB.' : 'Mode live — zona dihitung dari candle OANDA Worker.');
+}
+async function loadLive() {
+  try {
+    var m15 = await workerCandles('M15', 620);
+    var h1 = await workerCandles('H1', 400);
+    var src = 'OANDA Worker';
+    var b = dtsE6Build(m15, dtsE6Atr(m15, 14), h1, dtsE6Atr(h1, 14));
+    LIVE = { zones: b.zones, tol: b.tol, atr15: b.atr15, atr1: b.atr1, px: b.px, lastClose: m15[m15.length - 1].c, src: src, err: null, loaded: true };
+  } catch (e1) {
+    try {
+      var m15b = await binanceKlines('M15', 620);
+      var h1b = await binanceKlines('H1', 400);
+      var b2 = dtsE6Build(m15b, dtsE6Atr(m15b, 14), h1b, dtsE6Atr(h1b, 14));
+      LIVE = { zones: b2.zones, tol: b2.tol, atr15: b2.atr15, atr1: b2.atr1, px: b2.px, lastClose: m15b[m15b.length - 1].c, src: 'PAXG (fallback Binance, bukan OANDA)', err: null, loaded: true };
+    } catch (e2) {
+      LIVE.err = 'Worker OANDA gagal (' + (e1 && e1.message ? e1.message : e1) + ') + fallback PAXG gagal — coba lagi atau pakai mode contoh nyata.';
+      LIVE.loaded = false;
+      MODE = 'contoh';
+    }
+  }
+  SIM = { px: null, note: '' };
+  renderAll();
+}
+function setMode(m) {
+  MODE = m;
+  SIM = { px: null, note: '' };
+  if (m === 'live' && !LIVE.loaded) { renderAll(); loadLive(); return; }
+  renderAll();
+}
+function nearestZone(side) {
+  var d = curData();
+  if (!d) return null;
+  var px = d.live;
+  var cands = d.zones.filter(function (z) { return side === 'BUY' ? z.lv <= px : z.lv > px; });
+  if (!cands.length) return null;
+  cands.sort(function (a, b) { return Math.abs(a.lv - px) - Math.abs(b.lv - px); });
+  return cands[0];
+}
+function simTouch(side) {
+  var z = nearestZone(side);
+  if (!z) { SIM.note = 'Tidak ada zona ' + side + ' yang bisa disentuh.'; renderAll(); return; }
+  SIM.px = z.lv;
+  SIM.note = 'SIMULASI: harga digeser menyentuh zona ' + side + ' <b>' + f2(z.lv) + '</b> — panel menunjukkan sinyal E6 yang akan muncul.';
+  renderAll();
+}
+function simTo(target) {
+  var d = curData();
+  if (!d) return;
+  var runBar = { o: d.lastClose, h: Math.max(d.lastClose, d.live), l: Math.min(d.lastClose, d.live), c: d.live };
+  var sig = dtsE6Signal(d.zones, d.tol, d.live, runBar);
+  var act = (sig.sigBuy && !sig.sigBuy.busted) ? sig.sigBuy : (sig.sigSell && !sig.sigSell.busted) ? sig.sigSell : null;
+  if (!act) { SIM.note = 'Tidak ada sinyal aktif — sentuh dulu zona BUY/SELL terdekat.'; renderAll(); return; }
+  var pxT = target === 'TP' ? act.tp : act.sl;
+  var gross = target === 'TP' ? 2 * act.risk : -act.risk;
+  var r = (gross - 0.32) / act.risk;
+  SIM.px = pxT;
+  SIM.note = 'SIMULASI HASIL: <b class="' + (r >= 0 ? 'ok' : 'bad') + '">' + target + ' kena ' + (r >= 0 ? '+' : '') + r.toFixed(2) + 'R</b> (gross ' + (target === 'TP' ? '+2,00R' : '−1,00R') + ' − spread $0,32, risiko $' + act.risk.toFixed(2) + '). Ini rumus paper yang sama — bukan hasil sungguhan.';
+  renderAll();
+}
+function simReset() {
+  SIM = { px: null, note: '' };
+  renderAll();
+}
+renderAll();
+loadLive();
+loadSnap();
+</script>
+</body>
+</html>
