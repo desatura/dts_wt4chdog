@@ -1,12 +1,12 @@
 {
  "version": 1,
- "generated": "2026-12-03 12:14 WIB",
+ "generated": "2026-12-04 08:30 WIB",
  "source": "live-call-journal.json",
- "n_trades": 64,
- "n_r_known": 58,
- "win_rate_pct": 34.4,
+ "n_trades": 72,
+ "n_r_known": 66,
+ "win_rate_pct": 34.7,
  "rules": {
-  "min_rr": 1.0,
+  "min_rr": 1.25,
   "min_rr_base": 1.0,
   "sell_min_rr": 1.5,
   "buy_min_rr": 1.0,
@@ -15,30 +15,30 @@
  },
  "evidence": {
   "sell": {
-   "n": 32,
-   "wr_pct": 28.1
+   "n": 38,
+   "wr_pct": 28.9
   },
   "buy": {
-   "n": 28,
-   "wr_pct": 39.3
+   "n": 30,
+   "wr_pct": 40.0
   },
   "last10": {
    "n": 10,
-   "wins": 5,
-   "wr_pct": 50.0
+   "wins": 4,
+   "wr_pct": 40.0
   },
   "sl_overshoot": {
-   "n_sl": 29,
-   "n_over": 23,
+   "n_sl": 30,
+   "n_over": 24,
    "worst_r": -7.25
   },
   "batal": {
-   "n": 8,
-   "pnl_usd": -19.18
+   "n": 9,
+   "pnl_usd": -20.3
   },
   "outliers": {
-   "total_r": 21.06,
-   "total_r_ex_gt5": -12.64,
+   "total_r": 27.12,
+   "total_r_ex_gt5": -11.92,
    "biggest_r": [
     8.52,
     7.57,
@@ -59,26 +59,26 @@
     "label": "Tidak tercatat (jurnal lama)"
    },
    {
-    "n": 1,
-    "wins": 1,
-    "wr_pct": 100.0,
-    "total_r": 3.71,
-    "total_usd": 13.42,
-    "pf": null,
-    "verdict": "PROFIT",
-    "key": "scalp-reversal",
-    "label": "Reversal (mantul)"
-   },
-   {
-    "n": 15,
-    "wins": 4,
-    "wr_pct": 26.7,
-    "total_r": 0.77,
-    "total_usd": 3.13,
-    "pf": 1.05,
+    "n": 22,
+    "wins": 7,
+    "wr_pct": 31.8,
+    "total_r": 7.94,
+    "total_usd": 28.63,
+    "pf": 1.36,
     "verdict": "PROFIT",
     "key": "break",
     "label": "Break (jebol level)"
+   },
+   {
+    "n": 2,
+    "wins": 1,
+    "wr_pct": 50.0,
+    "total_r": 2.6,
+    "total_usd": 8.46,
+    "pf": 3.34,
+    "verdict": "PROFIT",
+    "key": "scalp-reversal",
+    "label": "Reversal (mantul)"
    },
    {
     "n": 1,
@@ -94,12 +94,12 @@
   ],
   "by_style": [
    {
-    "n": 51,
-    "wins": 19,
+    "n": 59,
+    "wins": 22,
     "wr_pct": 37.3,
-    "total_r": 23.09,
-    "total_usd": 112.6,
-    "pf": 1.5,
+    "total_r": 29.15,
+    "total_usd": 133.14,
+    "pf": 1.56,
     "verdict": "PROFIT",
     "key": "Scalp",
     "label": "Scalp"
@@ -162,7 +162,8 @@
   ]
  },
  "active": [
-  "SELL butuh RR>=1.50 (WR SELL 28.1%, n=32)",
-  "SL < 0.35x ATR M15 butuh RR>=2.0 (23/29 SL overshoot)"
+  "min_rr 1.25 (WR 10 terakhir 40.0% < 40%)",
+  "SELL butuh RR>=1.50 (WR SELL 28.9%, n=38)",
+  "SL < 0.35x ATR M15 butuh RR>=2.0 (24/30 SL overshoot)"
  ]
 }
