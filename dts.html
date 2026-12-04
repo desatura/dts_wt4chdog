@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#f59e0b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>DTS Simple Smart</title>
 <style>
 :root{
@@ -4938,6 +4944,11 @@ function run(A){var R=runCH(A),X=null;try{X=runSW(A,R)}catch(e){console.error(e)
  card(res);try{dtsKnRender(A,R,X)}catch(e){console.error(e)}try{dtsLearnedRender()}catch(e){console.error(e)}try{dtsSrRender(A)}catch(e){console.error(e)}try{if(window.dtsLiveEntryRender)window.dtsLiveEntryRender()}catch(e){console.error(e)}window.SMCX.R=res;return res}
 window.SMCX={run:run,R:null,reset:function(){ck='';CS=null;HS=null;TQ=0;XL=null;XD=null;XN=null;xlSave();this.R=null;var b=document.getElementById('smcxBox');if(b)b.innerHTML=''}};
 })();
+</script>
+<script>
+/* PWA: registrasi service worker (Dody 4 Des 2026). Gagal aman: bila
+   registrasi gagal / SW tidak didukung, halaman tetap jalan normal. */
+(function(){try{if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('service-worker.js').catch(function(){});});}}catch(e){}})();
 </script>
 </body>
 </html>
