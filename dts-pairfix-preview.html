@@ -4013,7 +4013,12 @@ function dtsE6SignalHtml(feed, live, px) {
     }
     var cls = s.side === 'BUY' ? 'buy' : (s.side === 'SELL' ? 'sell' : '');
     var r = (s.runR == null || !isFinite(s.runR)) ? '' : ' · <b class="' + (s.runR >= 0 ? 'g' : 'r') + '">' + (s.runR >= 0 ? '+' : '') + s.runR.toFixed(2) + 'R</b>';
-    return '<div class="outline ' + cls + '"><b>E6 ZONA — ' + label + '</b> · POSISI TERBUKA<br><b>' + esc(s.side || '') + ' @ ' + (+s.entry).toFixed(2) + '</b> · SL ' + (s.sl != null ? (+s.sl).toFixed(2) : '—') + ' · TP ' + (s.tp != null ? (+s.tp).toFixed(2) : '—') + r + '</div>';
+    /* F31 (Dody 5 Des 2026 — "aku sendiri kejebak tadi"): posisi paper terbuka
+       tapi harga live sudah lewat SL — SL kena, runner menutup posisi ini.
+       Kartu lama menampilkan entry/SL/TP seolah posisi masih sehat. */
+    var br = (price != null && isFinite(price) && s.sl != null) ? (s.side === 'BUY' ? price < s.sl : price > s.sl) : false;
+    var brNote = br ? '<br><span class="r">SL sudah tembus harga live — posisi ditutup runner</span>' : '';
+    return '<div class="outline ' + cls + '"><b>E6 ZONA — ' + label + '</b> · POSISI TERBUKA<br><b>' + esc(s.side || '') + ' @ ' + (+s.entry).toFixed(2) + '</b> · SL ' + (s.sl != null ? (+s.sl).toFixed(2) : '—') + ' · TP ' + (s.tp != null ? (+s.tp).toFixed(2) : '—') + r + brNote + '</div>';
   }
   var c = st('e6-capped'), n = st('e6-nocap');
   var paper = 'paper-test: n=' + ((c.n || 0) + (n.n || 0)) + ' trade · sejak 4 Des 2026 08:46 WIB';
@@ -4058,13 +4063,27 @@ function dtsE6PairCardHtml(dd, px) {
   function zr(z) { return (z && z.lo != null && z.hi != null) ? f2(z.lo) + '–' + f2(z.hi) : '—'; }
   var act = (s2.sigBuy && !s2.sigBuy.busted) ? s2.sigBuy : (s2.sigSell && !s2.sigSell.busted) ? s2.sigSell : null;
   var foot = dd.zones.length + ' zona · ' + (dd.winBars ? dd.winBars + ' bar M15 · ' : '') + 'tol bust ' + f2(dd.tol) + ' · ' + status;
+  /* F31 (Dody 5 Des 2026 — "aku sendiri kejebak tadi"): sinyal E6 (entry/SL/TP)
+     cuma sah bila candle M15 yang menyentuh zona TUTUP tanpa bust. Intrabar,
+     harga live bisa sudah lewat SL padahal entry/SL masih di atas harga —
+     kartu lama tetap tulis "SINYAL AKTIF" tanpa peringatan. Dua keadaan baru:
+     (1) sinyal aktif selalu dilabeli BELUM TERKONFIRMASI + hitung mundur
+     tutup bar; (2) bila harga live sudah lewat SL, sinyal jadi DITUNDA
+     (entry/SL/TP tetap tampil tapi redup) — zona tetap ditampilkan di bawah. */
+  function m15cd() { var ms = 900000 - (Date.now() % 900000); var s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
   if (act) {
     var cls = act.side === 'BUY' ? 'buy' : 'sell';
-    return '<div class="outline ' + cls + '"><b>E6 ZONA</b> · SINYAL AKTIF<br><b>' + act.side + ' @ ' + f2(act.entry) + '</b> · SL ' + f2(act.sl) + ' · TP ' + f2(act.tp) + ' · RR 1:2</div><div class="small mut" style="padding:2px 14px 8px">' + esc(foot) + '<br><span class="' + (act.side === 'BUY' ? 'g' : 'r') + '">Zona ' + zr(act) + '</span></div>';
+    var conf = act.side === 'BUY' ? 'Sah bila M15 tutup di atas SL' : 'Sah bila M15 tutup di bawah SL';
+    return '<div class="outline ' + cls + '"><b>E6 ZONA</b> · SINYAL AKTIF · BELUM TERKONFIRMASI<br><b>' + act.side + ' @ ' + f2(act.entry) + '</b> · SL ' + f2(act.sl) + ' · TP ' + f2(act.tp) + ' · RR 1:2<br><span class="mut">' + conf + ' · tutup bar M15: ' + m15cd() + '</span></div><div class="small mut" style="padding:2px 14px 8px">' + esc(foot) + '<br><span class="' + (act.side === 'BUY' ? 'g' : 'r') + '">Zona ' + zr(act) + '</span></div>';
   }
   var zl = 'MENUNGGU BUY @ ' + (s2.below ? f2(s2.below.lv) : '—') + ' · SELL @ ' + (s2.above ? f2(s2.above.lv) : '—');
   /* F30c (Dody 5 Des 2026): susun rapi — tiap zona di baris sendiri, label rata kiri. */
   var zline = '<span class="g">Zona BUY&nbsp;&nbsp;' + zr(s2.below) + '</span><br><span class="r">Zona SELL&nbsp;' + zr(s2.above) + '</span>';
+  var bust = (s2.sigBuy && s2.sigBuy.busted) ? s2.sigBuy : (s2.sigSell && s2.sigSell.busted) ? s2.sigSell : null;
+  if (bust) {
+    var why = bust.side === 'BUY' ? 'Harga live sudah di bawah SL' : 'Harga live sudah di atas SL';
+    return '<div class="outline"><b>E6 ZONA</b> · <span class="r">SINYAL DITUNDA</span><br><span class="mut"><b>' + bust.side + ' @ ' + f2(bust.entry) + '</b> · SL ' + f2(bust.sl) + ' · TP ' + f2(bust.tp) + '</span><br><span class="r">' + why + ' — jangan entry · tunggu candle M15 tutup (' + m15cd() + ')</span></div><div class="outline"><b>E6 ZONA — ' + zl + '</b><br><span class="mut">' + zline + '</span><br><span class="mut">' + esc(foot) + '</span></div>';
+  }
   return '<div class="outline"><b>E6 ZONA — ' + zl + '</b><br><span class="mut">' + zline + '</span><br><span class="mut">' + esc(foot) + '</span></div>';
 }
 /* Muat zona E6 untuk satu pair ke cache S.e6Card; segar 15 menit, lalu muat
