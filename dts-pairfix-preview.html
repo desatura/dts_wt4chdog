@@ -3951,6 +3951,31 @@ function ptRender(){var m=g('ptMode');if(m)m.value=PT.mode;
    Angka TIDAK dikarang — entry/SL/TP/zona hanya dari feed.
    Render lintas-IIFE diekspos via window (pelajaran bug kartu Live Entry
    4 Des: pemanggilan lintas-IIFE tanpa window.* = ReferenceError). */
+/* F32 (Dody 5 Des 2026 — "alert entry suara wanita update lagi karena ada
+   E6"): suara wanita (Menu → Berita & Alert → 🗣 Suara wanita) juga umumkan
+   sinyal E6, bukan cuma call SuperScalping. Kartu di-render tiap tick, jadi
+   pengumuman di-dedup: SEKALI per sinyal baru (kunci pair+sisi+entry).
+   Sinyal bust (DITUNDA) tidak diumumkan; yang diumumkan cuma SINYAL AKTIF
+   dengan peringatan "belum terkonfirmasi" (pelajaran F31). speak() sendiri
+   sudah cek checkbox dxVoice. Hanya pair yang sedang dibuka yang diumumkan
+   (kartu pair lain tidak di-render); XAU diumumkan saat posisi paper baru
+   terbuka (kartu XAU tidak punya state sinyal pra-entry). */
+var E6_VOICE_LAST = {};
+function dtsE6VoicePair(pk, act) {
+  if (!act || !act.side || act.entry == null) return;
+  var key = pk + '|' + act.side + '|' + act.entry;
+  if (E6_VOICE_LAST[key]) return;
+  E6_VOICE_LAST[key] = 1;
+  var conf = act.side === 'BUY' ? 'di atas stop loss' : 'di bawah stop loss';
+  speak('Sinyal E6. ' + (act.side === 'BUY' ? 'Beli ' : 'Jual ') + pnm() + '. Entry ' + f2(act.entry) + ', stop loss ' + f2(act.sl) + ', take profit ' + f2(act.tp) + '. Belum terkonfirmasi, sah bila M15 tutup ' + conf + '.');
+}
+function dtsE6VoiceOpen(label, s) {
+  if (!s || s.mode !== 'open' || !s.side || s.entry == null) return;
+  var key = 'XAU|OPEN|' + label + '|' + s.side + '|' + s.entry;
+  if (E6_VOICE_LAST[key]) return;
+  E6_VOICE_LAST[key] = 1;
+  speak('Posisi E6 emas terbuka. ' + (s.side === 'BUY' ? 'Beli' : 'Jual') + ' ' + (+s.entry).toFixed(2) + ', stop loss ' + (s.sl != null ? (+s.sl).toFixed(2) : '—') + ', take profit ' + (s.tp != null ? (+s.tp).toFixed(2) : '—') + '. ' + label + '.');
+}
 function dtsE6SignalEnsureBox() {
   var b = document.getElementById('e6Box');
   if (!b) { b = document.createElement('div'); b.id = 'e6Box'; b.className = 'sigcard'; }
@@ -4018,6 +4043,7 @@ function dtsE6SignalHtml(feed, live, px) {
        Kartu lama menampilkan entry/SL/TP seolah posisi masih sehat. */
     var br = (price != null && isFinite(price) && s.sl != null) ? (s.side === 'BUY' ? price < s.sl : price > s.sl) : false;
     var brNote = br ? '<br><span class="r">SL sudah tembus harga live — posisi ditutup runner</span>' : '';
+    try { dtsE6VoiceOpen(label, s); } catch (e) {}   /* F32: suara wanita umumkan posisi E6 baru terbuka (sekali per entry) */
     return '<div class="outline ' + cls + '"><b>E6 ZONA — ' + label + '</b> · POSISI TERBUKA<br><b>' + esc(s.side || '') + ' @ ' + (+s.entry).toFixed(2) + '</b> · SL ' + (s.sl != null ? (+s.sl).toFixed(2) : '—') + ' · TP ' + (s.tp != null ? (+s.tp).toFixed(2) : '—') + r + brNote + '</div>';
   }
   var c = st('e6-capped'), n = st('e6-nocap');
@@ -4074,6 +4100,7 @@ function dtsE6PairCardHtml(dd, px) {
   if (act) {
     var cls = act.side === 'BUY' ? 'buy' : 'sell';
     var conf = act.side === 'BUY' ? 'Sah bila M15 tutup di atas SL' : 'Sah bila M15 tutup di bawah SL';
+    try { dtsE6VoicePair(INS, act); } catch (e) {}   /* F32: suara wanita umumkan sinyal E6 baru (sekali per sinyal) */
     return '<div class="outline ' + cls + '"><b>E6 ZONA</b> · SINYAL AKTIF · BELUM TERKONFIRMASI<br><b>' + act.side + ' @ ' + f2(act.entry) + '</b> · SL ' + f2(act.sl) + ' · TP ' + f2(act.tp) + ' · RR 1:2<br><span class="mut">' + conf + ' · tutup bar M15: ' + m15cd() + '</span></div><div class="small mut" style="padding:2px 14px 8px">' + esc(foot) + '<br><span class="' + (act.side === 'BUY' ? 'g' : 'r') + '">Zona ' + zr(act) + '</span></div>';
   }
   var zl = 'MENUNGGU BUY @ ' + (s2.below ? f2(s2.below.lv) : '—') + ' · SELL @ ' + (s2.above ? f2(s2.above.lv) : '—');
