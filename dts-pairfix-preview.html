@@ -3449,6 +3449,7 @@ function setPairUI() {
 function resetMarket() {   /* ganti pair: buang semua data pair lama */
   try{if(typeof DX!=='undefined')DX.A=null;}catch(e){}   /* verdict lama DX.A jangan jadi fallback harga pair baru */
   S.candles = {}; S.cacheT = {}; S.paxg = null; S.paxgT = 0;
+  S.e6Card = {};   /* ronde 7: ganti pair benar-benar reset kartu E6 (sebelumnya slot.err pair lama ikut kebawa, jadi saran "ganti pair lalu kembali" tidak pernah mempan) */
   S.longCandles = {}; S.longCandlesT = {}; S.longCandlesBusy = {}; S._offByGran = {};   /* seri panjang EMA (700 bar) + offset pivot ikut pair — jangan pakai sisa XAU */
   try { if (typeof SMC !== 'undefined') { SMC.pv = null; SMC.pw = null; } } catch (e) {}   /* pivot Camarilla (hari 17:00 NY) ikut pair */
   try { window._pk = ''; } catch (e) {}   /* cache pivCalc ikut pair (kuncinya sudah berisi INS; ini untuk jendela transisi) */
@@ -4068,7 +4069,7 @@ function dtsE6CardLoad(pk) {
     var b2 = dtsE6SignalEnsureBox();
     if (b2 && INS === pk) { try { b2.innerHTML = dtsE6PairCardHtml(dd, (typeof S !== 'undefined' && S.live != null) ? S.live : null); } catch (e) {} }
   }, function (e) {
-    slot.loading = false; slot.err = (e && e.message) || String(e);
+    slot.loading = false; slot.err = (e && e.message) || String(e); slot.errT = Date.now();   /* ronde 7: catat waktu error untuk retry */
     if (pk !== INS) return;
     var b3 = dtsE6SignalEnsureBox();
     if (b3) b3.innerHTML = '<div class="outline"><b>E6 ZONA</b> · Zona belum bisa dimuat: ' + esc(String(slot.err)) + '</div>';
@@ -4092,7 +4093,12 @@ function dtsE6SignalRender(px) {
       if (Date.now() - (slot.dd.t || 0) > 900000) dtsE6CardLoad(pk);   /* segar 15 menit, muat ulang di latar */
       return;
     }
-    if (slot && slot.err) { box.innerHTML = '<div class="outline"><b>E6 ZONA</b> · Zona belum bisa dimuat: ' + esc(String(slot.err)) + ' — coba ganti pair lalu kembali.</div>'; return; }
+    /* Ronde 7: error JANGAN dikunci selamanya — satu kali gagal (mis. load
+       pertama saat candle belum masuk, atau ganti pair di tengah fetch
+       sehingga race guard membatalkan binLong) membuat kartu mati seumur
+       sesi karena slot.err tak pernah dicoba ulang dan resetMarket tak
+       membersihkan S.e6Card. Coba lagi bila error sudah berumur >10 dtk. */
+    if (slot && slot.err) { if (Date.now() - (slot.errT || 0) > 10000) { slot.err = null; slot.errT = 0; box.innerHTML = '<div class="outline"><b>E6 ZONA</b> · Memuat zona ' + esc((typeof PC !== 'undefined' && PC && PC.label) || pk) + '…</div>'; dtsE6CardLoad(pk); return; } box.innerHTML = '<div class="outline"><b>E6 ZONA</b> · Zona belum bisa dimuat: ' + esc(String(slot.err)) + ' — coba ganti pair lalu kembali.</div>'; return; }
     if (slot && slot.loading) return;   /* masih memuat — jangan timpa */
     box.innerHTML = '<div class="outline"><b>E6 ZONA</b> · Memuat zona ' + esc((typeof PC !== 'undefined' && PC && PC.label) || pk) + '…</div>';
     dtsE6CardLoad(pk);   /* pasang loading:true + muat di latar */
