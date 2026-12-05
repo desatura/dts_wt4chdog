@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DTS E6 — Diagnosa 620 bar (BTC)</title>
+<style>body{font-family:monospace;background:#111;color:#ddd;margin:0;padding:12px;font-size:14px;line-height:1.5}
+h1{font-size:16px;color:#fff} .ok{color:#6f6} .bad{color:#f66} .dim{color:#888} #st{color:#ff0}</style></head>
+<body>
+<h1>DTS E6 — Diagnosa kenapa 620 bar M15 gagal di HP</h1>
+<div class="dim" id="env"></div>
+<div id="st">BERJALAN…</div>
+<pre id="out"></pre>
+<script>
+var S = { conn: {} };   /* stub minimal agar fungsi asli jalan */
+var BIN_HOSTS = ['https://data-api.binance.vision', 'https://api.binance.com', 'https://api1.binance.com', 'https://api2.binance.com'];
+var PROXIES = ['https://proxy.cors.dev/', 'https://api.codetabs.com/v1/proxy/?quest='];
+var OANDA_WORKER = 'https://dts-oanda-worker.hanjakal.workers.dev/';
+var BIN_INT = { M1: '1m', M5: '5m', M15: '15m', M30: '30m', H1: '1h', H4: '4h', D: '1d', W: '1w' };
+function tFetch(u, ms, o) {
+  return Promise.race([fetch(u, Object.assign({ cache: 'no-store' }, o || {})),
+    new Promise(function (_, rej) { setTimeout(function () { rej(new Error('timeout ' + ms + 'ms')); }, ms); })]);
+}
+async function binRest(path) {
+  var last = 'jaringan';
+  for (var i = 0; i < BIN_HOSTS.length; i++) {
+    try { var r = await tFetch(BIN_HOSTS[i] + path, 6500); if (r.ok) { S.conn.binance = { st: 'ok', msg: BIN_HOSTS[i].replace('https://', '') }; return r; } last = BIN_HOSTS[i] + ' HTTP ' + r.status; }
+    catch (e) { last = BIN_HOSTS[i] + ': ' + e.message; }
+  }
+  throw new Error('Binance/Mirror gagal (' + last + ')');
+}
+async function workerFetch(u, ms) {   /* langsung dulu; diblokir origin → proxy server-side */
+  var r = null, err = '';
+  try { r = await tFetch(u, ms); } catch (e) { err = e.message || 'jaringan gagal'; }
+  if (r && r.ok) return r;
+  if (r && r.status !== 403) throw new Error('Worker HTTP ' + r.status);
+  var last = r ? 'Worker menolak origin (403)' : 'Worker tak terjangkau (' + err + ')';
+  for (var i = 0; i < PROXIES.length; i++) {
+    try {
+      var rp = await tFetch(PROXIES[i].indexOf('quest=') > 0 ? PROXIES[i] + encodeURIComponent(u) : PROXIES[i] + u, ms);
+      if (rp.ok) { rp.viaProxy = true; S.conn.proxy = { st: 'ok', msg: 'via ' + PROXIES[i].replace('https://', '').split('/')[0] }; return rp; }
+      last += ' · proxy HTTP ' + rp.status;
+    } catch (e) { last += ' · proxy gagal'; }
+  }
+  throw new Error(last);
+}
+async function workerCandles(ins, gran, limit) {
+  if (S.wcFail && Date.now() - S.wcFail < 300000) return null;
+  try {
+    var r = await workerFetch(OANDA_WORKER + '?instrument=' + encodeURIComponent(ins) + '&granularity=' + gran + '&count=' + limit + '&price=M&candles=1&t=' + Date.now(), 8000), d = await r.json();
+    var arr = Array.isArray(d) ? d : (d && Array.isArray(d.candles) ? d.candles : null);
+    if (!arr || arr.length < 12) throw new Error('Worker belum menyediakan candle (hanya harga)');
+    var out = arr.filter(function (x) { return !!x; }).map(function (x) {
+      var m = x.mid || x, t = x.time != null ? Date.parse(x.time) : (+x.t > 1e12 ? +x.t : +x.t * 1000);
+      return { t: t, o: +m.o, h: +m.h, l: +m.l, c: +m.c, v: +(x.volume != null ? x.volume : x.v || 0), complete: x.complete };
+    }).filter(function (c) { return isFinite(c.t) && c.o > 0 && c.h >= c.l && c.c > 0; });
+    if (out.length < 12) throw new Error('format candle Worker tidak valid');
+    var di2 = (d && !Array.isArray(d) && d.instrument) ? String(d.instrument).toUpperCase().replace('/', '_') : '';
+    if (di2 && di2 !== ins) throw new Error('Worker mengirim ' + di2 + ' bukan ' + ins);
+    var newest = out.reduce(function (m, x) { return x.t > m.t ? x : m; }, out[0]);
+    if (S.live > 0 && Math.abs(newest.c - S.live) / S.live > 0.05) throw new Error('candle Worker tidak cocok dengan harga ' + ins);
+    out.sort(function (a, b) { return b.t - a.t; });   /* terbaru di [0] */
+    S._wcOk = true; return out;
+  } catch (e) { S._wcOk = false; var _em = String((e && e.message) || e); if (_em.indexOf('Worker mengirim ') !== 0) S.wcFail = Date.now(); S.conn.worker = { st: 'bad', msg: 'Candle Worker: ' + e.message + ' → Binance' }; return null; }
+}
+var out = document.getElementById('out');
+function log(s, cls) { var d = document.createElement('div'); if (cls) d.className = cls; d.textContent = s; out.appendChild(d); console.log(s); }
+function dt(t) { try { return new Date(t).toISOString().slice(0, 19).replace('T', ' '); } catch (e) { return String(t); } }
+async function klines(sym, gran, limit) {
+  var r = await binRest('/api/v3/klines?symbol=' + encodeURIComponent(sym) + '&interval=' + BIN_INT[gran] + '&limit=' + limit);
+  var d = await r.json();
+  return d.map(function (x) { return { t: x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4], v: +x[5] }; });
+}
+async function hostProbe(host, path) {
+  var t0 = Date.now();
+  try {
+    var r = await tFetch(host + path, 6500);
+    var ms = Date.now() - t0;
+    if (!r.ok) return host + ' -> HTTP ' + r.status + ' (' + ms + 'ms)';
+    var d = await r.json();
+    return host + ' -> OK ' + d.length + ' bar (' + ms + 'ms) pertama ' + dt(d[0][0]) + ' terakhir ' + dt(d[d.length - 1][0]);
+  } catch (e) { return host + ' -> GAGAL: ' + e.message + ' (' + (Date.now() - t0) + 'ms)'; }
+}
+async function run() {
+  document.getElementById('env').textContent = 'UA: ' + navigator.userAgent + ' | URL: ' + location.href;
+  log('== Tes 1: Worker OANDA harga BTC_USD ==');
+  try {
+    var t0 = Date.now();
+    var r = await workerFetch(OANDA_WORKER + '?instrument=BTC_USD&t=' + Date.now(), 8000);
+    var d = await r.json();
+    log('OK (' + (Date.now() - t0) + 'ms): mid=' + d.mid + ' time=' + d.time + ' keys=' + Object.keys(d).join(','), 'ok');
+  } catch (e) { log('GAGAL: ' + e.message, 'bad'); }
+  log('== Tes 2: workerCandles BTC_USD M15 620 (jalur Worker) ==');
+  try {
+    var t0 = Date.now();
+    var w = await workerCandles('BTC_USD', 'M15', 620);
+    log('hasil: ' + (w ? w.length + ' bar' : 'null (Worker tidak kirim candle)') + ' (' + (Date.now() - t0) + 'ms)', w ? 'ok' : 'bad');
+  } catch (e) { log('GAGAL: ' + e.message, 'bad'); }
+  log('== Tes 3: Binance BTCUSDT M15 limit=140 (jalur yang jalan di halaman) ==');
+  try {
+    var t0 = Date.now();
+    var b140 = await klines('BTCUSDT', 'M15', 140);
+    log('OK (' + (Date.now() - t0) + 'ms): ' + b140.length + ' bar, pertama ' + dt(b140[0].t) + ' terakhir ' + dt(b140[b140.length - 1].t), 'ok');
+  } catch (e) { log('GAGAL: ' + e.message, 'bad'); }
+  log('== Tes 4: Binance BTCUSDT M15 limit=620 (jalur yang gagal) ==');
+  try {
+    var t0 = Date.now();
+    var b620 = await klines('BTCUSDT', 'M15', 620);
+    log('OK (' + (Date.now() - t0) + 'ms): ' + b620.length + ' bar, pertama ' + dt(b620[0].t) + ' terakhir ' + dt(b620[b620.length - 1].t), 'ok');
+  } catch (e) { log('GAGAL: ' + e.message, 'bad'); }
+  log('== Tes 5: probe tiap host Binance, limit=620 (di mana persisnya gagal) ==');
+  var path620 = '/api/v3/klines?symbol=BTCUSDT&interval=15m&limit=620';
+  for (var i = 0; i < BIN_HOSTS.length; i++) log(await hostProbe(BIN_HOSTS[i], path620));
+  log('== Tes 6: Binance PAXGUSDT M15 limit=620 (pembanding XAU) ==');
+  try {
+    var t0 = Date.now();
+    var p620 = await klines('PAXGUSDT', 'M15', 620);
+    log('OK (' + (Date.now() - t0) + 'ms): ' + p620.length + ' bar', 'ok');
+  } catch (e) { log('GAGAL: ' + e.message, 'bad'); }
+  log('== Tes 7: Binance BTCUSDT H1 limit=400 (jalur H1 E6) ==');
+  try {
+    var t0 = Date.now();
+    var h400 = await klines('BTCUSDT', 'H1', 400);
+    log('OK (' + (Date.now() - t0) + 'ms): ' + h400.length + ' bar', 'ok');
+  } catch (e) { log('GAGAL: ' + e.message, 'bad'); }
+  document.getElementById('st').textContent = 'SELESAI — salin semua teks di atas.';
+  document.getElementById('st').style.color = '#6f6';
+}
+run();
+</script></body></html>
