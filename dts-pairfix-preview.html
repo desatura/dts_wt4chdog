@@ -2341,7 +2341,7 @@ async function dtsE6Load() {
       var off = (typeof PC !== 'undefined' && PC && PC.binOnly) ? 0 : (oaDelta(ref ? ref.c : null, ref ? ref.t : null) || 0);
       if (off) tmp = tmp.map(function (q) { return { t: q.t, o: q.o + off, h: q.h + off, l: q.l + off, c: q.c + off, v: q.v, complete: true }; });
       return tmp;
-    } catch (e) { return null; }
+    } catch (e) { console.warn('[E6] binLong gagal:', e && e.message); return null; }   /* Ronde 8: jangan telan error diam-diam — bug shadowing `last` (5 Des) bersembunyi di sini */
   }
   var m15 = (S.candles && S.candles.M15 && S.candles.M15.asc) || [];
   var h1 = (S.candles && S.candles.H1 && S.candles.H1.asc) || [];
@@ -2363,8 +2363,8 @@ async function dtsE6Load() {
   var a15 = dtsE6Atr(m15, 14), a1 = dtsE6Atr(h1, 14);
   var b = dtsE6Build(m15, a15, h1, a1);
   var live = (typeof S !== 'undefined' && S.live != null) ? S.live : b.px;
-  var last = m15[m15.length - 1];
-  var runBar = { o: last.c, h: Math.max(last.c, live), l: Math.min(last.c, live), c: live };
+  var lastBar = m15[m15.length - 1];   /* Ronde 8: JANGAN pakai nama `last` — var hoist menutupi fungsi global last() di binLong (TypeError diam-diam, 5 Des) */
+  var runBar = { o: lastBar.c, h: Math.max(lastBar.c, live), l: Math.min(lastBar.c, live), c: live };
   var sig = dtsE6Signal(b.zones, b.tol, live, runBar);
   return { m15: m15, h1: h1, zones: b.zones, tol: b.tol, atr15: b.atr15, atr1: b.atr1, px: b.px, live: live, runBar: runBar, sig: sig, winBars: b.winBars, src: 'OANDA Worker', t: Date.now() };
 }
