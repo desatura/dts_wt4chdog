@@ -4000,8 +4000,9 @@ function dtsE6SignalHtml(feed, live, px) {
        kartu XAU tadinya cuma tampilkan level entry.
        F30b: teks zona BUY hijau terang, zona SELL merah. */
     function zr(zz) { return (zz && zz.lo != null && zz.hi != null) ? fmt(zz.lo) + '–' + fmt(zz.hi) : '—'; }
+    /* F30c (Dody 5 Des 2026): susun rapi — tiap zona di baris sendiri, label rata kiri. */
     return { line: 'MENUNGGU BUY @ ' + (buy != null ? fmt(buy.lv) : '—') + ' · SELL @ ' + (sell != null ? fmt(sell.lv) : '—'),
-             range: '<span class="g">Zona BUY ' + zr(buy) + '</span> · <span class="r">Zona SELL ' + zr(sell) + '</span>' };
+             range: '<span class="g">Zona BUY&nbsp;&nbsp;' + zr(buy) + '</span><br><span class="r">Zona SELL&nbsp;' + zr(sell) + '</span>' };
   }
   function row(label, s, price) {
     if (s.mode === 'none') return '<div class="outline"><b>E6 ZONA — ' + label + '</b> · TIDAK ADA SINYAL</div>';
@@ -4062,8 +4063,8 @@ function dtsE6PairCardHtml(dd, px) {
     return '<div class="outline ' + cls + '"><b>E6 ZONA</b> · SINYAL AKTIF<br><b>' + act.side + ' @ ' + f2(act.entry) + '</b> · SL ' + f2(act.sl) + ' · TP ' + f2(act.tp) + ' · RR 1:2</div><div class="small mut" style="padding:2px 14px 8px">' + esc(foot) + '<br><span class="' + (act.side === 'BUY' ? 'g' : 'r') + '">Zona ' + zr(act) + '</span></div>';
   }
   var zl = 'MENUNGGU BUY @ ' + (s2.below ? f2(s2.below.lv) : '—') + ' · SELL @ ' + (s2.above ? f2(s2.above.lv) : '—');
-  /* F30b (Dody 5 Des 2026): teks zona BUY hijau terang, zona SELL merah. */
-  var zline = '<span class="g">Zona BUY ' + zr(s2.below) + '</span> · <span class="r">Zona SELL ' + zr(s2.above) + '</span>';
+  /* F30c (Dody 5 Des 2026): susun rapi — tiap zona di baris sendiri, label rata kiri. */
+  var zline = '<span class="g">Zona BUY&nbsp;&nbsp;' + zr(s2.below) + '</span><br><span class="r">Zona SELL&nbsp;' + zr(s2.above) + '</span>';
   return '<div class="outline"><b>E6 ZONA — ' + zl + '</b><br><span class="mut">' + zline + '</span><br><span class="mut">' + esc(foot) + '</span></div>';
 }
 /* Muat zona E6 untuk satu pair ke cache S.e6Card; segar 15 menit, lalu muat
