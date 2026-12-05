@@ -2275,7 +2275,11 @@ function dtsE6Build(m15, atr15, h1, atr1) {
   sh.push(maxH(segH.slice(-300)), maxH(segH.slice(-50)));
   sl.push(minL(segL.slice(-300)), minL(segL.slice(-50)));
   var v, w6 = 6 * step;
-  for (v = Math.floor(Math.floor(px - w6) / step) * step; v < Math.floor(px + w6); v += step) {
+  /* Batas loop dalam satuan step (bukan floor harga ke bilangan bulat):
+     rumus lama Math.floor(px±w6) runtuh untuk harga <1 (EUR/AUD: floor
+     jadi 0/1, loop tak jalan, level bulat hilang) — AUD sintetis cuma
+     dapat 1 zona. Untuk XAU hasilnya identik (guard |v−px|<w6 menyaring). */
+  for (v = Math.floor((px - w6) / step) * step; v < px + w6; v += step) {
     if (Math.abs(v - px) < w6) (v < px ? sl : sh).push(v);
   }
   var zones = [];
@@ -2327,15 +2331,28 @@ function dtsE6FetchJson(url, ms) {
 }
 async function dtsE6Load() {
   var pk = INS;
+  async function binLong(gran, need) {   /* cadangan Binance bila Worker tak sediakan candle pair ini (BTC/ETH) */
+    if (typeof BIN_SYM === 'undefined' || !BIN_SYM) return null;
+    try {
+      var kb = await binanceKlines(gran, need);
+      if (pk !== INS) return null;
+      var tmp = normCandles(kb.filter(function (q) { return q.t + TF_MS[gran] <= Date.now(); }));
+      var ref = tmp.length ? last(tmp) : null;
+      var off = (typeof PC !== 'undefined' && PC && PC.binOnly) ? 0 : (oaDelta(ref ? ref.c : null, ref ? ref.t : null) || 0);
+      if (off) tmp = tmp.map(function (q) { return { t: q.t, o: q.o + off, h: q.h + off, l: q.l + off, c: q.c + off, v: q.v, complete: true }; });
+      return tmp;
+    } catch (e) { return null; }
+  }
   var m15 = (S.candles && S.candles.M15 && S.candles.M15.asc) || [];
   var h1 = (S.candles && S.candles.H1 && S.candles.H1.asc) || [];
   if (m15.length < E6Z.WIN + 8) {
     var w = await workerCandles(INS, 'M15', E6Z.M15_NEED);
     if (pk !== INS) return;
     if (w && w.length >= E6Z.WIN + 8) m15 = normCandles(w);
+    if (m15.length < E6Z.WIN + 8) { var wb = await binLong('M15', E6Z.M15_NEED); if (pk !== INS) return; if (wb && wb.length >= E6Z.WIN + 8) m15 = wb; }
   }
   if (!m15.length || m15.length < E6Z.WIN + 8) throw new Error('butuh ≥520 bar M15 (dapat ' + m15.length + ')');
-  if (!h1.length) { var wh = await workerCandles(INS, 'H1', 400); if (pk !== INS) return; if (wh && wh.length) h1 = normCandles(wh); }
+  if (!h1.length) { var wh = await workerCandles(INS, 'H1', 400); if (pk !== INS) return; if (wh && wh.length) h1 = normCandles(wh); if (!h1.length) { var hb = await binLong('H1', 400); if (pk !== INS) return; if (hb && hb.length) h1 = hb; } }
   if (!h1.length) throw new Error('butuh candle H1');
   var a15 = dtsE6Atr(m15, 14), a1 = dtsE6Atr(h1, 14);
   var b = dtsE6Build(m15, a15, h1, a1);
@@ -3775,12 +3792,12 @@ function dtsPtE6SimHtml(dd, simPx, note) {
   var runBar = { o: dd.px, h: Math.max(dd.px, px), l: Math.min(dd.px, px), c: px };
   var sig = dtsE6Signal(dd.zones, dd.tol, px, runBar);
   var act = (sig.sigBuy && !sig.sigBuy.busted) ? sig.sigBuy : (sig.sigSell && !sig.sigSell.busted) ? sig.sigSell : null;
-  var h = '<b>🔬 Simulator zona E6</b> — harga ' + (simPx != null ? 'simulasi <b>' + f2(px) + '</b> (bukan harga live)' : 'live <b>' + f2(dd.live) + '</b>') + ' · tol bust $' + dd.tol.toFixed(2) + ' · ' + dd.zones.length + ' zona<br>';
+  var h = '<b>🔬 Simulator zona E6</b> — harga ' + (simPx != null ? 'simulasi <b>' + f2(px) + '</b> (bukan harga live)' : 'live <b>' + f2(dd.live) + '</b>') + ' · tol bust ' + f2(dd.tol) + ' · ' + dd.zones.length + ' zona<br>';
   var belows = dd.zones.filter(function (z) { return z.lv <= px; }).sort(function (a, b) { return b.lv - a.lv; }).slice(0, 2);
   var aboves = dd.zones.filter(function (z) { return z.lv > px; }).sort(function (a, b) { return a.lv - b.lv; }).slice(0, 2);
   h += '<span class="mut">Zona terdekat — bawah: ' + belows.map(function (z) { return f2(z.lv) + ' ' + z.side; }).join(', ') + ' · atas: ' + aboves.map(function (z) { return f2(z.lv) + ' ' + z.side; }).join(', ') + '</span><br>';
   if (act) {
-    h += '<b class="' + (act.side === 'BUY' ? 'g' : 'r') + '">' + act.side + ' @ ' + f2(act.entry) + '</b> · SL ' + f2(act.sl) + ' · TP ' + f2(act.tp) + ' · RR 1:2 · risiko $' + act.risk.toFixed(2);
+    h += '<b class="' + (act.side === 'BUY' ? 'g' : 'r') + '">' + act.side + ' @ ' + f2(act.entry) + '</b> · SL ' + f2(act.sl) + ' · TP ' + f2(act.tp) + ' · RR 1:2 · risiko ' + f2(act.risk);
   } else if ((sig.sigBuy && sig.sigBuy.busted) || (sig.sigSell && sig.sigSell.busted)) {
     var b = (sig.sigBuy && sig.sigBuy.busted) ? sig.sigBuy : sig.sigSell;
     h += 'Zona ' + f2(b.lv) + ' disentuh tapi harga sudah di balik batas bust (' + f2(b.sl) + ') — tidak ada entry (nofill bust).';
@@ -3821,14 +3838,15 @@ function dtsPtE6SimNext(dd, simPx, action) {
 async function dtsPtE6SimEnsure() {
   var box = document.getElementById('ptE6Sim');
   if (!box) return;
-  if (typeof INS !== 'undefined' && INS !== 'XAU_USD') { box.innerHTML = '<span class="y">Simulator zona E6 hanya untuk XAUUSD &mdash; paper-test E6 berjalan di XAUUSD; ganti Pair ke XAUUSD untuk mencoba simulator.</span>'; return; }
+  /* Simulator E6 semua pair (Dody 5 Des 2026): mesinnya sudah skala-pair
+     (dtsE6Load/dtsE6Build + spread PC.spread); gate XAU-only dicabut. */
   if (!S.ptE6) S.ptE6 = { dd: null, simPx: null, note: '', loading: false };
   if (S.ptE6.dd) { box.innerHTML = dtsPtE6SimHtml(S.ptE6.dd, S.ptE6.simPx, S.ptE6.note); return; }
   if (S.ptE6.loading) return;
   S.ptE6.loading = true;
   try {
     var dd = await dtsE6Load();
-    if (!dd || (typeof INS !== 'undefined' && INS !== 'XAU_USD')) { S.ptE6.loading = false; return; }
+    if (!dd) { S.ptE6.loading = false; return; }
     S.ptE6.dd = dd; S.ptE6.loading = false;
     var b2 = document.getElementById('ptE6Sim');
     if (b2) b2.innerHTML = dtsPtE6SimHtml(dd, S.ptE6.simPx, S.ptE6.note);
@@ -3996,13 +4014,84 @@ function dtsE6SignalHtml(feed, live, px) {
   h += '<div class="small mut" style="padding:2px 14px 8px">' + paper + '</div>';
   return h;
 }
+/* Status validasi E6 per pair — JUJUR, dari backtest 4–5 Des 2026.
+   XAU: LOLOS kedua bar. BTC: LOLOS rapuh (spread). Forex EUR/GBP/JPY:
+   GAGAL, tapi vonis belum final (spread diukur Sabtu pasar tutup) —
+   cek ulang Senin 8 Des ~15:00 WIB jam pasar. XAG/AUD/CAD/ETH: belum
+   pernah dites. Zona dihitung live di browser dari candle pair aktif. */
+var E6_PAIR_STATUS = {
+  XAU_USD: 'LOLOS backtest · paper-test berjalan',
+  BTC_USD: 'LOLOS rapuh · paper-test berjalan',
+  EUR_USD: 'GAGAL backtest — vonis belum final, cek ulang Senin 8 Des',
+  GBP_USD: 'GAGAL backtest — vonis belum final, cek ulang Senin 8 Des',
+  USD_JPY: 'GAGAL backtest — vonis belum final, cek ulang Senin 8 Des',
+  XAG_USD: 'BELUM DITES backtest',
+  AUD_USD: 'BELUM DITES backtest',
+  USD_CAD: 'BELUM DITES backtest',
+  ETH_USD: 'BELUM DITES backtest'
+};
+/* Kartu E6 per pair (bukan XAU): dari hasil dtsE6Load() — zona terdekat +
+   sinyal aktif bila bar berjalan menyentuh zona dan belum bust. */
+function dtsE6PairCardHtml(dd, px) {
+  var status = E6_PAIR_STATUS[INS] || 'BELUM DITES backtest';
+  var live = (px != null && isFinite(px)) ? px : dd.live;
+  var runBar = { o: dd.px, h: Math.max(dd.px, live), l: Math.min(dd.px, live), c: live };
+  var s2 = null;
+  try { s2 = dtsE6Signal(dd.zones, dd.tol, live, runBar); } catch (e) { s2 = dd.sig; }
+  var act = (s2.sigBuy && !s2.sigBuy.busted) ? s2.sigBuy : (s2.sigSell && !s2.sigSell.busted) ? s2.sigSell : null;
+  var foot = dd.zones.length + ' zona · tol bust ' + f2(dd.tol) + ' · ' + status;
+  if (act) {
+    var cls = act.side === 'BUY' ? 'buy' : 'sell';
+    return '<div class="outline ' + cls + '"><b>E6 ZONA</b> · SINYAL AKTIF<br><b>' + act.side + ' @ ' + f2(act.entry) + '</b> · SL ' + f2(act.sl) + ' · TP ' + f2(act.tp) + ' · RR 1:2</div><div class="small mut" style="padding:2px 14px 8px">' + esc(foot) + '</div>';
+  }
+  var zl = 'MENUNGGU BUY @ ' + (s2.below ? f2(s2.below.lv) : '—') + ' · SELL @ ' + (s2.above ? f2(s2.above.lv) : '—');
+  return '<div class="outline"><b>E6 ZONA — ' + zl + '</b><br><span class="mut">' + esc(foot) + '</span></div>';
+}
+/* Muat zona E6 untuk satu pair ke cache S.e6Card; segar 15 menit, lalu muat
+   ulang di latar belakang tanpa mengosongkan kartu. */
+function dtsE6CardLoad(pk) {
+  if (!S.e6Card) S.e6Card = {};
+  var slot = S.e6Card[pk];
+  if (slot && slot.loading) return;
+  if (!slot) slot = S.e6Card[pk] = {};
+  slot.loading = true;
+  dtsE6Load().then(function (dd) {
+    if (pk !== INS) { if (S.e6Card[pk]) S.e6Card[pk].loading = false; return; }
+    if (!dd) { slot.loading = false; slot.err = 'tidak ada data'; return; }
+    slot.loading = false; slot.err = null; slot.dd = dd;
+    var b2 = dtsE6SignalEnsureBox();
+    if (b2 && INS === pk) { try { b2.innerHTML = dtsE6PairCardHtml(dd, (typeof S !== 'undefined' && S.live != null) ? S.live : null); } catch (e) {} }
+  }, function (e) {
+    slot.loading = false; slot.err = (e && e.message) || String(e);
+    if (pk !== INS) return;
+    var b3 = dtsE6SignalEnsureBox();
+    if (b3) b3.innerHTML = '<div class="outline"><b>E6 ZONA</b> · Zona belum bisa dimuat: ' + esc(String(slot.err)) + '</div>';
+  });
+}
 function dtsE6SignalRender(px) {
   var feed = null, live = false;
   try { var f = dtsPtFeedData(); feed = f.data; live = f.live; } catch (e) { feed = (typeof DTS_PT_SNAPSHOT !== 'undefined') ? DTS_PT_SNAPSHOT : null; }
   var livePx = (px != null && isFinite(px)) ? px : ((typeof S !== 'undefined' && S && S.live != null && isFinite(S.live)) ? S.live : null);
   var box = dtsE6SignalEnsureBox();
   if (!box) return;
-  if (typeof INS !== 'undefined' && INS !== 'XAU_USD') { box.innerHTML = '<div class="outline"><b>E6 ZONA</b> &middot; tidak tersedia untuk pair ini &mdash; paper-test E6 hanya berjalan di XAUUSD (ganti Pair ke XAUUSD).</div>'; return; }
+  if (typeof INS !== 'undefined' && INS !== 'XAU_USD') {
+    /* E6 semua pair (Dody 5 Des 2026): zona dihitung live di browser dari
+       candle pair aktif (dtsE6Load/dtsE6Build — mesin yang sama dengan
+       simulator + runner). XAU tetap pakai feed runner (jalur di bawah). */
+    var pk = INS;
+    if (!S.e6Card) S.e6Card = {};
+    var slot = S.e6Card[pk];
+    if (slot && slot.dd) {
+      try { box.innerHTML = dtsE6PairCardHtml(slot.dd, livePx); } catch (e) { box.innerHTML = '<div class="outline"><b>E6 ZONA</b> · TIDAK ADA SINYAL</div>'; }
+      if (Date.now() - (slot.dd.t || 0) > 900000) dtsE6CardLoad(pk);   /* segar 15 menit, muat ulang di latar */
+      return;
+    }
+    if (slot && slot.err) { box.innerHTML = '<div class="outline"><b>E6 ZONA</b> · Zona belum bisa dimuat: ' + esc(String(slot.err)) + ' — coba ganti pair lalu kembali.</div>'; return; }
+    if (slot && slot.loading) return;   /* masih memuat — jangan timpa */
+    box.innerHTML = '<div class="outline"><b>E6 ZONA</b> · Memuat zona ' + esc((typeof PC !== 'undefined' && PC && PC.label) || pk) + '…</div>';
+    dtsE6CardLoad(pk);   /* pasang loading:true + muat di latar */
+    return;
+  }
   try { box.innerHTML = dtsE6SignalHtml(feed, live, livePx); } catch (e) { box.innerHTML = '<div class="outline"><b>E6 ZONA</b> · TIDAK ADA SINYAL</div>'; }
   try { dtsPtFeedEnsure(); } catch (e) {}
 }
