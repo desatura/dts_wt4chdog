@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DTS E6 — Diagnosa binLong/dtsE6Load asli (BTC)</title>
+<style>body{font-family:monospace;background:#111;color:#ddd;margin:0;padding:12px;font-size:14px;line-height:1.5}
+h1{font-size:16px;color:#fff} .ok{color:#6f6} .bad{color:#f66} .dim{color:#888} #st{color:#ff0}</style></head>
+<body>
+<h1>DTS E6 — Diagnosa dtsE6Load + binLong ASLI (kode verbatim dari preview)</h1>
+<div class="dim" id="env"></div>
+<div id="st">BERJALAN…</div>
+<pre id="out"></pre>
+<script>
+/* Stub lingkungan halaman untuk BTC persis seperti di preview */
+var S = { candles: { M15: { asc: [] }, H1: { asc: [] } }, live: 44301, wcFail: 0, _wcOk: false, conn: {}, oaOff: 0, _offKey: null, _offVal: null };
+var INS = 'BTC_USD';
+var PC = null;   /* diisi dari PAIRS setelah core dimuat */
+var BIN_SYM = 'BTCUSDT';
+function livePx() { return S.live; }
+var out = document.getElementById('out');
+function log(s, cls) { var d = document.createElement('div'); if (cls) d.className = cls; d.textContent = s; out.appendChild(d); console.log(s); }
+var PAIRS = {
+  XAU_USD: { label: 'XAUUSD', tag: 'XAU', dec: 2, pip: 0.10,   spread: 0.50,    minTgt: 3.30,   slBuf: 2,       step: 25,    bin: 'PAXGUSDT', openMon: 3576.22 },
+  XAG_USD: { label: 'XAGUSD', tag: 'XAG', dec: 3, pip: 0.01,   spread: 0.03,    minTgt: 0.20,   slBuf: 0.05,    step: 0.5,   bin: null,       openMon: null },
+  EUR_USD: { label: 'EURUSD', tag: 'EUR', dec: 5, pip: 0.0001, spread: 0.00012, minTgt: 0.0008, slBuf: 0.0002,  step: 0.005, bin: 'EURUSDT',  openMon: null },
+  GBP_USD: { label: 'GBPUSD', tag: 'GBP', dec: 5, pip: 0.0001, spread: 0.00015, minTgt: 0.0010, slBuf: 0.00025, step: 0.005, bin: 'GBPUSDT',  openMon: null },
+  USD_JPY: { label: 'USDJPY', tag: 'JPY', dec: 3, pip: 0.01,   spread: 0.012,   minTgt: 0.08,   slBuf: 0.02,    step: 0.5,   bin: null,       openMon: null },
+  AUD_USD: { label: 'AUDUSD', tag: 'AUD', dec: 5, pip: 0.0001, spread: 0.00012, minTgt: 0.0008, slBuf: 0.0002,  step: 0.005, bin: 'AUDUSDT',  openMon: null },
+  USD_CAD: { label: 'USDCAD', tag: 'CAD', dec: 5, pip: 0.0001, spread: 0.00015, minTgt: 0.0010, slBuf: 0.00025, step: 0.005, bin: null,       openMon: null },
+  /* Kripto: binOnly = harga & candle langsung dari Binance (tanpa Worker/OANDA, tanpa offset). Angka di bawah estimasi — sesuaikan dengan harga & broker kamu. */
+  BTC_USD: { label: 'BTCUSD', tag: 'BTC', dec: 2, pip: 1, spread: 15,  minTgt: 100, slBuf: 50, step: 500, bin: 'BTCUSDT', openMon: null, binOnly: true },
+  ETH_USD: { label: 'ETHUSD', tag: 'ETH', dec: 2, pip: 1, spread: 1.5, minTgt: 10,  slBuf: 3,  step: 25,  bin: 'ETHUSDT', openMon: null, binOnly: true }
+}
+var BIN_HOSTS = ['https://data-api.binance.vision', 'https://api.binance.com', 'https://api1.binance.com', 'https://api2.binance.com'];
+var PROXIES = ['https://proxy.cors.dev/', 'https://api.codetabs.com/v1/proxy/?quest='];
+var OANDA_WORKER = 'https://dts-oanda-worker.hanjakal.workers.dev/';
+var BIN_INT = { M1: '1m', M5: '5m', M15: '15m', M30: '30m', H1: '1h', H4: '4h', D: '1d', W: '1w' };
+var TF_MS = { M1: 60000, M5: 300000, M15: 900000, M30: 1800000, H1: 3600000, H4: 14400000, D: 86400000, W: 604800000 };
+var E6Z = { WIN: 512, TOL_ATR: 0.25, SPREAD: 0.32, FWD: 12, M15_NEED: 620 };
+function tFetch(u, ms, o) {
+  return Promise.race([fetch(u, Object.assign({ cache: 'no-store' }, o || {})),
+    new Promise(function (_, rej) { setTimeout(function () { rej(new Error('timeout ' + ms + 'ms')); }, ms); })]);
+}
+async function binRest(path) {
+  var last = 'jaringan';
+  for (var i = 0; i < BIN_HOSTS.length; i++) {
+    try { var r = await tFetch(BIN_HOSTS[i] + path, 6500); if (r.ok) { S.conn.binance = { st: 'ok', msg: BIN_HOSTS[i].replace('https://', '') }; return r; } last = BIN_HOSTS[i] + ' HTTP ' + r.status; }
+    catch (e) { last = BIN_HOSTS[i] + ': ' + e.message; }
+  }
+  throw new Error('Binance/Mirror gagal (' + last + ')');
+}
+async function workerFetch(u, ms) {   /* langsung dulu; diblokir origin → proxy server-side */
+  var r = null, err = '';
+  try { r = await tFetch(u, ms); } catch (e) { err = e.message || 'jaringan gagal'; }
+  if (r && r.ok) return r;
+  if (r && r.status !== 403) throw new Error('Worker HTTP ' + r.status);
+  var last = r ? 'Worker menolak origin (403)' : 'Worker tak terjangkau (' + err + ')';
+  for (var i = 0; i < PROXIES.length; i++) {
+    try {
+      var rp = await tFetch(PROXIES[i].indexOf('quest=') > 0 ? PROXIES[i] + encodeURIComponent(u) : PROXIES[i] + u, ms);
+      if (rp.ok) { rp.viaProxy = true; S.conn.proxy = { st: 'ok', msg: 'via ' + PROXIES[i].replace('https://', '').split('/')[0] }; return rp; }
+      last += ' · proxy HTTP ' + rp.status;
+    } catch (e) { last += ' · proxy gagal'; }
+  }
+  throw new Error(last);
+}
+async function workerCandles(ins, gran, limit) {
+  if (S.wcFail && Date.now() - S.wcFail < 300000) return null;
+  try {
+    var r = await workerFetch(OANDA_WORKER + '?instrument=' + encodeURIComponent(ins) + '&granularity=' + gran + '&count=' + limit + '&price=M&candles=1&t=' + Date.now(), 8000), d = await r.json();
+    var arr = Array.isArray(d) ? d : (d && Array.isArray(d.candles) ? d.candles : null);
+    if (!arr || arr.length < 12) throw new Error('Worker belum menyediakan candle (hanya harga)');
+    var out = arr.filter(function (x) { return !!x; }).map(function (x) {
+      var m = x.mid || x, t = x.time != null ? Date.parse(x.time) : (+x.t > 1e12 ? +x.t : +x.t * 1000);
+      return { t: t, o: +m.o, h: +m.h, l: +m.l, c: +m.c, v: +(x.volume != null ? x.volume : x.v || 0), complete: x.complete };
+    }).filter(function (c) { return isFinite(c.t) && c.o > 0 && c.h >= c.l && c.c > 0; });
+    if (out.length < 12) throw new Error('format candle Worker tidak valid');
+    var di2 = (d && !Array.isArray(d) && d.instrument) ? String(d.instrument).toUpperCase().replace('/', '_') : '';
+    if (di2 && di2 !== ins) throw new Error('Worker mengirim ' + di2 + ' bukan ' + ins);
+    var newest = out.reduce(function (m, x) { return x.t > m.t ? x : m; }, out[0]);
+    if (S.live > 0 && Math.abs(newest.c - S.live) / S.live > 0.05) throw new Error('candle Worker tidak cocok dengan harga ' + ins);
+    out.sort(function (a, b) { return b.t - a.t; });   /* terbaru di [0] */
+    S._wcOk = true; return out;
+  } catch (e) { S._wcOk = false; var _em = String((e && e.message) || e); if (_em.indexOf('Worker mengirim ') !== 0) S.wcFail = Date.now(); S.conn.worker = { st: 'bad', msg: 'Candle Worker: ' + e.message + ' → Binance' }; return null; }
+}
+function normCandles(desc) {
+  var arr = desc.filter(function (c) { return c.complete !== false; });
+  arr.sort(function (a, b) { return a.t - b.t; });
+  return arr;
+}
+function last(a) { return a && a.length ? a[a.length - 1] : null; }
+function oaDelta(ref, key) {   /* selisih ke OANDA; dikunci per bar (key = waktu bar) */
+  if (key != null && S._offKey === key && S._offVal != null) { S.oaOff = S._offVal; return S.oaOff; }
+  var l = livePx(); if (l == null || !(ref > 0)) return S.oaOff || 0;
+  var d = l - ref; S.oaOff = Math.abs(d) < ref * 0.05 ? d : 0;
+  if (key != null) { S._offKey = key; S._offVal = S.oaOff; }
+  return S.oaOff;
+}
+function dtsE6Atr(bars, n) {
+  n = n || 14;
+  var m = bars.length, out = new Array(m), tr = new Array(m), i, sum = 0;
+  for (i = 0; i < m; i++) {
+    var pc = i === 0 ? bars[0].c : bars[i - 1].c;
+    tr[i] = Math.max(bars[i].h - bars[i].l, Math.abs(bars[i].h - pc), Math.abs(bars[i].l - pc));
+  }
+  for (i = 0; i < m; i++) { sum += tr[i]; if (i >= n) sum -= tr[i - n]; out[i] = sum / Math.min(i + 1, n); }
+  return out;
+}
+function dtsE6Swings(segH, segL) {
+  var sh = [], sl = [], i, j, isH, isL;
+  for (i = 3; i < segH.length - 3; i++) {
+    isH = true; isL = true;
+    for (j = i - 3; j <= i + 3; j++) {
+      if (j === i) continue;
+      if (!(segH[i] >= segH[j])) isH = false;
+      if (!(segL[i] <= segL[j])) isL = false;
+      if (!isH && !isL) break;
+    }
+    if (isH) sh.push(segH[i]);
+    if (isL) sl.push(segL[i]);
+  }
+  return { sh: sh, sl: sl };
+}
+function dtsE6Cluster(vals, gap) {
+  var s = vals.slice().sort(function (a, b) { return a - b; });
+  var groups = [], grp = [s[0]], k, sum, i;
+  for (k = 1; k < s.length; k++) {
+    if (s[k] - grp[grp.length - 1] <= gap) grp.push(s[k]);
+    else { groups.push(grp); grp = [s[k]]; }
+  }
+  groups.push(grp);
+  return groups.map(function (g) {
+    sum = 0; for (i = 0; i < g.length; i++) sum += g[i];
+    return { v: sum / g.length, kon: g.length, lo: g[0], hi: g[g.length - 1] };
+  });
+}
+function dtsE6UpperBound(arr, x) {
+  var lo = 0, hi = arr.length, mid;
+  while (lo < hi) { mid = (lo + hi) >> 1; if (arr[mid] <= x) lo = mid + 1; else hi = mid; }
+  return lo;
+}
+function dtsE6Build(m15, atr15, h1, atr1) {
+  var r = m15.length, lo = Math.max(0, r - E6Z.WIN), i;
+  var step = (typeof PC !== 'undefined' && PC && PC.step > 0) ? PC.step : 25;   /* skala pair: XAU step 25 = perilaku lama */
+  var segH = [], segL = [], segC = [];
+  for (i = lo; i < r; i++) { segH.push(m15[i].h); segL.push(m15[i].l); segC.push(m15[i].c); }
+  var atr15r = r > 0 ? atr15[r - 1] : 0.12 * step;
+  var tol = E6Z.TOL_ATR * atr15r;
+  var h1T = h1.map(function (b) { return b.t; });
+  var h1i = dtsE6UpperBound(h1T, m15[r - 1].t - 45 * 60e3) - 1;
+  var atr1r = h1i >= 0 ? atr1[h1i] : 0.6 * step;
+  var gap = Math.max(0.12 * step, 0.4 * atr1r);
+  var px = segC[segC.length - 1];
+  var sw = dtsE6Swings(segH, segL), sh = sw.sh, sl = sw.sl;
+  function maxH(a) { return a.reduce(function (m, v) { return v > m ? v : m; }, -Infinity); }
+  function minL(a) { return a.reduce(function (m, v) { return v < m ? v : m; }, Infinity); }
+  sh.push(maxH(segH.slice(-300)), maxH(segH.slice(-50)));
+  sl.push(minL(segL.slice(-300)), minL(segL.slice(-50)));
+  var v, w6 = 6 * step;
+  /* Batas loop dalam satuan step (bukan floor harga ke bilangan bulat):
+     rumus lama Math.floor(px±w6) runtuh untuk harga <1 (EUR/AUD: floor
+     jadi 0/1, loop tak jalan, level bulat hilang) — AUD sintetis cuma
+     dapat 1 zona. Untuk XAU hasilnya identik (guard |v−px|<w6 menyaring). */
+  for (v = Math.floor((px - w6) / step) * step; v < px + w6; v += step) {
+    if (Math.abs(v - px) < w6) (v < px ? sl : sh).push(v);
+  }
+  var zones = [];
+  var cl = dtsE6Cluster(sh.concat(sl), gap);
+  for (i = 0; i < cl.length; i++) {
+    var z = cl[i], lv = z.v, d = lv - px;
+    if (!(Math.abs(d) >= 0.04 * step && Math.abs(d) <= 8 * atr1r)) continue;
+    zones.push({ lv: lv, side: lv < px ? 'BUY' : 'SELL', lo: z.lo, hi: z.hi, kon: z.kon });
+  }
+  zones.sort(function (a, b) { return a.lv - b.lv; });
+  return { zones: zones, tol: tol, atr15: atr15r, atr1: atr1r, px: px, winBars: r - lo };
+}
+function dtsE6Signal(zones, tol, px, runBar) {
+  var below = null, above = null, i, z;
+  for (i = 0; i < zones.length; i++) {
+    z = zones[i];
+    if (z.lv <= px && (!below || z.lv > below.lv)) below = z;
+    if (z.lv > px && (!above || z.lv < above.lv)) above = z;
+  }
+  function sigFor(zz) {
+    if (!zz || !runBar || !(runBar.l <= zz.lv && zz.lv <= runBar.h)) return null;
+    var risk = tol, entry = zz.lv;
+    var sl = zz.side === 'BUY' ? entry - tol : entry + tol;
+    var tp = zz.side === 'BUY' ? entry + 2 * risk : entry - 2 * risk;
+    var busted = zz.side === 'BUY' ? px < zz.lv - tol : px > zz.lv + tol;
+    return { side: zz.side, lv: zz.lv, entry: entry, sl: sl, tp: tp, risk: risk, rr: 2, busted: busted, kon: zz.kon, lo: zz.lo, hi: zz.hi };
+  }
+  /* Sinyal dicari di SEMUA zona yang disentuh bar berjalan — bukan hanya
+     below/above menurut harga live: harga bisa sudah menembus zona (busted)
+     sehingga zona BUY kini berada DI ATAS harga, dan sebaliknya. */
+  var sigBuy = null, sigSell = null;
+  if (runBar) {
+    var touched = zones.filter(function (zz) { return runBar.l <= zz.lv && zz.lv <= runBar.h; });
+    touched.sort(function (a, b) { return Math.abs(a.lv - px) - Math.abs(b.lv - px); });
+    for (i = 0; i < touched.length; i++) {
+      var s = sigFor(touched[i]);
+      if (s && s.side === 'BUY' && !sigBuy) sigBuy = s;
+      if (s && s.side === 'SELL' && !sigSell) sigSell = s;
+    }
+  }
+  return { below: below, above: above, sigBuy: sigBuy, sigSell: sigSell, tol: tol };
+}
+async function dtsE6Load() {
+  var pk = INS;
+  async function binLong(gran, need) {   /* cadangan Binance bila Worker tak sediakan candle pair ini (BTC/ETH) */
+    if (typeof BIN_SYM === 'undefined' || !BIN_SYM) return null;
+    try {
+      var kb = await binanceKlines(gran, need);
+      if (pk !== INS) return null;
+      var tmp = normCandles(kb.filter(function (q) { return q.t + TF_MS[gran] <= Date.now(); }));
+      var ref = tmp.length ? last(tmp) : null;
+      var off = (typeof PC !== 'undefined' && PC && PC.binOnly) ? 0 : (oaDelta(ref ? ref.c : null, ref ? ref.t : null) || 0);
+      if (off) tmp = tmp.map(function (q) { return { t: q.t, o: q.o + off, h: q.h + off, l: q.l + off, c: q.c + off, v: q.v, complete: true }; });
+      return tmp;
+    } catch (e) { return null; }
+  }
+  var m15 = (S.candles && S.candles.M15 && S.candles.M15.asc) || [];
+  var h1 = (S.candles && S.candles.H1 && S.candles.H1.asc) || [];
+  if (m15.length < E6Z.WIN + 8) {
+    var w = await workerCandles(INS, 'M15', E6Z.M15_NEED);
+    if (pk !== INS) return;
+    if (w && w.length >= E6Z.WIN + 8) m15 = normCandles(w);
+    if (m15.length < E6Z.WIN + 8) { var wb = await binLong('M15', E6Z.M15_NEED); if (pk !== INS) return; if (wb && wb.length >= E6Z.WIN + 8) m15 = wb; }
+  }
+  /* Ronde 6 (Dody 5 Des: "yang bisa aja, XAU BTC utamanya"): bila 620 bar tak
+     bisa ditarik — Worker OANDA terverifikasi TIDAK PERNAH kirim candle
+     (semua variasi param kembali harga saja, 5 Des 2026) dan Binance 620
+     kadang gagal di browser HP — pakai bar M15 yang sudah dimuat halaman
+     (TFCFG M15 = 140). Zona dari jendela pendek tetap valid untuk kartu
+     display; footer kartu menyebut jumlah barnya. Minimal 60 bar. */
+  if (!m15.length || m15.length < 60) throw new Error('butuh ≥60 bar M15 (dapat ' + m15.length + ')');
+  if (!h1.length) { var wh = await workerCandles(INS, 'H1', 400); if (pk !== INS) return; if (wh && wh.length) h1 = normCandles(wh); if (!h1.length) { var hb = await binLong('H1', 400); if (pk !== INS) return; if (hb && hb.length) h1 = hb; } }
+  if (!h1.length) throw new Error('butuh candle H1');
+  var a15 = dtsE6Atr(m15, 14), a1 = dtsE6Atr(h1, 14);
+  var b = dtsE6Build(m15, a15, h1, a1);
+  var live = (typeof S !== 'undefined' && S.live != null) ? S.live : b.px;
+  var last = m15[m15.length - 1];
+  var runBar = { o: last.c, h: Math.max(last.c, live), l: Math.min(last.c, live), c: live };
+  var sig = dtsE6Signal(b.zones, b.tol, live, runBar);
+  return { m15: m15, h1: h1, zones: b.zones, tol: b.tol, atr15: b.atr15, atr1: b.atr1, px: b.px, live: live, runBar: runBar, sig: sig, winBars: b.winBars, src: 'OANDA Worker', t: Date.now() };
+}
+async function binanceKlinesReal(gran, limit) {
+  var kk = await (await binRest('/api/v3/klines?symbol=' + encodeURIComponent(BIN_SYM) + '&interval=' + BIN_INT[gran] + '&limit=' + limit)).json();
+  return kk.map(function (x) { return { t: +x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4], v: +(x[5] || 0), complete: true }; }).reverse(); /* terbaru di [0] */
+}
+PC = PAIRS.BTC_USD;
+async function run() {
+  document.getElementById('env').textContent = 'UA: ' + navigator.userAgent + ' | URL: ' + location.href;
+  log('SETUP: INS=' + INS + ' BIN_SYM=' + BIN_SYM + ' PC.bin=' + PC.bin + ' PC.binOnly=' + PC.binOnly + ' PC.step=' + PC.step + ' S.live=' + S.live);
+  log('S.candles.M15=' + S.candles.M15.asc.length + ' bar, S.candles.H1=' + S.candles.H1.asc.length + ' bar (simulasi load pertama, candle belum masuk)');
+  var wcOrig = workerCandles;
+  workerCandles = async function (ins, gran, limit) {
+    log('  -> workerCandles(' + ins + ',' + gran + ',' + limit + ')');
+    var r = await wcOrig(ins, gran, limit);
+    log('  <- workerCandles = ' + (r ? r.length + ' bar' : 'null'), r ? 'ok' : 'bad');
+    return r;
+  };
+  var bkOrig = binanceKlinesReal;
+  binanceKlines = async function (gran, limit) {
+    log('  -> binanceKlines(' + gran + ',' + limit + ') BIN_SYM=' + BIN_SYM);
+    try {
+      var r = await bkOrig(gran, limit);
+      log('  <- binanceKlines = ' + r.length + ' bar, terbaru ' + new Date(r[0].t).toISOString() + ' terlama ' + new Date(r[r.length - 1].t).toISOString(), 'ok');
+      return r;
+    } catch (e) { log('  <- binanceKlines GAGAL: ' + e.message, 'bad'); throw e; }
+  };
+  log('== Jalankan dtsE6Load() ASLI ==');
+  var t0 = Date.now();
+  try {
+    var dd = await dtsE6Load();
+    log('SUKSES (' + (Date.now() - t0) + 'ms): zones=' + dd.zones.length + ' winBars=' + dd.winBars + ' below=' + (dd.sig.below ? dd.sig.below.lv : '-') + ' above=' + (dd.sig.above ? dd.sig.above.lv : '-') + ' tol=' + dd.tol, 'ok');
+    log('S.conn=' + JSON.stringify(S.conn));
+  } catch (e) {
+    log('GAGAL (' + (Date.now() - t0) + 'ms): ' + ((e && e.message) || e), 'bad');
+    log('S.conn=' + JSON.stringify(S.conn));
+  }
+  document.getElementById('st').textContent = 'SELESAI — salin semua teks di atas.';
+  document.getElementById('st').style.color = '#6f6';
+}
+run();
+</script></body></html>
