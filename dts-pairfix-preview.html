@@ -29,6 +29,7 @@ html[data-theme="light"]{
 .skinpick select{padding:4px 6px}
 .ema-lg span{margin-right:10px;white-space:nowrap}
 .ema-lg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px}
+@media(max-width:720px){#emaLegend{font-size:9.5px;line-height:1.5;opacity:.72}#emaLegend span{margin-right:6px;white-space:normal}}
 html[data-skin="futuristik"]{
   --bg:#04070a; --panel:#0a1116; --panel2:#0d161d; --ink:#d7e6ee; --mut:#7d97a5;
   --line:#16242e; --acc:#22d3ee; --acc2:#2dd4bf; --grn:#34d399; --red:#f87171;
@@ -5187,7 +5188,7 @@ function mapDraw(){flowDraw();var cv=g('smcHm2'),card=g('mapCard');if(!cv||!card
   var skin=dtsSkinGet();
   try{dtsEnsureLongTF(baseTFKey())}catch(e){}
   try{dtsEmaLegendUpdate()}catch(e){}
-  var tag=document.querySelector('#mapCard .pn-tag');if(tag)tag.textContent=skin==='futuristik'?'PETA ENTRY · HEATMAP':'PETA ENTRY · LIKUIDITAS';
+  var tag=document.querySelector('#mapCard .pn-tag');if(tag){var _tf='';try{_tf=tfLbl(baseTFKey())}catch(e){_tf=''}tag.textContent=(skin==='futuristik'?'PETA ENTRY · HEATMAP':'PETA ENTRY · LIKUIDITAS')+(_tf?' · '+_tf:'');}
   var nt0=g('flNote');if(nt0&&!hasBin){nt0.className='sig-agree idle';nt0.textContent='Orderflow Binance tidak tersedia untuk pair ini (tanpa proksi)';}
   if(!hasBin){
     /* Tanpa proksi Binance: kartu tetap tampil; hanya bagian orderflow/heatmap
@@ -5196,7 +5197,8 @@ function mapDraw(){flowDraw();var cv=g('smcHm2'),card=g('mapCard');if(!cv||!card
       var em=null;try{em=dtsEntryMapData()}catch(e){em=null}
       if(!(em&&dtsEntryMapDraw(cv,em))){var x0=cv.getContext('2d');x0.fillStyle='#fbf7ee';x0.fillRect(0,0,cv.width,cv.height);x0.fillStyle='#6b7a6b';x0.textAlign='center';x0.font='14px ui-monospace,Menlo,Consolas,monospace';x0.fillText('Orderflow Binance tidak tersedia untuk pair ini (tanpa proksi)',cv.width/2,cv.height/2);}
     }else{
-      var x1=cv.getContext('2d');x1.fillStyle='#fbf7ee';x1.fillRect(0,0,cv.width,cv.height);x1.fillStyle='#6b7a6b';x1.textAlign='center';x1.font='14px ui-monospace,Menlo,Consolas,monospace';x1.fillText('Orderflow Binance tidak tersedia untuk pair ini (tanpa proksi)',cv.width/2,cv.height/2);
+      var em0=null;try{em0=dtsEntryMapData()}catch(e){em0=null}
+      if(!(em0&&dtsEntryMapDraw(cv,em0))){var x1=cv.getContext('2d');x1.fillStyle='#fbf7ee';x1.fillRect(0,0,cv.width,cv.height);x1.fillStyle='#6b7a6b';x1.textAlign='center';x1.font='14px ui-monospace,Menlo,Consolas,monospace';x1.fillText('Orderflow Binance tidak tersedia untuk pair ini (tanpa proksi)',cv.width/2,cv.height/2);}
     }
     var nt=g('mapNote');if(nt)nt.textContent='';
     return;
@@ -5205,7 +5207,8 @@ function mapDraw(){flowDraw();var cv=g('smcHm2'),card=g('mapCard');if(!cv||!card
     var em=null;try{em=dtsEntryMapData()}catch(e){em=null}
     if(!(em&&dtsEntryMapDraw(cv,em))){hmDraw(cv,mapLv)} /* fail-open: data peta tak lengkap → Bookmap */
   }else{
-    hmDraw(cv,mapLv,dtsEmaLevelLines()); /* Default: Bookmap persis seperti sebelumnya + level EMA tipis */
+    var emD=null;try{emD=dtsEntryMapData()}catch(e){emD=null}
+    if(!(emD&&dtsEntryMapDraw(cv,emD))){hmDraw(cv,mapLv,dtsEmaLevelLines());} /* Default ikut TF: peta candle dulu; gagal → Bookmap */
   }
   var n=(SMC.hm||[]).length,nt=g('mapNote');if(nt)nt.textContent=n&&S.live!=null?BIN_SYM+' · selisih '+((S.live-SMC.hm[n-1].mid)>=0?'+':'')+f2(Math.abs(S.live-SMC.hm[n-1].mid)):(n>=2?'NOW~ = mid '+BIN_SYM+' (quote OANDA tidak ada)':'')}catch(e){console.error(e)}}
 var busy=0,kT=0;setInterval(async function(){if(!SMC.on||busy||typeof BIN_SYM==='undefined'||!BIN_SYM)return;busy=1;
