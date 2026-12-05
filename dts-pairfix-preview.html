@@ -2351,7 +2351,13 @@ async function dtsE6Load() {
     if (w && w.length >= E6Z.WIN + 8) m15 = normCandles(w);
     if (m15.length < E6Z.WIN + 8) { var wb = await binLong('M15', E6Z.M15_NEED); if (pk !== INS) return; if (wb && wb.length >= E6Z.WIN + 8) m15 = wb; }
   }
-  if (!m15.length || m15.length < E6Z.WIN + 8) throw new Error('butuh ≥520 bar M15 (dapat ' + m15.length + ')');
+  /* Ronde 6 (Dody 5 Des: "yang bisa aja, XAU BTC utamanya"): bila 620 bar tak
+     bisa ditarik — Worker OANDA terverifikasi TIDAK PERNAH kirim candle
+     (semua variasi param kembali harga saja, 5 Des 2026) dan Binance 620
+     kadang gagal di browser HP — pakai bar M15 yang sudah dimuat halaman
+     (TFCFG M15 = 140). Zona dari jendela pendek tetap valid untuk kartu
+     display; footer kartu menyebut jumlah barnya. Minimal 60 bar. */
+  if (!m15.length || m15.length < 60) throw new Error('butuh ≥60 bar M15 (dapat ' + m15.length + ')');
   if (!h1.length) { var wh = await workerCandles(INS, 'H1', 400); if (pk !== INS) return; if (wh && wh.length) h1 = normCandles(wh); if (!h1.length) { var hb = await binLong('H1', 400); if (pk !== INS) return; if (hb && hb.length) h1 = hb; } }
   if (!h1.length) throw new Error('butuh candle H1');
   var a15 = dtsE6Atr(m15, 14), a1 = dtsE6Atr(h1, 14);
@@ -2360,7 +2366,7 @@ async function dtsE6Load() {
   var last = m15[m15.length - 1];
   var runBar = { o: last.c, h: Math.max(last.c, live), l: Math.min(last.c, live), c: live };
   var sig = dtsE6Signal(b.zones, b.tol, live, runBar);
-  return { m15: m15, h1: h1, zones: b.zones, tol: b.tol, atr15: b.atr15, atr1: b.atr1, px: b.px, live: live, runBar: runBar, sig: sig, src: 'OANDA Worker', t: Date.now() };
+  return { m15: m15, h1: h1, zones: b.zones, tol: b.tol, atr15: b.atr15, atr1: b.atr1, px: b.px, live: live, runBar: runBar, sig: sig, winBars: b.winBars, src: 'OANDA Worker', t: Date.now() };
 }
 function dtsKnShortStatus(res) {
   /* Label status pendek untuk kartu (tampilan saja): knBuild tetap memakai
@@ -4039,7 +4045,7 @@ function dtsE6PairCardHtml(dd, px) {
   var s2 = null;
   try { s2 = dtsE6Signal(dd.zones, dd.tol, live, runBar); } catch (e) { s2 = dd.sig; }
   var act = (s2.sigBuy && !s2.sigBuy.busted) ? s2.sigBuy : (s2.sigSell && !s2.sigSell.busted) ? s2.sigSell : null;
-  var foot = dd.zones.length + ' zona · tol bust ' + f2(dd.tol) + ' · ' + status;
+  var foot = dd.zones.length + ' zona · ' + (dd.winBars ? dd.winBars + ' bar M15 · ' : '') + 'tol bust ' + f2(dd.tol) + ' · ' + status;
   if (act) {
     var cls = act.side === 'BUY' ? 'buy' : 'sell';
     return '<div class="outline ' + cls + '"><b>E6 ZONA</b> · SINYAL AKTIF<br><b>' + act.side + ' @ ' + f2(act.entry) + '</b> · SL ' + f2(act.sl) + ' · TP ' + f2(act.tp) + ' · RR 1:2</div><div class="small mut" style="padding:2px 14px 8px">' + esc(foot) + '</div>';
