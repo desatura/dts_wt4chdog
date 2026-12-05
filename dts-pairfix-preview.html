@@ -3997,10 +3997,11 @@ function dtsE6SignalHtml(feed, live, px) {
     if (sell == null) for (i = 0; i < armed.length; i++) { z = armed[i]; if (z.side === 'SELL' && z.lv != null && (sell == null || z.lv < sell.lv)) sell = z; }
     if (buy == null && sell == null) return null;
     /* F30 (Dody 5 Des 2026): kembalikan juga rentang zona (lo–hi) —
-       kartu XAU tadinya cuma tampilkan level entry. */
+       kartu XAU tadinya cuma tampilkan level entry.
+       F30b: teks zona BUY hijau terang, zona SELL merah. */
     function zr(zz) { return (zz && zz.lo != null && zz.hi != null) ? fmt(zz.lo) + '–' + fmt(zz.hi) : '—'; }
     return { line: 'MENUNGGU BUY @ ' + (buy != null ? fmt(buy.lv) : '—') + ' · SELL @ ' + (sell != null ? fmt(sell.lv) : '—'),
-             range: 'Zona BUY ' + zr(buy) + ' · Zona SELL ' + zr(sell) };
+             range: '<span class="g">Zona BUY ' + zr(buy) + '</span> · <span class="r">Zona SELL ' + zr(sell) + '</span>' };
   }
   function row(label, s, price) {
     if (s.mode === 'none') return '<div class="outline"><b>E6 ZONA — ' + label + '</b> · TIDAK ADA SINYAL</div>';
@@ -4058,11 +4059,12 @@ function dtsE6PairCardHtml(dd, px) {
   var foot = dd.zones.length + ' zona · ' + (dd.winBars ? dd.winBars + ' bar M15 · ' : '') + 'tol bust ' + f2(dd.tol) + ' · ' + status;
   if (act) {
     var cls = act.side === 'BUY' ? 'buy' : 'sell';
-    return '<div class="outline ' + cls + '"><b>E6 ZONA</b> · SINYAL AKTIF<br><b>' + act.side + ' @ ' + f2(act.entry) + '</b> · SL ' + f2(act.sl) + ' · TP ' + f2(act.tp) + ' · RR 1:2</div><div class="small mut" style="padding:2px 14px 8px">' + esc(foot) + '<br>Zona ' + zr(act) + '</div>';
+    return '<div class="outline ' + cls + '"><b>E6 ZONA</b> · SINYAL AKTIF<br><b>' + act.side + ' @ ' + f2(act.entry) + '</b> · SL ' + f2(act.sl) + ' · TP ' + f2(act.tp) + ' · RR 1:2</div><div class="small mut" style="padding:2px 14px 8px">' + esc(foot) + '<br><span class="' + (act.side === 'BUY' ? 'g' : 'r') + '">Zona ' + zr(act) + '</span></div>';
   }
   var zl = 'MENUNGGU BUY @ ' + (s2.below ? f2(s2.below.lv) : '—') + ' · SELL @ ' + (s2.above ? f2(s2.above.lv) : '—');
-  var zline = 'Zona BUY ' + zr(s2.below) + ' · Zona SELL ' + zr(s2.above);
-  return '<div class="outline"><b>E6 ZONA — ' + zl + '</b><br><span class="mut">' + esc(zline) + '</span><br><span class="mut">' + esc(foot) + '</span></div>';
+  /* F30b (Dody 5 Des 2026): teks zona BUY hijau terang, zona SELL merah. */
+  var zline = '<span class="g">Zona BUY ' + zr(s2.below) + '</span> · <span class="r">Zona SELL ' + zr(s2.above) + '</span>';
+  return '<div class="outline"><b>E6 ZONA — ' + zl + '</b><br><span class="mut">' + zline + '</span><br><span class="mut">' + esc(foot) + '</span></div>';
 }
 /* Muat zona E6 untuk satu pair ke cache S.e6Card; segar 15 menit, lalu muat
    ulang di latar belakang tanpa mengosongkan kartu. */
