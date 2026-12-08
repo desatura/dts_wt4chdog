@@ -3972,7 +3972,7 @@ function ptStatTxt(){var s=ptStat();return'Paper '+(s.wr==null?'—':s.wr+'%')+'
 var DTS_PT_MODES = ['NY', 'SWING', 'DON-D1', 'DON-H1', 'TREND', 'E6C', 'E6N', 'TOKYO', 'QUANT'];
 var DTS_PT_JOURNAL = ['NY', 'SWING', 'DON-D1', 'DON-H1', 'TREND', 'E6C', 'E6N', 'TOKYO', 'QUANT'];
 var DTS_PT_KEYS = { 'NY': 'ig2', 'SWING': 'swing', 'DON-D1': 'donchian-d1-40', 'DON-H1': 'donchian-h1', 'TREND': 'trend', 'E6C': 'e6-capped', 'E6N': 'e6-nocap', 'TOKYO': 'tokyo-fix', 'QUANT': 'quant-c1' };
-var DTS_PT_SNAPSHOT = {"feedVersion":1,"generatedAt":"2026-12-08T01:01:32.915Z","generatedAtWIB":"08 Des 2026, 08:01 WIB","runAt":"2026-12-08T00:59:40.821Z","note":"Satu feed untuk tab 📈 Paper Trade (dts.html). Sumber: paper-jurnal-gabungan-last.json (agregat 26 track) + state tiap runner (tabel trade, aturan, baseline) + paper-test/tokyo-fix-state.json (engine paper_forward) + paper-ig2-state.json/last.json (IG-2).","systems":{"donchian-d1-40":{"key":"donchian-d1-40","name":"Donchian D1-40","variant":"donchian-d1-40","pair":"XAUUSD","rules":"Donchian D1-40/H4-40, mode C, trail ratchet Chandelier 3×ATR/22 H4; entry open bar H4 berikut; SL 2,5×ATR14 H4; maks 1 posisi.","criteria":"REGISTRY §3: BUANG bila PF<1 setelah ≥50 trade, atau maxDD>15R, atau setelah 24 bln netR<+5R/PF<1,2. Sebelum ambang: BELUM DINILAI.","baseline":"Lab n=112 · PF 2,27 · netR +40,07R · expR 0,358 · WR 48,2% · maxDD 3,71R","trades":0,"wins":0,"losses":0,"totalR":0,"PF":null,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"Baru 0/50 trade (REGISTRY §3: PF<1 setelah ≥50 trade / maxDD>15R / 24 bln).","lastUpdate":"2026-12-08T01:00:22Z","open":null,"closed":[]},"donchian-h1":{"key":"donchian-h1","name":"Donchian H1","variant":"donchian-h1","pair":"XAUUSD","rules":"Donchian H1 ch 40 + bias D1 STICKY ch 40, mode C (SL 2,5×ATR14 H1), trail ratchet Chandelier 3×ATR/22 H1, cek per M5.","criteria":"REGISTRY §3: BUANG bila PF<1 setelah ≥50 trade, atau maxDD>15R, atau setelah 24 bln netR<+5R/PF<1,2. Sebelum ambang: BELUM DINILAI.","baseline":"Lab n=413 · PF 1,33 · netR +54,26R · expR 0,131 · WR 37,5% · maxDD 12,42R","trades":2,"wins":0,"losses":2,"totalR":-1.95,"PF":0,"pfInf":false,"DD":0.94,"expR":-0.97,"verdict":"BELUM DINILAI","verdictReason":"Baru 2/50 trade (REGISTRY §3: PF<1 setelah ≥50 trade / maxDD>15R / 24 bln).","lastUpdate":"2026-12-08T01:00:22Z","open":null,"closed":[{"t":"2026-12-01T02:00:00Z","side":"SELL","entry":3590.82,"sl":3639.05,"tp":null,"exit":3639.05,"r":-1.01,"how":"SL"},{"t":"2026-12-02T02:00:00Z","side":"SELL","entry":3582.89,"sl":3628.77,"tp":null,"exit":3625.55,"r":-0.94,"how":"TRAIL"}]},"trend":{"key":"trend","name":"Trend / EasyTrendline H1","variant":"EASY-TRENDLINE-H1-P7-RSI50-TR2.0","pair":"XAUUSD","rules":"EasyTrendline H1 pivot-7/RSI-50/trail-2,0; longs-only; entry STOP upperLive+0,10×ATR; SL awal avg−1,5×ATR; trail close−2,0×ATR; spread $0,32; maks 1 trade/hari.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 2,17 (n=62, DD 2,02R) / OOS PF 2,46 (n=83, DD 5,47R) · RESEARCH (n total 145 <300).","trades":0,"wins":0,"losses":0,"totalR":0,"PF":null,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"Baru 0/20 trade tertutup, 0.6/4 minggu.","lastUpdate":"2026-12-08T00:59:45Z","open":{"side":"BUY","entry":3780.94,"sl":3593.29,"tp":null,"openedAt":"2026-12-07T21:00:00Z"},"closed":[],"armed":null,"lastPrice":null},"e6-capped":{"key":"e6-capped","name":"E6 Zona TP2 — capped","variant":"E6-ZONE-TP2-I0.25-CAPPED","pair":"XAUUSD","rules":"E6 Zona TP2 I0.25: zona cluster swing M15 trailing 512 bar; entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread $0,32; maks 1 trade/hari UTC.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 1,71 (n=293, DD 8,6R) / OOS PF 3,10 (n=598, DD 6,6R) · WF 6/6 · MC p5 OOS 2,68.","trades":2,"wins":1,"losses":1,"totalR":0.69,"PF":1.58,"pfInf":false,"DD":1.18,"expR":0.35,"verdict":"BELUM DINILAI","verdictReason":"Baru 1/20 trade tertutup, 0.6/4 minggu.","lastUpdate":"2026-12-08T01:00:05.419Z","open":null,"closed":[{"t":"2026-12-07T00:30:00.000Z","side":"SELL","entry":3820.6066666666666,"sl":3823.0556845238093,"tp":3815.708630952381,"exit":3815.71,"r":1.87,"how":"WIN"},{"t":"2026-12-08T00:45:00.000Z","side":"BUY","entry":3768.639,"sl":3766.8862321428574,"tp":3772.1445357142857,"exit":3766.89,"r":-1.18,"how":"LOSS"}],"armed":[{"side":"BUY","lv":3637.69,"tol":1.75,"lo":3587.39,"hi":3679.94},{"side":"BUY","lv":3690.69,"tol":1.75,"lo":3690.69,"hi":3690.69},{"side":"BUY","lv":3700,"tol":1.75,"lo":3700,"hi":3700},{"side":"BUY","lv":3712.2,"tol":1.75,"lo":3712.2,"hi":3712.2},{"side":"BUY","lv":3723.98,"tol":1.75,"lo":3720.47,"hi":3726.48},{"side":"BUY","lv":3736.86,"tol":1.75,"lo":3735.3,"hi":3739.02},{"side":"SELL","lv":3823.89,"tol":1.75,"lo":3823.34,"hi":3825},{"side":"SELL","lv":3850,"tol":1.75,"lo":3850,"hi":3850},{"side":"SELL","lv":3875,"tol":1.75,"lo":3875,"hi":3875},{"side":"SELL","lv":3900,"tol":1.75,"lo":3900,"hi":3900}],"lastPrice":3762.66},"e6-nocap":{"key":"e6-nocap","name":"E6 Zona TP2 — tanpa cap","variant":"E6-ZONE-TP2-I0.25-NOCAP","pair":"XAUUSD","rules":"E6 Zona TP2 I0.25: zona cluster swing M15 trailing 512 bar; entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread $0,32; tanpa cap harian (tetap 1 posisi).","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 1,86 (n=376, DD 9,7R) / OOS PF 3,53 (n=1.091, DD 8,6R) · WF 6/6 · MC p5 OOS 3,15.","trades":2,"wins":1,"losses":1,"totalR":0.69,"PF":1.58,"pfInf":false,"DD":1.18,"expR":0.35,"verdict":"BELUM DINILAI","verdictReason":"Baru 1/20 trade tertutup, 0.6/4 minggu.","lastUpdate":"2026-12-08T01:00:05.419Z","open":null,"closed":[{"t":"2026-12-07T00:30:00.000Z","side":"SELL","entry":3820.6066666666666,"sl":3823.0556845238093,"tp":3815.708630952381,"exit":3815.71,"r":1.87,"how":"WIN"},{"t":"2026-12-08T00:45:00.000Z","side":"BUY","entry":3768.639,"sl":3766.8862321428574,"tp":3772.1445357142857,"exit":3766.89,"r":-1.18,"how":"LOSS"}],"armed":[{"side":"BUY","lv":3637.69,"tol":1.75,"lo":3587.39,"hi":3679.94},{"side":"BUY","lv":3690.69,"tol":1.75,"lo":3690.69,"hi":3690.69},{"side":"BUY","lv":3700,"tol":1.75,"lo":3700,"hi":3700},{"side":"BUY","lv":3712.2,"tol":1.75,"lo":3712.2,"hi":3712.2},{"side":"BUY","lv":3723.98,"tol":1.75,"lo":3720.47,"hi":3726.48},{"side":"BUY","lv":3736.86,"tol":1.75,"lo":3735.3,"hi":3739.02},{"side":"SELL","lv":3823.89,"tol":1.75,"lo":3823.34,"hi":3825},{"side":"SELL","lv":3850,"tol":1.75,"lo":3850,"hi":3850},{"side":"SELL","lv":3875,"tol":1.75,"lo":3875,"hi":3875},{"side":"SELL","lv":3900,"tol":1.75,"lo":3900,"hi":3900}],"lastPrice":3762.66},"e6-vol88-capped":{"key":"e6-vol88-capped","name":"E6 VOL_88 Zona TP2 — capped","variant":"E6-VOL_88-ZONE-TP2-I0.25-CAPPED","pair":"VOL_88","rules":"E6 Zona TP2 I0.25 di VOL_88 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 135 poin; maks 1 trade/hari UTC.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 1,65 (n=77, DD 6,7R) / OOS PF 2,08 (n=86, DD 5,3R) · p OOS 0,0004 · MC p5 OOS 1,48.","trades":3,"wins":1,"losses":2,"totalR":-0.78,"PF":0.69,"pfInf":false,"DD":2.57,"expR":-0.26,"verdict":"BELUM DINILAI","verdictReason":"Baru 3/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T01:00:05.439Z","open":null,"closed":[{"t":"2026-12-05T07:15:00.000Z","side":"SELL","entry":1027466.4046666666,"sl":1027888.743952381,"tp":1026621.7260952381,"exit":1027888.74,"r":-1.32,"how":"LOSS"},{"t":"2026-12-06T02:00:00.000Z","side":"BUY","entry":1028237.0536893205,"sl":1027689.607260749,"tp":1029331.9465464633,"exit":1027689.61,"r":-1.25,"how":"LOSS"},{"t":"2026-12-07T04:00:00.000Z","side":"SELL","entry":1029054.9704999999,"sl":1029673.4169285714,"tp":1027818.0776428571,"exit":1027818.08,"r":1.78,"how":"WIN"}],"armed":[{"side":"BUY","lv":1012960.33,"tol":467.88,"lo":1012960.33,"hi":1012960.33},{"side":"BUY","lv":1015894,"tol":467.88,"lo":1015177,"hi":1017248},{"side":"BUY","lv":1020021.25,"tol":467.88,"lo":1019886,"hi":1020275},{"side":"BUY","lv":1030785.35,"tol":467.88,"lo":1022102,"hi":1040020},{"side":"SELL","lv":1054731.89,"tol":467.88,"lo":1054731.89,"hi":1054731.89},{"side":"SELL","lv":1065174.78,"tol":467.88,"lo":1065174.78,"hi":1065174.78},{"side":"SELL","lv":1075617.67,"tol":467.88,"lo":1075617.67,"hi":1075617.67}],"lastPrice":1042402},"e6-vol88-nocap":{"key":"e6-vol88-nocap","name":"E6 VOL_88 Zona TP2 — tanpa cap","variant":"E6-VOL_88-ZONE-TP2-I0.25-NOCAP","pair":"VOL_88","rules":"E6 Zona TP2 I0.25 di VOL_88 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 135 poin; tanpa cap harian (tetap 1 posisi).","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"Tanpa baseline backtest (VOL selalu capped). Replay mesin ini: IS PF 1,61 (n=127, DD 10,2R) / OOS PF 1,98 (n=159, DD 8,1R) — referensi saja.","trades":5,"wins":2,"losses":3,"totalR":-0.22,"PF":0.94,"pfInf":false,"DD":2.57,"expR":-0.04,"verdict":"BELUM DINILAI","verdictReason":"Baru 5/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T01:00:05.439Z","open":null,"closed":[{"t":"2026-12-05T07:15:00.000Z","side":"SELL","entry":1027466.4046666666,"sl":1027888.743952381,"tp":1026621.7260952381,"exit":1027888.74,"r":-1.32,"how":"LOSS"},{"t":"2026-12-06T02:00:00.000Z","side":"BUY","entry":1028237.0536893205,"sl":1027689.607260749,"tp":1029331.9465464633,"exit":1027689.61,"r":-1.25,"how":"LOSS"},{"t":"2026-12-07T04:00:00.000Z","side":"SELL","entry":1029054.9704999999,"sl":1029673.4169285714,"tp":1027818.0776428571,"exit":1027818.08,"r":1.78,"how":"WIN"},{"t":"2026-12-07T14:30:00.000Z","side":"SELL","entry":1039835.75,"sl":1040454.1964285715,"tp":1038598.8571428572,"exit":1040454.2,"r":-1.22,"how":"LOSS"},{"t":"2026-12-07T14:45:00.000Z","side":"SELL","entry":1041935.1000000006,"sl":1042553.546428572,"tp":1040698.2071428577,"exit":1040698.21,"r":1.78,"how":"WIN"}],"armed":[{"side":"BUY","lv":1012960.33,"tol":467.88,"lo":1012960.33,"hi":1012960.33},{"side":"BUY","lv":1015894,"tol":467.88,"lo":1015177,"hi":1017248},{"side":"BUY","lv":1020021.25,"tol":467.88,"lo":1019886,"hi":1020275},{"side":"BUY","lv":1030785.35,"tol":467.88,"lo":1022102,"hi":1040020},{"side":"SELL","lv":1054731.89,"tol":467.88,"lo":1054731.89,"hi":1054731.89},{"side":"SELL","lv":1065174.78,"tol":467.88,"lo":1065174.78,"hi":1065174.78},{"side":"SELL","lv":1075617.67,"tol":467.88,"lo":1075617.67,"hi":1075617.67}],"lastPrice":1042402},"e6-vol20-capped":{"key":"e6-vol20-capped","name":"E6 VOL_20 Zona TP2 — capped","variant":"E6-VOL_20-ZONE-TP2-I0.25-CAPPED","pair":"VOL_20","rules":"E6 Zona TP2 I0.25 di VOL_20 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 16 poin; maks 1 trade/hari UTC.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 2,78 (n=80, DD 4,3R) / OOS PF 2,47 (n=77, DD 4,3R) · p OOS 0,0001 · MC p5 OOS 1,71.","trades":3,"wins":2,"losses":1,"totalR":2.74,"PF":3.49,"pfInf":false,"DD":1.1,"expR":0.91,"verdict":"BELUM DINILAI","verdictReason":"Baru 3/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T01:00:02.316Z","open":null,"closed":[{"t":"2026-12-05T04:15:00.000Z","side":"SELL","entry":845684,"sl":845846.4285714285,"tp":845359.1428571428,"exit":845846.43,"r":-1.1,"how":"LOSS"},{"t":"2026-12-06T02:15:00.000Z","side":"SELL","entry":850641.2,"sl":850838.0928571428,"tp":850247.4142857143,"exit":850247.41,"r":1.92,"how":"WIN"},{"t":"2026-12-07T21:30:00.000Z","side":"SELL","entry":858270.7299999999,"sl":858461.7835714284,"tp":857888.6228571427,"exit":857888.62,"r":1.92,"how":"WIN"}],"armed":[{"side":"BUY","lv":849335.01,"tol":192.34,"lo":846035,"hi":852655},{"side":"BUY","lv":853935,"tol":192.34,"lo":853935,"hi":853935},{"side":"BUY","lv":855499.67,"tol":192.34,"lo":855126,"hi":855718},{"side":"SELL","lv":859115,"tol":192.34,"lo":859115,"hi":859115},{"side":"SELL","lv":866553.74,"tol":192.34,"lo":866553.74,"hi":866553.74}],"lastPrice":855830},"e6-vol20-nocap":{"key":"e6-vol20-nocap","name":"E6 VOL_20 Zona TP2 — tanpa cap","variant":"E6-VOL_20-ZONE-TP2-I0.25-NOCAP","pair":"VOL_20","rules":"E6 Zona TP2 I0.25 di VOL_20 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 16 poin; tanpa cap harian (tetap 1 posisi).","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"Tanpa baseline backtest (VOL selalu capped). Replay mesin ini: IS PF 2,66 (n=148, DD 7,8R) / OOS PF 2,42 (n=138, DD 5,4R) — referensi saja.","trades":3,"wins":2,"losses":1,"totalR":2.74,"PF":3.49,"pfInf":false,"DD":1.1,"expR":0.91,"verdict":"BELUM DINILAI","verdictReason":"Baru 3/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T01:00:02.316Z","open":null,"closed":[{"t":"2026-12-05T04:15:00.000Z","side":"SELL","entry":845684,"sl":845846.4285714285,"tp":845359.1428571428,"exit":845846.43,"r":-1.1,"how":"LOSS"},{"t":"2026-12-06T02:15:00.000Z","side":"SELL","entry":850641.2,"sl":850838.0928571428,"tp":850247.4142857143,"exit":850247.41,"r":1.92,"how":"WIN"},{"t":"2026-12-07T21:30:00.000Z","side":"SELL","entry":858270.7299999999,"sl":858461.7835714284,"tp":857888.6228571427,"exit":857888.62,"r":1.92,"how":"WIN"}],"armed":[{"side":"BUY","lv":849335.01,"tol":192.34,"lo":846035,"hi":852655},{"side":"BUY","lv":853935,"tol":192.34,"lo":853935,"hi":853935},{"side":"BUY","lv":855499.67,"tol":192.34,"lo":855126,"hi":855718},{"side":"SELL","lv":859115,"tol":192.34,"lo":859115,"hi":859115},{"side":"SELL","lv":866553.74,"tol":192.34,"lo":866553.74,"hi":866553.74}],"lastPrice":855830},"e6-vol10-capped":{"key":"e6-vol10-capped","name":"E6 VOL_10 Zona TP2 — capped","variant":"E6-VOL_10-ZONE-TP2-I0.25-CAPPED","pair":"VOL_10","rules":"E6 Zona TP2 I0.25 di VOL_10 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 9 poin; maks 1 trade/hari UTC.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 1,72 (n=68, DD 4,7R) / OOS PF 3,07 (n=78, DD 4,7R) · p OOS 0,0000 · MC p5 OOS 2,11.","trades":4,"wins":2,"losses":2,"totalR":1.59,"PF":1.72,"pfInf":false,"DD":1.11,"expR":0.4,"verdict":"BELUM DINILAI","verdictReason":"Baru 4/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T01:00:04.311Z","open":null,"closed":[{"t":"2026-12-05T15:30:00.000Z","side":"SELL","entry":1053290.8235294118,"sl":1053374.1806722688,"tp":1053124.1092436975,"exit":1053374.18,"r":-1.11,"how":"LOSS"},{"t":"2026-12-06T01:00:00.000Z","side":"BUY","entry":1053375.2972972973,"sl":1053289.9937258686,"tp":1053545.9044401543,"exit":1053545.9,"r":1.89,"how":"WIN"},{"t":"2026-12-07T12:30:00.000Z","side":"BUY","entry":1052489.9891304348,"sl":1052393.9534161491,"tp":1052682.0605590062,"exit":1052682.06,"r":1.91,"how":"WIN"},{"t":"2026-12-08T00:15:00.000Z","side":"BUY","entry":1052310.21875,"sl":1052221.3973214286,"tp":1052487.861607143,"exit":1052221.4,"r":-1.1,"how":"LOSS"}],"armed":[{"side":"BUY","lv":1048608.75,"tol":88.82,"lo":1048471,"hi":1048764},{"side":"SELL","lv":1055478,"tol":88.82,"lo":1055478,"hi":1055478}],"lastPrice":1051614},"e6-vol10-nocap":{"key":"e6-vol10-nocap","name":"E6 VOL_10 Zona TP2 — tanpa cap","variant":"E6-VOL_10-ZONE-TP2-I0.25-NOCAP","pair":"VOL_10","rules":"E6 Zona TP2 I0.25 di VOL_10 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 9 poin; tanpa cap harian (tetap 1 posisi).","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"Tanpa baseline backtest (VOL selalu capped). Replay mesin ini: IS PF 1,98 (n=125, DD 8,0R) / OOS PF 3,10 (n=129, DD 5,5R) — referensi saja.","trades":4,"wins":2,"losses":2,"totalR":1.59,"PF":1.72,"pfInf":false,"DD":1.11,"expR":0.4,"verdict":"BELUM DINILAI","verdictReason":"Baru 4/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T01:00:04.311Z","open":null,"closed":[{"t":"2026-12-05T15:30:00.000Z","side":"SELL","entry":1053290.8235294118,"sl":1053374.1806722688,"tp":1053124.1092436975,"exit":1053374.18,"r":-1.11,"how":"LOSS"},{"t":"2026-12-06T01:00:00.000Z","side":"BUY","entry":1053375.2972972973,"sl":1053289.9937258686,"tp":1053545.9044401543,"exit":1053545.9,"r":1.89,"how":"WIN"},{"t":"2026-12-07T12:30:00.000Z","side":"BUY","entry":1052489.9891304348,"sl":1052393.9534161491,"tp":1052682.0605590062,"exit":1052682.06,"r":1.91,"how":"WIN"},{"t":"2026-12-08T00:15:00.000Z","side":"BUY","entry":1052310.21875,"sl":1052221.3973214286,"tp":1052487.861607143,"exit":1052221.4,"r":-1.1,"how":"LOSS"}],"armed":[{"side":"BUY","lv":1048608.75,"tol":88.82,"lo":1048471,"hi":1048764},{"side":"SELL","lv":1055478,"tol":88.82,"lo":1055478,"hi":1055478}],"lastPrice":1051614},"e6-storm200-capped":{"key":"e6-storm200-capped","name":"E6 STORM_200 Zona TP2 — capped","variant":"E6-STORM_200-ZONE-TP2-I0.25-CAPPED","pair":"STORM_200","rules":"E6 Zona TP2 I0.25 di STORM_200 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 14 poin; maks 1 trade/hari UTC.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 2,34 (n=70, DD 7,6R) / OOS PF 2,47 (n=77, DD 6,5R) · p OOS 0,0001 · MC p5 OOS 1,71.","trades":3,"wins":1,"losses":2,"totalR":-0.27,"PF":0.88,"pfInf":false,"DD":2.18,"expR":-0.09,"verdict":"BELUM DINILAI","verdictReason":"Baru 3/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T00:59:43.759Z","open":null,"closed":[{"t":"2026-12-05T20:15:00.000Z","side":"SELL","entry":1218203.1875,"sl":1218367.580357143,"tp":1217874.4017857143,"exit":1217874.4,"r":1.91,"how":"WIN"},{"t":"2026-12-06T20:15:00.000Z","side":"BUY","entry":1212121.6666666667,"sl":1211975.3273809524,"tp":1212414.3452380954,"exit":1211975.33,"r":-1.1,"how":"LOSS"},{"t":"2026-12-07T10:00:00.000Z","side":"SELL","entry":1211375,"sl":1211537.0535714286,"tp":1211050.892857143,"exit":1211537.05,"r":-1.09,"how":"LOSS"}],"armed":[{"side":"BUY","lv":1205884,"tol":146.71,"lo":1205884,"hi":1205884},{"side":"SELL","lv":1210622,"tol":146.71,"lo":1210199,"hi":1211375},{"side":"SELL","lv":1216452.22,"tol":146.71,"lo":1212312,"hi":1220560}],"lastPrice":1208355},"e6-storm200-nocap":{"key":"e6-storm200-nocap","name":"E6 STORM_200 Zona TP2 — tanpa cap","variant":"E6-STORM_200-ZONE-TP2-I0.25-NOCAP","pair":"STORM_200","rules":"E6 Zona TP2 I0.25 di STORM_200 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 14 poin; tanpa cap harian (tetap 1 posisi).","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"Tanpa baseline backtest (BCS selalu capped). Replay mesin ini: IS PF 2,27 (n=110, DD 5,7R) / OOS PF 2,31 (n=118, DD 7,6R) — referensi saja.","trades":3,"wins":1,"losses":2,"totalR":-0.27,"PF":0.88,"pfInf":false,"DD":2.18,"expR":-0.09,"verdict":"BELUM DINILAI","verdictReason":"Baru 3/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T00:59:43.759Z","open":null,"closed":[{"t":"2026-12-05T20:15:00.000Z","side":"SELL","entry":1218203.1875,"sl":1218367.580357143,"tp":1217874.4017857143,"exit":1217874.4,"r":1.91,"how":"WIN"},{"t":"2026-12-06T20:15:00.000Z","side":"BUY","entry":1212121.6666666667,"sl":1211975.3273809524,"tp":1212414.3452380954,"exit":1211975.33,"r":-1.1,"how":"LOSS"},{"t":"2026-12-07T10:00:00.000Z","side":"SELL","entry":1211375,"sl":1211537.0535714286,"tp":1211050.892857143,"exit":1211537.05,"r":-1.09,"how":"LOSS"}],"armed":[{"side":"BUY","lv":1205884,"tol":146.71,"lo":1205884,"hi":1205884},{"side":"SELL","lv":1210622,"tol":146.71,"lo":1210199,"hi":1211375},{"side":"SELL","lv":1216452.22,"tol":146.71,"lo":1212312,"hi":1220560}],"lastPrice":1208355},"e6-storm500-capped":{"key":"e6-storm500-capped","name":"E6 STORM_500 Zona TP2 — capped","variant":"E6-STORM_500-ZONE-TP2-I0.25-CAPPED","pair":"STORM_500","rules":"E6 Zona TP2 I0.25 di STORM_500 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 34 poin; maks 1 trade/hari UTC.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 2,10 (n=80, DD 7,0R) / OOS PF 1,85 (n=77, DD 7,0R) · p OOS 0,0044 · MC p5 OOS 1,28.","trades":3,"wins":1,"losses":2,"totalR":-0.49,"PF":0.79,"pfInf":false,"DD":2.33,"expR":-0.16,"verdict":"BELUM DINILAI","verdictReason":"Baru 3/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T01:00:07.843Z","open":null,"closed":[{"t":"2026-12-05T21:00:00.000Z","side":"BUY","entry":762845.4900000001,"sl":762632.0435714286,"tp":763272.382857143,"exit":763272.38,"r":1.84,"how":"WIN"},{"t":"2026-12-06T00:30:00.000Z","side":"BUY","entry":762116,"sl":761921.8571428572,"tp":762504.2857142857,"exit":761921.86,"r":-1.18,"how":"LOSS"},{"t":"2026-12-07T00:45:00.000Z","side":"BUY","entry":769257.7419354839,"sl":769045.0812211982,"tp":769683.0633640554,"exit":769045.08,"r":-1.16,"how":"LOSS"}],"armed":[{"side":"BUY","lv":760709,"tol":181.09,"lo":760709,"hi":760709},{"side":"BUY","lv":762116,"tol":181.09,"lo":762116,"hi":762116},{"side":"BUY","lv":763985.5,"tol":181.09,"lo":763434,"hi":764580},{"side":"BUY","lv":769060.52,"tol":181.09,"lo":765335,"hi":774538},{"side":"SELL","lv":776610,"tol":181.09,"lo":776610,"hi":776610},{"side":"SELL","lv":777599,"tol":181.09,"lo":777599,"hi":777599},{"side":"SELL","lv":779975,"tol":181.09,"lo":779975,"hi":779975},{"side":"SELL","lv":780822.92,"tol":181.09,"lo":780822.92,"hi":780822.92},{"side":"SELL","lv":782460.5,"tol":181.09,"lo":782446,"hi":782475},{"side":"SELL","lv":783871.5,"tol":181.09,"lo":783625,"hi":784118}],"lastPrice":770326},"e6-storm500-nocap":{"key":"e6-storm500-nocap","name":"E6 STORM_500 Zona TP2 — tanpa cap","variant":"E6-STORM_500-ZONE-TP2-I0.25-NOCAP","pair":"STORM_500","rules":"E6 Zona TP2 I0.25 di STORM_500 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 34 poin; tanpa cap harian (tetap 1 posisi).","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"Tanpa baseline backtest (BCS selalu capped). Replay mesin ini: IS PF 2,03 (n=150, DD 7,1R) / OOS PF 2,33 (n=118, DD 4,8R) — referensi saja.","trades":4,"wins":2,"losses":2,"totalR":1.33,"PF":1.57,"pfInf":false,"DD":1.18,"expR":0.33,"verdict":"BELUM DINILAI","verdictReason":"Baru 4/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T01:00:07.843Z","open":null,"closed":[{"t":"2026-12-05T21:00:00.000Z","side":"BUY","entry":762845.4900000001,"sl":762632.0435714286,"tp":763272.382857143,"exit":763272.38,"r":1.84,"how":"WIN"},{"t":"2026-12-06T00:30:00.000Z","side":"BUY","entry":762116,"sl":761921.8571428572,"tp":762504.2857142857,"exit":761921.86,"r":-1.18,"how":"LOSS"},{"t":"2026-12-06T16:45:00.000Z","side":"SELL","entry":768403.2529411765,"sl":768597.3957983194,"tp":768014.9672268908,"exit":768014.97,"r":1.82,"how":"WIN"},{"t":"2026-12-07T00:45:00.000Z","side":"BUY","entry":769257.7419354839,"sl":769045.0812211982,"tp":769683.0633640554,"exit":769045.08,"r":-1.16,"how":"LOSS"}],"armed":[{"side":"BUY","lv":760709,"tol":181.09,"lo":760709,"hi":760709},{"side":"BUY","lv":762116,"tol":181.09,"lo":762116,"hi":762116},{"side":"BUY","lv":763985.5,"tol":181.09,"lo":763434,"hi":764580},{"side":"BUY","lv":769060.52,"tol":181.09,"lo":765335,"hi":774538},{"side":"SELL","lv":776610,"tol":181.09,"lo":776610,"hi":776610},{"side":"SELL","lv":777599,"tol":181.09,"lo":777599,"hi":777599},{"side":"SELL","lv":779975,"tol":181.09,"lo":779975,"hi":779975},{"side":"SELL","lv":780822.92,"tol":181.09,"lo":780822.92,"hi":780822.92},{"side":"SELL","lv":782460.5,"tol":181.09,"lo":782446,"hi":782475},{"side":"SELL","lv":783871.5,"tol":181.09,"lo":783625,"hi":784118}],"lastPrice":770326},"e6-boom100-capped":{"key":"e6-boom100-capped","name":"E6 BOOM_100 Zona TP2 — capped","variant":"E6-BOOM_100-ZONE-TP2-I0.25-CAPPED","pair":"BOOM_100","rules":"E6 Zona TP2 I0.25 di BOOM_100 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 22 poin; maks 1 trade/hari UTC.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 3,56 (n=75, DD 3,4R) / OOS PF 2,22 (n=79, DD 5,9R) · p OOS 0,0002 · MC p5 OOS 1,55.","trades":2,"wins":0,"losses":2,"totalR":-2.24,"PF":0,"pfInf":false,"DD":2.24,"expR":-1.12,"verdict":"BELUM DINILAI","verdictReason":"Baru 2/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T00:59:43.160Z","open":null,"closed":[{"t":"2026-12-06T00:30:00.000Z","side":"BUY","entry":1425540.875,"sl":1425354.607142857,"tp":1425913.4107142857,"exit":1425354.61,"r":-1.12,"how":"LOSS"},{"t":"2026-12-07T02:30:00.000Z","side":"SELL","entry":1424966.5333333334,"sl":1425152.2476190478,"tp":1424595.1047619048,"exit":1425152.25,"r":-1.12,"how":"LOSS"}],"armed":[{"side":"BUY","lv":1419460,"tol":188.68,"lo":1419460,"hi":1419460},{"side":"SELL","lv":1427216.6,"tol":188.68,"lo":1426931,"hi":1427387},{"side":"SELL","lv":1431815.68,"tol":188.68,"lo":1428608,"hi":1435127},{"side":"SELL","lv":1436272.5,"tol":188.68,"lo":1435888,"hi":1436743}],"lastPrice":1422211},"e6-boom100-nocap":{"key":"e6-boom100-nocap","name":"E6 BOOM_100 Zona TP2 — tanpa cap","variant":"E6-BOOM_100-ZONE-TP2-I0.25-NOCAP","pair":"BOOM_100","rules":"E6 Zona TP2 I0.25 di BOOM_100 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 22 poin; tanpa cap harian (tetap 1 posisi).","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"Tanpa baseline backtest (BCS selalu capped). Replay mesin ini: IS PF 2,99 (n=117, DD 4,5R) / OOS PF 2,45 (n=128, DD 4,8R) — referensi saja.","trades":5,"wins":2,"losses":3,"totalR":0.41,"PF":1.12,"pfInf":false,"DD":2.24,"expR":0.08,"verdict":"BELUM DINILAI","verdictReason":"Baru 5/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T00:59:43.160Z","open":null,"closed":[{"t":"2026-12-06T00:30:00.000Z","side":"BUY","entry":1425540.875,"sl":1425354.607142857,"tp":1425913.4107142857,"exit":1425354.61,"r":-1.12,"how":"LOSS"},{"t":"2026-12-06T09:15:00.000Z","side":"BUY","entry":1423947,"sl":1423760.732142857,"tp":1424319.5357142857,"exit":1424319.54,"r":1.88,"how":"WIN"},{"t":"2026-12-06T17:30:00.000Z","side":"BUY","entry":1422661,"sl":1422474.732142857,"tp":1423033.5357142857,"exit":1423033.54,"r":1.88,"how":"WIN"},{"t":"2026-12-07T02:30:00.000Z","side":"SELL","entry":1424966.5333333334,"sl":1425152.2476190478,"tp":1424595.1047619048,"exit":1425152.25,"r":-1.12,"how":"LOSS"},{"t":"2026-12-07T14:30:00.000Z","side":"BUY","entry":1421918,"sl":1421732.2857142857,"tp":1422289.4285714286,"exit":1421732.29,"r":-1.12,"how":"LOSS"}],"armed":[{"side":"BUY","lv":1419460,"tol":188.68,"lo":1419460,"hi":1419460},{"side":"SELL","lv":1427216.6,"tol":188.68,"lo":1426931,"hi":1427387},{"side":"SELL","lv":1431815.68,"tol":188.68,"lo":1428608,"hi":1435127},{"side":"SELL","lv":1436272.5,"tol":188.68,"lo":1435888,"hi":1436743}],"lastPrice":1422211},"e6-boom200-capped":{"key":"e6-boom200-capped","name":"E6 BOOM_200 Zona TP2 — capped","variant":"E6-BOOM_200-ZONE-TP2-I0.25-CAPPED","pair":"BOOM_200","rules":"E6 Zona TP2 I0.25 di BOOM_200 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 19 poin; maks 1 trade/hari UTC.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 4,05 (n=75, DD 4,3R) / OOS PF 2,52 (n=77, DD 5,4R) · p OOS 0,0000 · MC p5 OOS 1,75.","trades":3,"wins":2,"losses":1,"totalR":2.78,"PF":3.58,"pfInf":false,"DD":1.08,"expR":0.93,"verdict":"BELUM DINILAI","verdictReason":"Baru 3/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T01:00:14.939Z","open":null,"closed":[{"t":"2026-12-05T03:15:00.000Z","side":"SELL","entry":1357037.642857143,"sl":1357287.9464285716,"tp":1356537.035714286,"exit":1357287.95,"r":-1.08,"how":"LOSS"},{"t":"2026-12-06T02:00:00.000Z","side":"SELL","entry":1363169,"sl":1363420.25,"tp":1362666.5,"exit":1362666.5,"r":1.92,"how":"WIN"},{"t":"2026-12-07T02:00:00.000Z","side":"BUY","entry":1370477.5,"sl":1370201.75,"tp":1371029,"exit":1371029,"r":1.93,"how":"WIN"}],"armed":[{"side":"BUY","lv":1349321.5,"tol":247.16,"lo":1348755,"hi":1350118},{"side":"BUY","lv":1352236.4,"tol":247.16,"lo":1351105,"hi":1353106},{"side":"BUY","lv":1357330.74,"tol":247.16,"lo":1354165,"hi":1361151},{"side":"BUY","lv":1363169,"tol":247.16,"lo":1363169,"hi":1363169},{"side":"BUY","lv":1364731,"tol":247.16,"lo":1364731,"hi":1364731},{"side":"SELL","lv":1372737,"tol":247.16,"lo":1372737,"hi":1372737},{"side":"SELL","lv":1374172,"tol":247.16,"lo":1374136,"hi":1374208},{"side":"SELL","lv":1375382,"tol":247.16,"lo":1375194,"hi":1375570},{"side":"SELL","lv":1376763,"tol":247.16,"lo":1376763,"hi":1376763},{"side":"SELL","lv":1381588.09,"tol":247.16,"lo":1381588.09,"hi":1381588.09}],"lastPrice":1369680},"e6-boom200-nocap":{"key":"e6-boom200-nocap","name":"E6 BOOM_200 Zona TP2 — tanpa cap","variant":"E6-BOOM_200-ZONE-TP2-I0.25-NOCAP","pair":"BOOM_200","rules":"E6 Zona TP2 I0.25 di BOOM_200 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 19 poin; tanpa cap harian (tetap 1 posisi).","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"Tanpa baseline backtest (BCS selalu capped). Replay mesin ini: IS PF 3,78 (n=137, DD 4,5R) / OOS PF 2,19 (n=142, DD 6,5R) — referensi saja.","trades":5,"wins":4,"losses":1,"totalR":6.64,"PF":7.17,"pfInf":false,"DD":1.08,"expR":1.33,"verdict":"BELUM DINILAI","verdictReason":"Baru 5/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T01:00:14.939Z","open":null,"closed":[{"t":"2026-12-05T03:15:00.000Z","side":"SELL","entry":1357037.642857143,"sl":1357287.9464285716,"tp":1356537.035714286,"exit":1357287.95,"r":-1.08,"how":"LOSS"},{"t":"2026-12-06T02:00:00.000Z","side":"SELL","entry":1363169,"sl":1363420.25,"tp":1362666.5,"exit":1362666.5,"r":1.92,"how":"WIN"},{"t":"2026-12-07T00:00:00.000Z","side":"SELL","entry":1373948.4499999997,"sl":1374199.6999999997,"tp":1373445.9499999997,"exit":1373445.95,"r":1.92,"how":"WIN"},{"t":"2026-12-07T02:00:00.000Z","side":"BUY","entry":1370477.5,"sl":1370201.75,"tp":1371029,"exit":1371029,"r":1.93,"how":"WIN"},{"t":"2026-12-08T00:00:00.000Z","side":"BUY","entry":1367530.9,"sl":1367255.15,"tp":1368082.4,"exit":1368082.4,"r":1.93,"how":"WIN"}],"armed":[{"side":"BUY","lv":1349321.5,"tol":247.16,"lo":1348755,"hi":1350118},{"side":"BUY","lv":1352236.4,"tol":247.16,"lo":1351105,"hi":1353106},{"side":"BUY","lv":1357330.74,"tol":247.16,"lo":1354165,"hi":1361151},{"side":"BUY","lv":1363169,"tol":247.16,"lo":1363169,"hi":1363169},{"side":"BUY","lv":1364731,"tol":247.16,"lo":1364731,"hi":1364731},{"side":"SELL","lv":1372737,"tol":247.16,"lo":1372737,"hi":1372737},{"side":"SELL","lv":1374172,"tol":247.16,"lo":1374136,"hi":1374208},{"side":"SELL","lv":1375382,"tol":247.16,"lo":1375194,"hi":1375570},{"side":"SELL","lv":1376763,"tol":247.16,"lo":1376763,"hi":1376763},{"side":"SELL","lv":1381588.09,"tol":247.16,"lo":1381588.09,"hi":1381588.09}],"lastPrice":1369680},"e6-crash100-capped":{"key":"e6-crash100-capped","name":"E6 CRASH_100 Zona TP2 — capped","variant":"E6-CRASH_100-ZONE-TP2-I0.25-CAPPED","pair":"CRASH_100","rules":"E6 Zona TP2 I0.25 di CRASH_100 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 16 poin; maks 1 trade/hari UTC.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 2,41 (n=83, DD 5,4R) / OOS PF 3,40 (n=88, DD 4,4R) · p OOS 0,0000 · MC p5 OOS 2,42.","trades":3,"wins":3,"losses":0,"totalR":5.73,"PF":null,"pfInf":false,"DD":0,"expR":1.91,"verdict":"BELUM DINILAI","verdictReason":"Baru 3/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T01:00:03.160Z","open":null,"closed":[{"t":"2026-12-06T07:00:00.000Z","side":"BUY","entry":312462,"sl":312286,"tp":312814,"exit":312814,"r":1.91,"how":"WIN"},{"t":"2026-12-07T00:45:00.000Z","side":"BUY","entry":318562.9893478261,"sl":318386.2929192547,"tp":318916.38220496895,"exit":318916.38,"r":1.91,"how":"WIN"},{"t":"2026-12-08T00:30:00.000Z","side":"BUY","entry":317943.62790697673,"sl":317759.1814784053,"tp":318312.5207641196,"exit":318312.52,"r":1.91,"how":"WIN"}],"armed":[{"side":"BUY","lv":309201.08,"tol":184.45,"lo":309201.08,"hi":309201.08},{"side":"BUY","lv":312320.45,"tol":184.45,"lo":311961,"hi":312842},{"side":"SELL","lv":324392.5,"tol":184.45,"lo":324344,"hi":324441},{"side":"SELL","lv":325139.28,"tol":184.45,"lo":325139.28,"hi":325139.28},{"side":"SELL","lv":326561,"tol":184.45,"lo":326561,"hi":326561},{"side":"SELL","lv":328326.92,"tol":184.45,"lo":328326.92,"hi":328326.92}],"lastPrice":320304},"e6-crash100-nocap":{"key":"e6-crash100-nocap","name":"E6 CRASH_100 Zona TP2 — tanpa cap","variant":"E6-CRASH_100-ZONE-TP2-I0.25-NOCAP","pair":"CRASH_100","rules":"E6 Zona TP2 I0.25 di CRASH_100 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 16 poin; tanpa cap harian (tetap 1 posisi).","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"Tanpa baseline backtest (BCS selalu capped). Replay mesin ini: IS PF 3,19 (n=152, DD 4,3R) / OOS PF 3,46 (n=163, DD 5,4R) — referensi saja.","trades":4,"wins":3,"losses":1,"totalR":4.64,"PF":5.25,"pfInf":false,"DD":1.09,"expR":1.16,"verdict":"BELUM DINILAI","verdictReason":"Baru 4/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T01:00:03.160Z","open":null,"closed":[{"t":"2026-12-06T07:00:00.000Z","side":"BUY","entry":312462,"sl":312286,"tp":312814,"exit":312814,"r":1.91,"how":"WIN"},{"t":"2026-12-06T20:00:00.000Z","side":"SELL","entry":319178.6695744681,"sl":319354.6695744681,"tp":318826.6695744681,"exit":319354.67,"r":-1.09,"how":"LOSS"},{"t":"2026-12-07T00:45:00.000Z","side":"BUY","entry":318562.9893478261,"sl":318386.2929192547,"tp":318916.38220496895,"exit":318916.38,"r":1.91,"how":"WIN"},{"t":"2026-12-08T00:30:00.000Z","side":"BUY","entry":317943.62790697673,"sl":317759.1814784053,"tp":318312.5207641196,"exit":318312.52,"r":1.91,"how":"WIN"}],"armed":[{"side":"BUY","lv":309201.08,"tol":184.45,"lo":309201.08,"hi":309201.08},{"side":"BUY","lv":312320.45,"tol":184.45,"lo":311961,"hi":312842},{"side":"SELL","lv":324392.5,"tol":184.45,"lo":324344,"hi":324441},{"side":"SELL","lv":325139.28,"tol":184.45,"lo":325139.28,"hi":325139.28},{"side":"SELL","lv":326561,"tol":184.45,"lo":326561,"hi":326561},{"side":"SELL","lv":328326.92,"tol":184.45,"lo":328326.92,"hi":328326.92}],"lastPrice":320304},"e6-crash200-capped":{"key":"e6-crash200-capped","name":"E6 CRASH_200 Zona TP2 — capped","variant":"E6-CRASH_200-ZONE-TP2-I0.25-CAPPED","pair":"CRASH_200","rules":"E6 Zona TP2 I0.25 di CRASH_200 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 20 poin; maks 1 trade/hari UTC.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 2,94 (n=74, DD 2,6R) / OOS PF 2,96 (n=77, DD 11,0R) · p OOS 0,0000 · MC p5 OOS 2,03.","trades":4,"wins":2,"losses":2,"totalR":1.68,"PF":1.78,"pfInf":false,"DD":1.08,"expR":0.42,"verdict":"BELUM DINILAI","verdictReason":"Baru 4/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T01:00:14.926Z","open":null,"closed":[{"t":"2026-12-05T22:45:00.000Z","side":"SELL","entry":569219.8250000001,"sl":569456.8071428572,"tp":568745.8607142858,"exit":569456.81,"r":-1.08,"how":"LOSS"},{"t":"2026-12-06T06:15:00.000Z","side":"SELL","entry":577571.0583333332,"sl":577812.2011904761,"tp":577088.7726190476,"exit":577088.77,"r":1.92,"how":"WIN"},{"t":"2026-12-07T03:45:00.000Z","side":"SELL","entry":580931.71,"sl":581186.4421428571,"tp":580422.2457142856,"exit":581186.44,"r":-1.08,"how":"LOSS"},{"t":"2026-12-08T00:30:00.000Z","side":"SELL","entry":582895,"sl":583159.4285714285,"tp":582366.1428571428,"exit":582366.14,"r":1.92,"how":"WIN"}],"armed":[{"side":"BUY","lv":569100.81,"tol":264.43,"lo":566170,"hi":572615},{"side":"BUY","lv":578100.68,"tol":264.43,"lo":573958,"hi":581502},{"side":"SELL","lv":584971,"tol":264.43,"lo":584971,"hi":584971},{"side":"SELL","lv":587184.4,"tol":264.43,"lo":586684,"hi":587317.02},{"side":"SELL","lv":593132.04,"tol":264.43,"lo":593132.04,"hi":593132.04},{"side":"SELL","lv":598947.06,"tol":264.43,"lo":598947.06,"hi":598947.06}],"lastPrice":580539},"e6-crash200-nocap":{"key":"e6-crash200-nocap","name":"E6 CRASH_200 Zona TP2 — tanpa cap","variant":"E6-CRASH_200-ZONE-TP2-I0.25-NOCAP","pair":"CRASH_200","rules":"E6 Zona TP2 I0.25 di CRASH_200 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 20 poin; tanpa cap harian (tetap 1 posisi).","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"Tanpa baseline backtest (BCS selalu capped). Replay mesin ini: IS PF 3,49 (n=118, DD 3,4R) / OOS PF 2,36 (n=123, DD 12,8R) — referensi saja.","trades":6,"wins":3,"losses":3,"totalR":2.52,"PF":1.78,"pfInf":false,"DD":2.16,"expR":0.42,"verdict":"BELUM DINILAI","verdictReason":"Baru 6/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T01:00:14.926Z","open":null,"closed":[{"t":"2026-12-05T22:45:00.000Z","side":"SELL","entry":569219.8250000001,"sl":569456.8071428572,"tp":568745.8607142858,"exit":569456.81,"r":-1.08,"how":"LOSS"},{"t":"2026-12-06T06:15:00.000Z","side":"SELL","entry":577571.0583333332,"sl":577812.2011904761,"tp":577088.7726190476,"exit":577088.77,"r":1.92,"how":"WIN"},{"t":"2026-12-06T15:00:00.000Z","side":"SELL","entry":580074,"sl":580315.1428571428,"tp":579591.7142857143,"exit":580315.14,"r":-1.08,"how":"LOSS"},{"t":"2026-12-07T03:45:00.000Z","side":"SELL","entry":580931.71,"sl":581186.4421428571,"tp":580422.2457142856,"exit":581186.44,"r":-1.08,"how":"LOSS"},{"t":"2026-12-07T15:00:00.000Z","side":"SELL","entry":586891.6799999997,"sl":587146.4121428569,"tp":586382.2157142854,"exit":586382.22,"r":1.92,"how":"WIN"},{"t":"2026-12-08T00:30:00.000Z","side":"SELL","entry":582895,"sl":583159.4285714285,"tp":582366.1428571428,"exit":582366.14,"r":1.92,"how":"WIN"}],"armed":[{"side":"BUY","lv":569100.81,"tol":264.43,"lo":566170,"hi":572615},{"side":"BUY","lv":578100.68,"tol":264.43,"lo":573958,"hi":581502},{"side":"SELL","lv":584971,"tol":264.43,"lo":584971,"hi":584971},{"side":"SELL","lv":587184.4,"tol":264.43,"lo":586684,"hi":587317.02},{"side":"SELL","lv":593132.04,"tol":264.43,"lo":593132.04,"hi":593132.04},{"side":"SELL","lv":598947.06,"tol":264.43,"lo":598947.06,"hi":598947.06}],"lastPrice":580539},"swing":{"key":"swing","name":"Swing H1 (Fib 50% leg H1, TP ext 1,272)","variant":"SWING-H1-FIB50-1272","pair":"XAUUSD","rules":"Swing H1 — port verbatim simulator dts.html (ptSwing): zigzag thr=max(0,003*harga, 0,5*ATR14-EMA); leg = 2 ekstrem terkonfirmasi terakhir; entry LIMIT Fib 50% leg, SL balik Fib 61,8%+0,5*ATR, TP1 ext 1,272 (TP2 hanya dicatat); gate RR1>=2,0; batal bila close H1 lewati SL; fill LIMIT di M5 spr=0; evalT batas :30 berikut setelah fill; SL-first; TIME 48 jam di close M5; beberapa posisi diizinkan. TANPA backtest valid sebagai sistem mandiri — forward-test aturan simulator, BELUM DINILAI, mulai n=0.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"TIDAK ADA backtest Swing H1 sebagai sistem mandiri — forward-test dari aturan simulator dts.html (bukan validasi).","trades":4,"wins":0,"losses":4,"totalR":-4,"PF":0,"pfInf":false,"DD":4,"expR":-1,"verdict":"BELUM DINILAI","verdictReason":"Baru 4/20 trade tertutup, 0.6/4 minggu.","lastUpdate":"2026-12-08T00:59:45Z","open":{"side":"SELL","entry":3788.95,"sl":3809.65,"tp":3735.85,"openedAt":"2026-12-07T01:05:00Z","openCount":2},"closed":[{"t":"2026-12-04T13:35:00Z","side":"SELL","entry":3692.63,"sl":3716.8,"tp":3597.04,"exit":3716.8,"r":-1,"how":"SL"},{"t":"2026-12-07T08:05:00Z","side":"BUY","entry":3775.49,"sl":3759.45,"tp":3809.98,"exit":3759.45,"r":-1,"how":"SL"},{"t":"2026-12-07T18:45:00Z","side":"SELL","entry":3768.29,"sl":3783.27,"tp":3736.18,"exit":3783.27,"r":-1,"how":"SL"},{"t":"2026-12-07T14:55:00Z","side":"SELL","entry":3774.27,"sl":3790.67,"tp":3737.91,"exit":3790.67,"r":-1,"how":"SL"}],"armed":null,"lastPrice":null},"quant-c1":{"key":"quant-c1","name":"xauusd-quant C1 (M1/swing + hold 12 jam + trail +2R)","variant":"XAUUSD-QUANT-C1","pair":"XAUUSD","rules":"xauusd-quant C1: base M1/swing — break struktur M1 menembus level MAJOR, leg -> pullback Fib 50-61,8%, fill open bar M1 berikut; stop 1,5x ATR14(M15), target 8R, max-hold 12 jam, trailing stop arm +2R (trail 1,5x ATR14(M1) bar fill, tetap, di belakang extreme); filter SWING (range_pct>=0,75, sesi london/ny/overlap, h4_pullback>=0,4); maks 1 trade/hari UTC, satu posisi; spread $0,32/trade. Pipeline DIIMPOR dari script backtest (build_candidates + run_followup); data histori penuh bt-data + append OANDA (JANGAN potong jendela — range_pct expanding + touches track berubah bila dipotong). Trade dilaporkan setelah settling 24 jam (level/track masih bisa berubah saat bar baru datang).","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"Backtest C1: n=369, IS PF 0,97 (n=148, tot -2,81R) / OOS PF 1,25 (n=221, tot +33,16R), total +30,4R, DD 13,5/9,1R — TIDAK lolos bar audit penuh (IS PF + DD IS gagal). RESEARCH, bukan hasil forward.","trades":1,"wins":0,"losses":1,"totalR":-1.02,"PF":0,"pfInf":false,"DD":1.02,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"n=1/20, umur 3/28 hari","lastUpdate":"2026-12-08T00:44:40Z","open":null,"closed":[{"t":"2026-12-04T08:03:00Z","entry":3632.32,"sl":3646.53,"tp":3518.68,"exit":3646.53,"r":-1.02,"how":"SL"}],"armed":null,"lastPrice":null},"tokyo-fix":{"key":"tokyo-fix","name":"Tokyo Fix USDJPY","variant":"TOKYO-FIX-USDJPY","pair":"USDJPY","rules":"Tokyo Fix USDJPY SELL (Ito & Yamada 2017); tgl 5/10/15/20/25/30 (Feb: 28); entry OPEN M5 00:55 UTC (07:55 WIB); SL entry+0,10; tutup CLOSE M5 01:25 UTC (08:30 WIB); spread 0,015; stopped −1,075R.","criteria":"REGISTRY §3: BUANG bila PF<1 setelah ≥50 trade, atau maxDD>15R, atau setelah 24 bln netR<+5R/PF<1,2. Sebelum ambang: BELUM DINILAI.","baseline":"Lab (audit tokyo_fix.py) n=199 · PF 1,70 · netR +54,11R · expR 0,272 · WR 51,3% · maxDD 9,60R.","trades":1,"wins":1,"losses":0,"totalR":0.24,"PF":null,"pfInf":true,"DD":0,"expR":0.24,"verdict":"BELUM DINILAI","verdictReason":"Baru 1/50 trade (REGISTRY §3: PF<1 setelah ≥50 trade / maxDD>15R / 24 bln).","lastUpdate":"2026-12-07T01:40:33Z","open":null,"closed":[{"t":"2026-11-30T00:55:00Z","side":"SELL","entry":159.473,"sl":159.573,"tp":null,"exit":159.434,"r":0.24,"how":"TP"}]},"ig2":{"key":"ig2","name":"IG-2 (NY Breakout)","variant":"IG2-NY-1330/1430UTC","pair":"XAUUSD","rules":"IG-2 @stockraft: range London H1 07:00 UTC s.d. sebelum candle NY; candle 1H 13:30/14:30 UTC close di luar range = breakout. Bullish: entry limit Fib 0,65 range London, SL low London -0,1 ATR, TP 2R. Bearish: entry limit Fib 0,5 candle NY, SL level 0,7 Fib +0,1 ATR, TP 2R. Risk gate 0<risk<=2,5 ATR. Fill window 24 bar H1, hold 48 bar. Spread XAU 0,014% di dalam simulasi. Satu setup per hari per varian.","criteria":"LOLOS bila setelah ≥20 trade tertutup & ≥4 minggu: satu varian PF>1,5 & totalR>0 & maxDD≤15R; PF gabungan ≥1,2; STOP DARURAT maxDD 25R.","baseline":"Lab (Binance PAXGUSDT) NY-1330UTC PF 2,85 (train) / 2,66 (test) · NY-1430UTC PF 2,67 / 3,02.","trades":9,"wins":7,"losses":2,"totalR":11.46,"PF":6.73,"pfInf":false,"DD":1,"expR":1.27,"verdict":"BELUM DINILAI","verdictReason":"Baru 9/20 trade tertutup, 2.2/4 minggu.","lastUpdate":"2026-12-08T00:44:19.894Z","open":null,"closed":[{"t":"2026-11-23T13:30:00.000Z","side":"BUY","entry":3611.98,"sl":3597.76,"tp":3639.68,"exit":null,"r":1.95,"how":"WIN"},{"t":"2026-11-24T14:30:00.000Z","side":"SELL","entry":3607.08,"sl":3619.42,"tp":3583.14,"exit":null,"r":1.94,"how":"WIN"},{"t":"2026-11-25T13:30:00.000Z","side":"SELL","entry":3487.12,"sl":3498.49,"tp":3465.1,"exit":null,"r":1.94,"how":"WIN"},{"t":"2026-11-25T14:30:00.000Z","side":"SELL","entry":3450.05,"sl":3462.15,"tp":3426.57,"exit":null,"r":-1,"how":"LOSS"},{"t":"2026-11-27T13:30:00.000Z","side":"SELL","entry":3641.61,"sl":3647.53,"tp":3630.52,"exit":null,"r":1.87,"how":"WIN"},{"t":"2026-11-27T14:30:00.000Z","side":"SELL","entry":3634.66,"sl":3641.11,"tp":3622.49,"exit":null,"r":1.89,"how":"WIN"},{"t":"2026-11-30T13:30:00.000Z","side":"SELL","entry":3623.51,"sl":3631.75,"tp":3607.77,"exit":null,"r":-1,"how":"LOSS"},{"t":"2026-12-01T14:30:00.000Z","side":"SELL","entry":3630.41,"sl":3642.06,"tp":3607.86,"exit":null,"r":1.94,"how":"WIN"},{"t":"2026-12-04T13:30:00.000Z","side":"BUY","entry":3640.67,"sl":3628.27,"tp":3664.72,"exit":null,"r":1.94,"how":"WIN"}]}}};
+var DTS_PT_SNAPSHOT = {"feedVersion":1,"generatedAt":"2026-12-08T02:23:27.747Z","generatedAtWIB":"08 Des 2026, 09:23 WIB","runAt":"2026-12-08T02:14:35.235Z","note":"Satu feed untuk tab 📈 Paper Trade (dts.html). Sumber: paper-jurnal-gabungan-last.json (agregat 26 track) + state tiap runner (tabel trade, aturan, baseline) + paper-test/tokyo-fix-state.json (engine paper_forward) + paper-ig2-state.json/last.json (IG-2).","systems":{"donchian-d1-40":{"key":"donchian-d1-40","name":"Donchian D1-40","variant":"donchian-d1-40","pair":"XAUUSD","rules":"Donchian D1-40/H4-40, mode C, trail ratchet Chandelier 3×ATR/22 H4; entry open bar H4 berikut; SL 2,5×ATR14 H4; maks 1 posisi.","criteria":"REGISTRY §3: BUANG bila PF<1 setelah ≥50 trade, atau maxDD>15R, atau setelah 24 bln netR<+5R/PF<1,2. Sebelum ambang: BELUM DINILAI.","baseline":"Lab n=112 · PF 2,27 · netR +40,07R · expR 0,358 · WR 48,2% · maxDD 3,71R","trades":0,"wins":0,"losses":0,"totalR":0,"PF":null,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"Baru 0/50 trade (REGISTRY §3: PF<1 setelah ≥50 trade / maxDD>15R / 24 bln).","lastUpdate":"2026-12-08T02:15:16Z","open":null,"closed":[]},"donchian-h1":{"key":"donchian-h1","name":"Donchian H1","variant":"donchian-h1","pair":"XAUUSD","rules":"Donchian H1 ch 40 + bias D1 STICKY ch 40, mode C (SL 2,5×ATR14 H1), trail ratchet Chandelier 3×ATR/22 H1, cek per M5.","criteria":"REGISTRY §3: BUANG bila PF<1 setelah ≥50 trade, atau maxDD>15R, atau setelah 24 bln netR<+5R/PF<1,2. Sebelum ambang: BELUM DINILAI.","baseline":"Lab n=413 · PF 1,33 · netR +54,26R · expR 0,131 · WR 37,5% · maxDD 12,42R","trades":2,"wins":0,"losses":2,"totalR":-1.95,"PF":0,"pfInf":false,"DD":0.94,"expR":-0.97,"verdict":"BELUM DINILAI","verdictReason":"Baru 2/50 trade (REGISTRY §3: PF<1 setelah ≥50 trade / maxDD>15R / 24 bln).","lastUpdate":"2026-12-08T02:15:16Z","open":null,"closed":[{"t":"2026-12-01T02:00:00Z","side":"SELL","entry":3590.82,"sl":3639.05,"tp":null,"exit":3639.05,"r":-1.01,"how":"SL"},{"t":"2026-12-02T02:00:00Z","side":"SELL","entry":3582.89,"sl":3628.77,"tp":null,"exit":3625.55,"r":-0.94,"how":"TRAIL"}]},"trend":{"key":"trend","name":"Trend / EasyTrendline H1","variant":"EASY-TRENDLINE-H1-P7-RSI50-TR2.0","pair":"XAUUSD","rules":"EasyTrendline H1 pivot-7/RSI-50/trail-2,0; longs-only; entry STOP upperLive+0,10×ATR; SL awal avg−1,5×ATR; trail close−2,0×ATR; spread $0,32; maks 1 trade/hari.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 2,17 (n=62, DD 2,02R) / OOS PF 2,46 (n=83, DD 5,47R) · RESEARCH (n total 145 <300).","trades":0,"wins":0,"losses":0,"totalR":0,"PF":null,"pfInf":false,"DD":0,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"Baru 0/20 trade tertutup, 0.6/4 minggu.","lastUpdate":"2026-12-08T02:14:41Z","open":{"side":"BUY","entry":3780.94,"sl":3593.29,"tp":null,"openedAt":"2026-12-07T21:00:00Z"},"closed":[],"armed":null,"lastPrice":null},"e6-capped":{"key":"e6-capped","name":"E6 Zona TP2 — capped","variant":"E6-ZONE-TP2-I0.25-CAPPED","pair":"XAUUSD","rules":"E6 Zona TP2 I0.25: zona cluster swing M15 trailing 512 bar; entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread $0,32; maks 1 trade/hari UTC.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 1,71 (n=293, DD 8,6R) / OOS PF 3,10 (n=598, DD 6,6R) · WF 6/6 · MC p5 OOS 2,68.","trades":2,"wins":1,"losses":1,"totalR":0.69,"PF":1.58,"pfInf":false,"DD":1.18,"expR":0.35,"verdict":"BELUM DINILAI","verdictReason":"Baru 2/20 trade tertutup, 0.6/4 minggu.","lastUpdate":"2026-12-08T02:19:37.850Z","open":null,"closed":[{"t":"2026-12-07T00:30:00.000Z","side":"SELL","entry":3820.6066666666666,"sl":3823.0556845238093,"tp":3815.708630952381,"exit":3815.71,"r":1.87,"how":"WIN"},{"t":"2026-12-08T00:45:00.000Z","side":"BUY","entry":3768.639,"sl":3766.8862321428574,"tp":3772.1445357142857,"exit":3766.89,"r":-1.18,"how":"LOSS"}],"armed":[{"side":"BUY","lv":3637.69,"tol":1.75,"lo":3587.39,"hi":3679.94},{"side":"BUY","lv":3690.69,"tol":1.75,"lo":3690.69,"hi":3690.69},{"side":"BUY","lv":3700,"tol":1.75,"lo":3700,"hi":3700},{"side":"BUY","lv":3712.2,"tol":1.75,"lo":3712.2,"hi":3712.2},{"side":"BUY","lv":3723.98,"tol":1.75,"lo":3720.47,"hi":3726.48},{"side":"BUY","lv":3736.86,"tol":1.75,"lo":3735.3,"hi":3739.02},{"side":"SELL","lv":3823.89,"tol":1.75,"lo":3823.34,"hi":3825},{"side":"SELL","lv":3850,"tol":1.75,"lo":3850,"hi":3850},{"side":"SELL","lv":3875,"tol":1.75,"lo":3875,"hi":3875},{"side":"SELL","lv":3900,"tol":1.75,"lo":3900,"hi":3900}],"lastPrice":3783.37},"e6-nocap":{"key":"e6-nocap","name":"E6 Zona TP2 — tanpa cap","variant":"E6-ZONE-TP2-I0.25-NOCAP","pair":"XAUUSD","rules":"E6 Zona TP2 I0.25: zona cluster swing M15 trailing 512 bar; entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread $0,32; tanpa cap harian (tetap 1 posisi).","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 1,86 (n=376, DD 9,7R) / OOS PF 3,53 (n=1.091, DD 8,6R) · WF 6/6 · MC p5 OOS 3,15.","trades":2,"wins":1,"losses":1,"totalR":0.69,"PF":1.58,"pfInf":false,"DD":1.18,"expR":0.35,"verdict":"BELUM DINILAI","verdictReason":"Baru 2/20 trade tertutup, 0.6/4 minggu.","lastUpdate":"2026-12-08T02:19:37.850Z","open":null,"closed":[{"t":"2026-12-07T00:30:00.000Z","side":"SELL","entry":3820.6066666666666,"sl":3823.0556845238093,"tp":3815.708630952381,"exit":3815.71,"r":1.87,"how":"WIN"},{"t":"2026-12-08T00:45:00.000Z","side":"BUY","entry":3768.639,"sl":3766.8862321428574,"tp":3772.1445357142857,"exit":3766.89,"r":-1.18,"how":"LOSS"}],"armed":[{"side":"BUY","lv":3637.69,"tol":1.75,"lo":3587.39,"hi":3679.94},{"side":"BUY","lv":3690.69,"tol":1.75,"lo":3690.69,"hi":3690.69},{"side":"BUY","lv":3700,"tol":1.75,"lo":3700,"hi":3700},{"side":"BUY","lv":3712.2,"tol":1.75,"lo":3712.2,"hi":3712.2},{"side":"BUY","lv":3723.98,"tol":1.75,"lo":3720.47,"hi":3726.48},{"side":"BUY","lv":3736.86,"tol":1.75,"lo":3735.3,"hi":3739.02},{"side":"SELL","lv":3823.89,"tol":1.75,"lo":3823.34,"hi":3825},{"side":"SELL","lv":3850,"tol":1.75,"lo":3850,"hi":3850},{"side":"SELL","lv":3875,"tol":1.75,"lo":3875,"hi":3875},{"side":"SELL","lv":3900,"tol":1.75,"lo":3900,"hi":3900}],"lastPrice":3783.37},"e6-vol88-capped":{"key":"e6-vol88-capped","name":"E6 VOL_88 Zona TP2 — capped","variant":"E6-VOL_88-ZONE-TP2-I0.25-CAPPED","pair":"VOL_88","rules":"E6 Zona TP2 I0.25 di VOL_88 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 135 poin; maks 1 trade/hari UTC.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 1,65 (n=77, DD 6,7R) / OOS PF 2,08 (n=86, DD 5,3R) · p OOS 0,0004 · MC p5 OOS 1,48.","trades":3,"wins":1,"losses":2,"totalR":-0.78,"PF":0.69,"pfInf":false,"DD":2.57,"expR":-0.26,"verdict":"BELUM DINILAI","verdictReason":"Baru 3/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T02:19:36.018Z","open":null,"closed":[{"t":"2026-12-05T07:15:00.000Z","side":"SELL","entry":1027466.4046666666,"sl":1027888.743952381,"tp":1026621.7260952381,"exit":1027888.74,"r":-1.32,"how":"LOSS"},{"t":"2026-12-06T02:00:00.000Z","side":"BUY","entry":1028237.0536893205,"sl":1027689.607260749,"tp":1029331.9465464633,"exit":1027689.61,"r":-1.25,"how":"LOSS"},{"t":"2026-12-07T04:00:00.000Z","side":"SELL","entry":1029054.9704999999,"sl":1029673.4169285714,"tp":1027818.0776428571,"exit":1027818.08,"r":1.78,"how":"WIN"}],"armed":[{"side":"BUY","lv":1012960.33,"tol":467.88,"lo":1012960.33,"hi":1012960.33},{"side":"BUY","lv":1015894,"tol":467.88,"lo":1015177,"hi":1017248},{"side":"BUY","lv":1020021.25,"tol":467.88,"lo":1019886,"hi":1020275},{"side":"BUY","lv":1030785.35,"tol":467.88,"lo":1022102,"hi":1040020},{"side":"SELL","lv":1054731.89,"tol":467.88,"lo":1054731.89,"hi":1054731.89},{"side":"SELL","lv":1065174.78,"tol":467.88,"lo":1065174.78,"hi":1065174.78},{"side":"SELL","lv":1075617.67,"tol":467.88,"lo":1075617.67,"hi":1075617.67}],"lastPrice":1037108},"e6-vol88-nocap":{"key":"e6-vol88-nocap","name":"E6 VOL_88 Zona TP2 — tanpa cap","variant":"E6-VOL_88-ZONE-TP2-I0.25-NOCAP","pair":"VOL_88","rules":"E6 Zona TP2 I0.25 di VOL_88 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 135 poin; tanpa cap harian (tetap 1 posisi).","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"Tanpa baseline backtest (VOL selalu capped). Replay mesin ini: IS PF 1,61 (n=127, DD 10,2R) / OOS PF 1,98 (n=159, DD 8,1R) — referensi saja.","trades":5,"wins":2,"losses":3,"totalR":-0.22,"PF":0.94,"pfInf":false,"DD":2.57,"expR":-0.04,"verdict":"BELUM DINILAI","verdictReason":"Baru 5/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T02:19:36.018Z","open":null,"closed":[{"t":"2026-12-05T07:15:00.000Z","side":"SELL","entry":1027466.4046666666,"sl":1027888.743952381,"tp":1026621.7260952381,"exit":1027888.74,"r":-1.32,"how":"LOSS"},{"t":"2026-12-06T02:00:00.000Z","side":"BUY","entry":1028237.0536893205,"sl":1027689.607260749,"tp":1029331.9465464633,"exit":1027689.61,"r":-1.25,"how":"LOSS"},{"t":"2026-12-07T04:00:00.000Z","side":"SELL","entry":1029054.9704999999,"sl":1029673.4169285714,"tp":1027818.0776428571,"exit":1027818.08,"r":1.78,"how":"WIN"},{"t":"2026-12-07T14:30:00.000Z","side":"SELL","entry":1039835.75,"sl":1040454.1964285715,"tp":1038598.8571428572,"exit":1040454.2,"r":-1.22,"how":"LOSS"},{"t":"2026-12-07T14:45:00.000Z","side":"SELL","entry":1041935.1000000006,"sl":1042553.546428572,"tp":1040698.2071428577,"exit":1040698.21,"r":1.78,"how":"WIN"}],"armed":[{"side":"BUY","lv":1012960.33,"tol":467.88,"lo":1012960.33,"hi":1012960.33},{"side":"BUY","lv":1015894,"tol":467.88,"lo":1015177,"hi":1017248},{"side":"BUY","lv":1020021.25,"tol":467.88,"lo":1019886,"hi":1020275},{"side":"BUY","lv":1030785.35,"tol":467.88,"lo":1022102,"hi":1040020},{"side":"SELL","lv":1054731.89,"tol":467.88,"lo":1054731.89,"hi":1054731.89},{"side":"SELL","lv":1065174.78,"tol":467.88,"lo":1065174.78,"hi":1065174.78},{"side":"SELL","lv":1075617.67,"tol":467.88,"lo":1075617.67,"hi":1075617.67}],"lastPrice":1037108},"e6-vol20-capped":{"key":"e6-vol20-capped","name":"E6 VOL_20 Zona TP2 — capped","variant":"E6-VOL_20-ZONE-TP2-I0.25-CAPPED","pair":"VOL_20","rules":"E6 Zona TP2 I0.25 di VOL_20 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 16 poin; maks 1 trade/hari UTC.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 2,78 (n=80, DD 4,3R) / OOS PF 2,47 (n=77, DD 4,3R) · p OOS 0,0001 · MC p5 OOS 1,71.","trades":3,"wins":2,"losses":1,"totalR":2.74,"PF":3.49,"pfInf":false,"DD":1.1,"expR":0.91,"verdict":"BELUM DINILAI","verdictReason":"Baru 3/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T02:19:36.222Z","open":null,"closed":[{"t":"2026-12-05T04:15:00.000Z","side":"SELL","entry":845684,"sl":845846.4285714285,"tp":845359.1428571428,"exit":845846.43,"r":-1.1,"how":"LOSS"},{"t":"2026-12-06T02:15:00.000Z","side":"SELL","entry":850641.2,"sl":850838.0928571428,"tp":850247.4142857143,"exit":850247.41,"r":1.92,"how":"WIN"},{"t":"2026-12-07T21:30:00.000Z","side":"SELL","entry":858270.7299999999,"sl":858461.7835714284,"tp":857888.6228571427,"exit":857888.62,"r":1.92,"how":"WIN"}],"armed":[{"side":"BUY","lv":849335.01,"tol":192.34,"lo":846035,"hi":852655},{"side":"BUY","lv":853935,"tol":192.34,"lo":853935,"hi":853935},{"side":"SELL","lv":859115,"tol":192.34,"lo":859115,"hi":859115},{"side":"SELL","lv":866553.74,"tol":192.34,"lo":866553.74,"hi":866553.74}],"lastPrice":857109},"e6-vol20-nocap":{"key":"e6-vol20-nocap","name":"E6 VOL_20 Zona TP2 — tanpa cap","variant":"E6-VOL_20-ZONE-TP2-I0.25-NOCAP","pair":"VOL_20","rules":"E6 Zona TP2 I0.25 di VOL_20 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 16 poin; tanpa cap harian (tetap 1 posisi).","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"Tanpa baseline backtest (VOL selalu capped). Replay mesin ini: IS PF 2,66 (n=148, DD 7,8R) / OOS PF 2,42 (n=138, DD 5,4R) — referensi saja.","trades":3,"wins":2,"losses":1,"totalR":2.74,"PF":3.49,"pfInf":false,"DD":1.1,"expR":0.91,"verdict":"BELUM DINILAI","verdictReason":"Baru 3/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T02:19:36.222Z","open":null,"closed":[{"t":"2026-12-05T04:15:00.000Z","side":"SELL","entry":845684,"sl":845846.4285714285,"tp":845359.1428571428,"exit":845846.43,"r":-1.1,"how":"LOSS"},{"t":"2026-12-06T02:15:00.000Z","side":"SELL","entry":850641.2,"sl":850838.0928571428,"tp":850247.4142857143,"exit":850247.41,"r":1.92,"how":"WIN"},{"t":"2026-12-07T21:30:00.000Z","side":"SELL","entry":858270.7299999999,"sl":858461.7835714284,"tp":857888.6228571427,"exit":857888.62,"r":1.92,"how":"WIN"}],"armed":[{"side":"BUY","lv":849335.01,"tol":192.34,"lo":846035,"hi":852655},{"side":"BUY","lv":853935,"tol":192.34,"lo":853935,"hi":853935},{"side":"SELL","lv":859115,"tol":192.34,"lo":859115,"hi":859115},{"side":"SELL","lv":866553.74,"tol":192.34,"lo":866553.74,"hi":866553.74}],"lastPrice":857109},"e6-vol10-capped":{"key":"e6-vol10-capped","name":"E6 VOL_10 Zona TP2 — capped","variant":"E6-VOL_10-ZONE-TP2-I0.25-CAPPED","pair":"VOL_10","rules":"E6 Zona TP2 I0.25 di VOL_10 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 9 poin; maks 1 trade/hari UTC.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 1,72 (n=68, DD 4,7R) / OOS PF 3,07 (n=78, DD 4,7R) · p OOS 0,0000 · MC p5 OOS 2,11.","trades":4,"wins":2,"losses":2,"totalR":1.59,"PF":1.72,"pfInf":false,"DD":1.11,"expR":0.4,"verdict":"BELUM DINILAI","verdictReason":"Baru 4/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T02:19:37.517Z","open":null,"closed":[{"t":"2026-12-05T15:30:00.000Z","side":"SELL","entry":1053290.8235294118,"sl":1053374.1806722688,"tp":1053124.1092436975,"exit":1053374.18,"r":-1.11,"how":"LOSS"},{"t":"2026-12-06T01:00:00.000Z","side":"BUY","entry":1053375.2972972973,"sl":1053289.9937258686,"tp":1053545.9044401543,"exit":1053545.9,"r":1.89,"how":"WIN"},{"t":"2026-12-07T12:30:00.000Z","side":"BUY","entry":1052489.9891304348,"sl":1052393.9534161491,"tp":1052682.0605590062,"exit":1052682.06,"r":1.91,"how":"WIN"},{"t":"2026-12-08T00:15:00.000Z","side":"BUY","entry":1052310.21875,"sl":1052221.3973214286,"tp":1052487.861607143,"exit":1052221.4,"r":-1.1,"how":"LOSS"}],"armed":[{"side":"BUY","lv":1048608.75,"tol":88.82,"lo":1048471,"hi":1048764},{"side":"SELL","lv":1055478,"tol":88.82,"lo":1055478,"hi":1055478}],"lastPrice":1050907},"e6-vol10-nocap":{"key":"e6-vol10-nocap","name":"E6 VOL_10 Zona TP2 — tanpa cap","variant":"E6-VOL_10-ZONE-TP2-I0.25-NOCAP","pair":"VOL_10","rules":"E6 Zona TP2 I0.25 di VOL_10 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 9 poin; tanpa cap harian (tetap 1 posisi).","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"Tanpa baseline backtest (VOL selalu capped). Replay mesin ini: IS PF 1,98 (n=125, DD 8,0R) / OOS PF 3,10 (n=129, DD 5,5R) — referensi saja.","trades":4,"wins":2,"losses":2,"totalR":1.59,"PF":1.72,"pfInf":false,"DD":1.11,"expR":0.4,"verdict":"BELUM DINILAI","verdictReason":"Baru 4/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T02:19:37.517Z","open":null,"closed":[{"t":"2026-12-05T15:30:00.000Z","side":"SELL","entry":1053290.8235294118,"sl":1053374.1806722688,"tp":1053124.1092436975,"exit":1053374.18,"r":-1.11,"how":"LOSS"},{"t":"2026-12-06T01:00:00.000Z","side":"BUY","entry":1053375.2972972973,"sl":1053289.9937258686,"tp":1053545.9044401543,"exit":1053545.9,"r":1.89,"how":"WIN"},{"t":"2026-12-07T12:30:00.000Z","side":"BUY","entry":1052489.9891304348,"sl":1052393.9534161491,"tp":1052682.0605590062,"exit":1052682.06,"r":1.91,"how":"WIN"},{"t":"2026-12-08T00:15:00.000Z","side":"BUY","entry":1052310.21875,"sl":1052221.3973214286,"tp":1052487.861607143,"exit":1052221.4,"r":-1.1,"how":"LOSS"}],"armed":[{"side":"BUY","lv":1048608.75,"tol":88.82,"lo":1048471,"hi":1048764},{"side":"SELL","lv":1055478,"tol":88.82,"lo":1055478,"hi":1055478}],"lastPrice":1050907},"e6-storm200-capped":{"key":"e6-storm200-capped","name":"E6 STORM_200 Zona TP2 — capped","variant":"E6-STORM_200-ZONE-TP2-I0.25-CAPPED","pair":"STORM_200","rules":"E6 Zona TP2 I0.25 di STORM_200 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 14 poin; maks 1 trade/hari UTC.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 2,34 (n=70, DD 7,6R) / OOS PF 2,47 (n=77, DD 6,5R) · p OOS 0,0001 · MC p5 OOS 1,71.","trades":3,"wins":1,"losses":2,"totalR":-0.27,"PF":0.88,"pfInf":false,"DD":2.18,"expR":-0.09,"verdict":"BELUM DINILAI","verdictReason":"Baru 3/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T02:19:37.899Z","open":null,"closed":[{"t":"2026-12-05T20:15:00.000Z","side":"SELL","entry":1218203.1875,"sl":1218367.580357143,"tp":1217874.4017857143,"exit":1217874.4,"r":1.91,"how":"WIN"},{"t":"2026-12-06T20:15:00.000Z","side":"BUY","entry":1212121.6666666667,"sl":1211975.3273809524,"tp":1212414.3452380954,"exit":1211975.33,"r":-1.1,"how":"LOSS"},{"t":"2026-12-07T10:00:00.000Z","side":"SELL","entry":1211375,"sl":1211537.0535714286,"tp":1211050.892857143,"exit":1211537.05,"r":-1.09,"how":"LOSS"}],"armed":[{"side":"BUY","lv":1205884,"tol":146.71,"lo":1205884,"hi":1205884},{"side":"SELL","lv":1210622,"tol":146.71,"lo":1210199,"hi":1211375},{"side":"SELL","lv":1216452.22,"tol":146.71,"lo":1212312,"hi":1220560}],"lastPrice":1208733},"e6-storm200-nocap":{"key":"e6-storm200-nocap","name":"E6 STORM_200 Zona TP2 — tanpa cap","variant":"E6-STORM_200-ZONE-TP2-I0.25-NOCAP","pair":"STORM_200","rules":"E6 Zona TP2 I0.25 di STORM_200 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 14 poin; tanpa cap harian (tetap 1 posisi).","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"Tanpa baseline backtest (BCS selalu capped). Replay mesin ini: IS PF 2,27 (n=110, DD 5,7R) / OOS PF 2,31 (n=118, DD 7,6R) — referensi saja.","trades":3,"wins":1,"losses":2,"totalR":-0.27,"PF":0.88,"pfInf":false,"DD":2.18,"expR":-0.09,"verdict":"BELUM DINILAI","verdictReason":"Baru 3/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T02:19:37.899Z","open":null,"closed":[{"t":"2026-12-05T20:15:00.000Z","side":"SELL","entry":1218203.1875,"sl":1218367.580357143,"tp":1217874.4017857143,"exit":1217874.4,"r":1.91,"how":"WIN"},{"t":"2026-12-06T20:15:00.000Z","side":"BUY","entry":1212121.6666666667,"sl":1211975.3273809524,"tp":1212414.3452380954,"exit":1211975.33,"r":-1.1,"how":"LOSS"},{"t":"2026-12-07T10:00:00.000Z","side":"SELL","entry":1211375,"sl":1211537.0535714286,"tp":1211050.892857143,"exit":1211537.05,"r":-1.09,"how":"LOSS"}],"armed":[{"side":"BUY","lv":1205884,"tol":146.71,"lo":1205884,"hi":1205884},{"side":"SELL","lv":1210622,"tol":146.71,"lo":1210199,"hi":1211375},{"side":"SELL","lv":1216452.22,"tol":146.71,"lo":1212312,"hi":1220560}],"lastPrice":1208733},"e6-storm500-capped":{"key":"e6-storm500-capped","name":"E6 STORM_500 Zona TP2 — capped","variant":"E6-STORM_500-ZONE-TP2-I0.25-CAPPED","pair":"STORM_500","rules":"E6 Zona TP2 I0.25 di STORM_500 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 34 poin; maks 1 trade/hari UTC.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 2,10 (n=80, DD 7,0R) / OOS PF 1,85 (n=77, DD 7,0R) · p OOS 0,0044 · MC p5 OOS 1,28.","trades":4,"wins":1,"losses":3,"totalR":-1.68,"PF":0.52,"pfInf":false,"DD":3.52,"expR":-0.42,"verdict":"BELUM DINILAI","verdictReason":"Baru 4/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T02:19:37.033Z","open":null,"closed":[{"t":"2026-12-05T21:00:00.000Z","side":"BUY","entry":762845.4900000001,"sl":762632.0435714286,"tp":763272.382857143,"exit":763272.38,"r":1.84,"how":"WIN"},{"t":"2026-12-06T00:30:00.000Z","side":"BUY","entry":762116,"sl":761921.8571428572,"tp":762504.2857142857,"exit":761921.86,"r":-1.18,"how":"LOSS"},{"t":"2026-12-07T00:45:00.000Z","side":"BUY","entry":769257.7419354839,"sl":769045.0812211982,"tp":769683.0633640554,"exit":769045.08,"r":-1.16,"how":"LOSS"},{"t":"2026-12-08T03:30:00.000Z","side":"BUY","entry":769060.515882353,"sl":768879.4265966386,"tp":769422.6944537815,"exit":768879.43,"r":-1.19,"how":"LOSS"}],"armed":[{"side":"BUY","lv":760709,"tol":181.09,"lo":760709,"hi":760709},{"side":"BUY","lv":762116,"tol":181.09,"lo":762116,"hi":762116},{"side":"BUY","lv":763985.5,"tol":181.09,"lo":763434,"hi":764580},{"side":"SELL","lv":776610,"tol":181.09,"lo":776610,"hi":776610},{"side":"SELL","lv":777599,"tol":181.09,"lo":777599,"hi":777599},{"side":"SELL","lv":779975,"tol":181.09,"lo":779975,"hi":779975},{"side":"SELL","lv":780822.92,"tol":181.09,"lo":780822.92,"hi":780822.92},{"side":"SELL","lv":782460.5,"tol":181.09,"lo":782446,"hi":782475},{"side":"SELL","lv":783871.5,"tol":181.09,"lo":783625,"hi":784118}],"lastPrice":767411},"e6-storm500-nocap":{"key":"e6-storm500-nocap","name":"E6 STORM_500 Zona TP2 — tanpa cap","variant":"E6-STORM_500-ZONE-TP2-I0.25-NOCAP","pair":"STORM_500","rules":"E6 Zona TP2 I0.25 di STORM_500 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 34 poin; tanpa cap harian (tetap 1 posisi).","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"Tanpa baseline backtest (BCS selalu capped). Replay mesin ini: IS PF 2,03 (n=150, DD 7,1R) / OOS PF 2,33 (n=118, DD 4,8R) — referensi saja.","trades":5,"wins":2,"losses":3,"totalR":0.14,"PF":1.04,"pfInf":false,"DD":2.35,"expR":0.03,"verdict":"BELUM DINILAI","verdictReason":"Baru 5/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T02:19:37.033Z","open":null,"closed":[{"t":"2026-12-05T21:00:00.000Z","side":"BUY","entry":762845.4900000001,"sl":762632.0435714286,"tp":763272.382857143,"exit":763272.38,"r":1.84,"how":"WIN"},{"t":"2026-12-06T00:30:00.000Z","side":"BUY","entry":762116,"sl":761921.8571428572,"tp":762504.2857142857,"exit":761921.86,"r":-1.18,"how":"LOSS"},{"t":"2026-12-06T16:45:00.000Z","side":"SELL","entry":768403.2529411765,"sl":768597.3957983194,"tp":768014.9672268908,"exit":768014.97,"r":1.82,"how":"WIN"},{"t":"2026-12-07T00:45:00.000Z","side":"BUY","entry":769257.7419354839,"sl":769045.0812211982,"tp":769683.0633640554,"exit":769045.08,"r":-1.16,"how":"LOSS"},{"t":"2026-12-08T03:30:00.000Z","side":"BUY","entry":769060.515882353,"sl":768879.4265966386,"tp":769422.6944537815,"exit":768879.43,"r":-1.19,"how":"LOSS"}],"armed":[{"side":"BUY","lv":760709,"tol":181.09,"lo":760709,"hi":760709},{"side":"BUY","lv":762116,"tol":181.09,"lo":762116,"hi":762116},{"side":"BUY","lv":763985.5,"tol":181.09,"lo":763434,"hi":764580},{"side":"SELL","lv":776610,"tol":181.09,"lo":776610,"hi":776610},{"side":"SELL","lv":777599,"tol":181.09,"lo":777599,"hi":777599},{"side":"SELL","lv":779975,"tol":181.09,"lo":779975,"hi":779975},{"side":"SELL","lv":780822.92,"tol":181.09,"lo":780822.92,"hi":780822.92},{"side":"SELL","lv":782460.5,"tol":181.09,"lo":782446,"hi":782475},{"side":"SELL","lv":783871.5,"tol":181.09,"lo":783625,"hi":784118}],"lastPrice":767411},"e6-boom100-capped":{"key":"e6-boom100-capped","name":"E6 BOOM_100 Zona TP2 — capped","variant":"E6-BOOM_100-ZONE-TP2-I0.25-CAPPED","pair":"BOOM_100","rules":"E6 Zona TP2 I0.25 di BOOM_100 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 22 poin; maks 1 trade/hari UTC.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 3,56 (n=75, DD 3,4R) / OOS PF 2,22 (n=79, DD 5,9R) · p OOS 0,0002 · MC p5 OOS 1,55.","trades":2,"wins":0,"losses":2,"totalR":-2.24,"PF":0,"pfInf":false,"DD":2.24,"expR":-1.12,"verdict":"BELUM DINILAI","verdictReason":"Baru 2/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T02:19:37.022Z","open":null,"closed":[{"t":"2026-12-06T00:30:00.000Z","side":"BUY","entry":1425540.875,"sl":1425354.607142857,"tp":1425913.4107142857,"exit":1425354.61,"r":-1.12,"how":"LOSS"},{"t":"2026-12-07T02:30:00.000Z","side":"SELL","entry":1424966.5333333334,"sl":1425152.2476190478,"tp":1424595.1047619048,"exit":1425152.25,"r":-1.12,"how":"LOSS"}],"armed":[{"side":"BUY","lv":1419460,"tol":188.68,"lo":1419460,"hi":1419460},{"side":"SELL","lv":1427216.6,"tol":188.68,"lo":1426931,"hi":1427387},{"side":"SELL","lv":1431815.68,"tol":188.68,"lo":1428608,"hi":1435127},{"side":"SELL","lv":1436272.5,"tol":188.68,"lo":1435888,"hi":1436743}],"lastPrice":1420923},"e6-boom100-nocap":{"key":"e6-boom100-nocap","name":"E6 BOOM_100 Zona TP2 — tanpa cap","variant":"E6-BOOM_100-ZONE-TP2-I0.25-NOCAP","pair":"BOOM_100","rules":"E6 Zona TP2 I0.25 di BOOM_100 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 22 poin; tanpa cap harian (tetap 1 posisi).","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"Tanpa baseline backtest (BCS selalu capped). Replay mesin ini: IS PF 2,99 (n=117, DD 4,5R) / OOS PF 2,45 (n=128, DD 4,8R) — referensi saja.","trades":5,"wins":2,"losses":3,"totalR":0.41,"PF":1.12,"pfInf":false,"DD":2.24,"expR":0.08,"verdict":"BELUM DINILAI","verdictReason":"Baru 5/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T02:19:37.022Z","open":null,"closed":[{"t":"2026-12-06T00:30:00.000Z","side":"BUY","entry":1425540.875,"sl":1425354.607142857,"tp":1425913.4107142857,"exit":1425354.61,"r":-1.12,"how":"LOSS"},{"t":"2026-12-06T09:15:00.000Z","side":"BUY","entry":1423947,"sl":1423760.732142857,"tp":1424319.5357142857,"exit":1424319.54,"r":1.88,"how":"WIN"},{"t":"2026-12-06T17:30:00.000Z","side":"BUY","entry":1422661,"sl":1422474.732142857,"tp":1423033.5357142857,"exit":1423033.54,"r":1.88,"how":"WIN"},{"t":"2026-12-07T02:30:00.000Z","side":"SELL","entry":1424966.5333333334,"sl":1425152.2476190478,"tp":1424595.1047619048,"exit":1425152.25,"r":-1.12,"how":"LOSS"},{"t":"2026-12-07T14:30:00.000Z","side":"BUY","entry":1421918,"sl":1421732.2857142857,"tp":1422289.4285714286,"exit":1421732.29,"r":-1.12,"how":"LOSS"}],"armed":[{"side":"BUY","lv":1419460,"tol":188.68,"lo":1419460,"hi":1419460},{"side":"SELL","lv":1427216.6,"tol":188.68,"lo":1426931,"hi":1427387},{"side":"SELL","lv":1431815.68,"tol":188.68,"lo":1428608,"hi":1435127},{"side":"SELL","lv":1436272.5,"tol":188.68,"lo":1435888,"hi":1436743}],"lastPrice":1420923},"e6-boom200-capped":{"key":"e6-boom200-capped","name":"E6 BOOM_200 Zona TP2 — capped","variant":"E6-BOOM_200-ZONE-TP2-I0.25-CAPPED","pair":"BOOM_200","rules":"E6 Zona TP2 I0.25 di BOOM_200 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 19 poin; maks 1 trade/hari UTC.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 4,05 (n=75, DD 4,3R) / OOS PF 2,52 (n=77, DD 5,4R) · p OOS 0,0000 · MC p5 OOS 1,75.","trades":3,"wins":2,"losses":1,"totalR":2.78,"PF":3.58,"pfInf":false,"DD":1.08,"expR":0.93,"verdict":"BELUM DINILAI","verdictReason":"Baru 3/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T02:19:35.648Z","open":null,"closed":[{"t":"2026-12-05T03:15:00.000Z","side":"SELL","entry":1357037.642857143,"sl":1357287.9464285716,"tp":1356537.035714286,"exit":1357287.95,"r":-1.08,"how":"LOSS"},{"t":"2026-12-06T02:00:00.000Z","side":"SELL","entry":1363169,"sl":1363420.25,"tp":1362666.5,"exit":1362666.5,"r":1.92,"how":"WIN"},{"t":"2026-12-07T02:00:00.000Z","side":"BUY","entry":1370477.5,"sl":1370201.75,"tp":1371029,"exit":1371029,"r":1.93,"how":"WIN"}],"armed":[{"side":"BUY","lv":1349321.5,"tol":247.16,"lo":1348755,"hi":1350118},{"side":"BUY","lv":1352236.4,"tol":247.16,"lo":1351105,"hi":1353106},{"side":"BUY","lv":1357330.74,"tol":247.16,"lo":1354165,"hi":1361151},{"side":"BUY","lv":1363169,"tol":247.16,"lo":1363169,"hi":1363169},{"side":"BUY","lv":1364731,"tol":247.16,"lo":1364731,"hi":1364731},{"side":"SELL","lv":1372737,"tol":247.16,"lo":1372737,"hi":1372737},{"side":"SELL","lv":1374172,"tol":247.16,"lo":1374136,"hi":1374208},{"side":"SELL","lv":1375382,"tol":247.16,"lo":1375194,"hi":1375570},{"side":"SELL","lv":1376763,"tol":247.16,"lo":1376763,"hi":1376763},{"side":"SELL","lv":1381588.09,"tol":247.16,"lo":1381588.09,"hi":1381588.09}],"lastPrice":1370233},"e6-boom200-nocap":{"key":"e6-boom200-nocap","name":"E6 BOOM_200 Zona TP2 — tanpa cap","variant":"E6-BOOM_200-ZONE-TP2-I0.25-NOCAP","pair":"BOOM_200","rules":"E6 Zona TP2 I0.25 di BOOM_200 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 19 poin; tanpa cap harian (tetap 1 posisi).","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"Tanpa baseline backtest (BCS selalu capped). Replay mesin ini: IS PF 3,78 (n=137, DD 4,5R) / OOS PF 2,19 (n=142, DD 6,5R) — referensi saja.","trades":5,"wins":4,"losses":1,"totalR":6.64,"PF":7.17,"pfInf":false,"DD":1.08,"expR":1.33,"verdict":"BELUM DINILAI","verdictReason":"Baru 5/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T02:19:35.648Z","open":null,"closed":[{"t":"2026-12-05T03:15:00.000Z","side":"SELL","entry":1357037.642857143,"sl":1357287.9464285716,"tp":1356537.035714286,"exit":1357287.95,"r":-1.08,"how":"LOSS"},{"t":"2026-12-06T02:00:00.000Z","side":"SELL","entry":1363169,"sl":1363420.25,"tp":1362666.5,"exit":1362666.5,"r":1.92,"how":"WIN"},{"t":"2026-12-07T00:00:00.000Z","side":"SELL","entry":1373948.4499999997,"sl":1374199.6999999997,"tp":1373445.9499999997,"exit":1373445.95,"r":1.92,"how":"WIN"},{"t":"2026-12-07T02:00:00.000Z","side":"BUY","entry":1370477.5,"sl":1370201.75,"tp":1371029,"exit":1371029,"r":1.93,"how":"WIN"},{"t":"2026-12-08T00:00:00.000Z","side":"BUY","entry":1367530.9,"sl":1367255.15,"tp":1368082.4,"exit":1368082.4,"r":1.93,"how":"WIN"}],"armed":[{"side":"BUY","lv":1349321.5,"tol":247.16,"lo":1348755,"hi":1350118},{"side":"BUY","lv":1352236.4,"tol":247.16,"lo":1351105,"hi":1353106},{"side":"BUY","lv":1357330.74,"tol":247.16,"lo":1354165,"hi":1361151},{"side":"BUY","lv":1363169,"tol":247.16,"lo":1363169,"hi":1363169},{"side":"BUY","lv":1364731,"tol":247.16,"lo":1364731,"hi":1364731},{"side":"SELL","lv":1372737,"tol":247.16,"lo":1372737,"hi":1372737},{"side":"SELL","lv":1374172,"tol":247.16,"lo":1374136,"hi":1374208},{"side":"SELL","lv":1375382,"tol":247.16,"lo":1375194,"hi":1375570},{"side":"SELL","lv":1376763,"tol":247.16,"lo":1376763,"hi":1376763},{"side":"SELL","lv":1381588.09,"tol":247.16,"lo":1381588.09,"hi":1381588.09}],"lastPrice":1370233},"e6-crash100-capped":{"key":"e6-crash100-capped","name":"E6 CRASH_100 Zona TP2 — capped","variant":"E6-CRASH_100-ZONE-TP2-I0.25-CAPPED","pair":"CRASH_100","rules":"E6 Zona TP2 I0.25 di CRASH_100 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 16 poin; maks 1 trade/hari UTC.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 2,41 (n=83, DD 5,4R) / OOS PF 3,40 (n=88, DD 4,4R) · p OOS 0,0000 · MC p5 OOS 2,42.","trades":3,"wins":3,"losses":0,"totalR":5.73,"PF":null,"pfInf":false,"DD":0,"expR":1.91,"verdict":"BELUM DINILAI","verdictReason":"Baru 3/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T02:19:37.311Z","open":null,"closed":[{"t":"2026-12-06T07:00:00.000Z","side":"BUY","entry":312462,"sl":312286,"tp":312814,"exit":312814,"r":1.91,"how":"WIN"},{"t":"2026-12-07T00:45:00.000Z","side":"BUY","entry":318562.9893478261,"sl":318386.2929192547,"tp":318916.38220496895,"exit":318916.38,"r":1.91,"how":"WIN"},{"t":"2026-12-08T00:30:00.000Z","side":"BUY","entry":317943.62790697673,"sl":317759.1814784053,"tp":318312.5207641196,"exit":318312.52,"r":1.91,"how":"WIN"}],"armed":[{"side":"BUY","lv":309201.08,"tol":184.45,"lo":309201.08,"hi":309201.08},{"side":"BUY","lv":312320.45,"tol":184.45,"lo":311961,"hi":312842},{"side":"SELL","lv":324392.5,"tol":184.45,"lo":324344,"hi":324441},{"side":"SELL","lv":325139.28,"tol":184.45,"lo":325139.28,"hi":325139.28},{"side":"SELL","lv":326561,"tol":184.45,"lo":326561,"hi":326561},{"side":"SELL","lv":328326.92,"tol":184.45,"lo":328326.92,"hi":328326.92}],"lastPrice":320217},"e6-crash100-nocap":{"key":"e6-crash100-nocap","name":"E6 CRASH_100 Zona TP2 — tanpa cap","variant":"E6-CRASH_100-ZONE-TP2-I0.25-NOCAP","pair":"CRASH_100","rules":"E6 Zona TP2 I0.25 di CRASH_100 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 16 poin; tanpa cap harian (tetap 1 posisi).","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"Tanpa baseline backtest (BCS selalu capped). Replay mesin ini: IS PF 3,19 (n=152, DD 4,3R) / OOS PF 3,46 (n=163, DD 5,4R) — referensi saja.","trades":4,"wins":3,"losses":1,"totalR":4.64,"PF":5.25,"pfInf":false,"DD":1.09,"expR":1.16,"verdict":"BELUM DINILAI","verdictReason":"Baru 4/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T02:19:37.311Z","open":null,"closed":[{"t":"2026-12-06T07:00:00.000Z","side":"BUY","entry":312462,"sl":312286,"tp":312814,"exit":312814,"r":1.91,"how":"WIN"},{"t":"2026-12-06T20:00:00.000Z","side":"SELL","entry":319178.6695744681,"sl":319354.6695744681,"tp":318826.6695744681,"exit":319354.67,"r":-1.09,"how":"LOSS"},{"t":"2026-12-07T00:45:00.000Z","side":"BUY","entry":318562.9893478261,"sl":318386.2929192547,"tp":318916.38220496895,"exit":318916.38,"r":1.91,"how":"WIN"},{"t":"2026-12-08T00:30:00.000Z","side":"BUY","entry":317943.62790697673,"sl":317759.1814784053,"tp":318312.5207641196,"exit":318312.52,"r":1.91,"how":"WIN"}],"armed":[{"side":"BUY","lv":309201.08,"tol":184.45,"lo":309201.08,"hi":309201.08},{"side":"BUY","lv":312320.45,"tol":184.45,"lo":311961,"hi":312842},{"side":"SELL","lv":324392.5,"tol":184.45,"lo":324344,"hi":324441},{"side":"SELL","lv":325139.28,"tol":184.45,"lo":325139.28,"hi":325139.28},{"side":"SELL","lv":326561,"tol":184.45,"lo":326561,"hi":326561},{"side":"SELL","lv":328326.92,"tol":184.45,"lo":328326.92,"hi":328326.92}],"lastPrice":320217},"e6-crash200-capped":{"key":"e6-crash200-capped","name":"E6 CRASH_200 Zona TP2 — capped","variant":"E6-CRASH_200-ZONE-TP2-I0.25-CAPPED","pair":"CRASH_200","rules":"E6 Zona TP2 I0.25 di CRASH_200 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 20 poin; maks 1 trade/hari UTC.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"IS PF 2,94 (n=74, DD 2,6R) / OOS PF 2,96 (n=77, DD 11,0R) · p OOS 0,0000 · MC p5 OOS 2,03.","trades":4,"wins":2,"losses":2,"totalR":1.68,"PF":1.78,"pfInf":false,"DD":1.08,"expR":0.42,"verdict":"BELUM DINILAI","verdictReason":"Baru 4/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T02:19:37.022Z","open":null,"closed":[{"t":"2026-12-05T22:45:00.000Z","side":"SELL","entry":569219.8250000001,"sl":569456.8071428572,"tp":568745.8607142858,"exit":569456.81,"r":-1.08,"how":"LOSS"},{"t":"2026-12-06T06:15:00.000Z","side":"SELL","entry":577571.0583333332,"sl":577812.2011904761,"tp":577088.7726190476,"exit":577088.77,"r":1.92,"how":"WIN"},{"t":"2026-12-07T03:45:00.000Z","side":"SELL","entry":580931.71,"sl":581186.4421428571,"tp":580422.2457142856,"exit":581186.44,"r":-1.08,"how":"LOSS"},{"t":"2026-12-08T00:30:00.000Z","side":"SELL","entry":582895,"sl":583159.4285714285,"tp":582366.1428571428,"exit":582366.14,"r":1.92,"how":"WIN"}],"armed":[{"side":"BUY","lv":569100.81,"tol":264.43,"lo":566170,"hi":572615},{"side":"BUY","lv":578100.68,"tol":264.43,"lo":573958,"hi":581502},{"side":"SELL","lv":584971,"tol":264.43,"lo":584971,"hi":584971},{"side":"SELL","lv":587184.4,"tol":264.43,"lo":586684,"hi":587317.02},{"side":"SELL","lv":593132.04,"tol":264.43,"lo":593132.04,"hi":593132.04},{"side":"SELL","lv":598947.06,"tol":264.43,"lo":598947.06,"hi":598947.06}],"lastPrice":579075},"e6-crash200-nocap":{"key":"e6-crash200-nocap","name":"E6 CRASH_200 Zona TP2 — tanpa cap","variant":"E6-CRASH_200-ZONE-TP2-I0.25-NOCAP","pair":"CRASH_200","rules":"E6 Zona TP2 I0.25 di CRASH_200 (MT5 Wine): zona cluster swing M15 trailing 512 bar + level bulat skala-relatif (step 1% harga, jendela ±6,65%); entry LIMIT lv saat bar M15 menyentuh zona; SL INTRABAR batas bust lv ∓0,25×ATR-M15; TP 2R; TIME exit close bar ke-12; spread 20 poin; tanpa cap harian (tetap 1 posisi).","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"Tanpa baseline backtest (BCS selalu capped). Replay mesin ini: IS PF 3,49 (n=118, DD 3,4R) / OOS PF 2,36 (n=123, DD 12,8R) — referensi saja.","trades":6,"wins":3,"losses":3,"totalR":2.52,"PF":1.78,"pfInf":false,"DD":2.16,"expR":0.42,"verdict":"BELUM DINILAI","verdictReason":"Baru 6/20 trade tertutup, 0.5/4 minggu.","lastUpdate":"2026-12-08T02:19:37.022Z","open":null,"closed":[{"t":"2026-12-05T22:45:00.000Z","side":"SELL","entry":569219.8250000001,"sl":569456.8071428572,"tp":568745.8607142858,"exit":569456.81,"r":-1.08,"how":"LOSS"},{"t":"2026-12-06T06:15:00.000Z","side":"SELL","entry":577571.0583333332,"sl":577812.2011904761,"tp":577088.7726190476,"exit":577088.77,"r":1.92,"how":"WIN"},{"t":"2026-12-06T15:00:00.000Z","side":"SELL","entry":580074,"sl":580315.1428571428,"tp":579591.7142857143,"exit":580315.14,"r":-1.08,"how":"LOSS"},{"t":"2026-12-07T03:45:00.000Z","side":"SELL","entry":580931.71,"sl":581186.4421428571,"tp":580422.2457142856,"exit":581186.44,"r":-1.08,"how":"LOSS"},{"t":"2026-12-07T15:00:00.000Z","side":"SELL","entry":586891.6799999997,"sl":587146.4121428569,"tp":586382.2157142854,"exit":586382.22,"r":1.92,"how":"WIN"},{"t":"2026-12-08T00:30:00.000Z","side":"SELL","entry":582895,"sl":583159.4285714285,"tp":582366.1428571428,"exit":582366.14,"r":1.92,"how":"WIN"}],"armed":[{"side":"BUY","lv":569100.81,"tol":264.43,"lo":566170,"hi":572615},{"side":"BUY","lv":578100.68,"tol":264.43,"lo":573958,"hi":581502},{"side":"SELL","lv":584971,"tol":264.43,"lo":584971,"hi":584971},{"side":"SELL","lv":587184.4,"tol":264.43,"lo":586684,"hi":587317.02},{"side":"SELL","lv":593132.04,"tol":264.43,"lo":593132.04,"hi":593132.04},{"side":"SELL","lv":598947.06,"tol":264.43,"lo":598947.06,"hi":598947.06}],"lastPrice":579075},"swing":{"key":"swing","name":"Swing H1 (Fib 50% leg H1, TP ext 1,272)","variant":"SWING-H1-FIB50-1272","pair":"XAUUSD","rules":"Swing H1 — port verbatim simulator dts.html (ptSwing): zigzag thr=max(0,003*harga, 0,5*ATR14-EMA); leg = 2 ekstrem terkonfirmasi terakhir; entry LIMIT Fib 50% leg, SL balik Fib 61,8%+0,5*ATR, TP1 ext 1,272 (TP2 hanya dicatat); gate RR1>=2,0; batal bila close H1 lewati SL; fill LIMIT di M5 spr=0; evalT batas :30 berikut setelah fill; SL-first; TIME 48 jam di close M5; beberapa posisi diizinkan. TANPA backtest valid sebagai sistem mandiri — forward-test aturan simulator, BELUM DINILAI, mulai n=0.","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"TIDAK ADA backtest Swing H1 sebagai sistem mandiri — forward-test dari aturan simulator dts.html (bukan validasi).","trades":4,"wins":0,"losses":4,"totalR":-4,"PF":0,"pfInf":false,"DD":4,"expR":-1,"verdict":"BELUM DINILAI","verdictReason":"Baru 4/20 trade tertutup, 0.6/4 minggu.","lastUpdate":"2026-12-08T02:14:41Z","open":{"side":"BUY","entry":3771.45,"sl":3756.78,"tp":3808.45,"openedAt":"2026-12-08T00:40:00Z","openCount":3},"closed":[{"t":"2026-12-04T13:35:00Z","side":"SELL","entry":3692.63,"sl":3716.8,"tp":3597.04,"exit":3716.8,"r":-1,"how":"SL"},{"t":"2026-12-07T08:05:00Z","side":"BUY","entry":3775.49,"sl":3759.45,"tp":3809.98,"exit":3759.45,"r":-1,"how":"SL"},{"t":"2026-12-07T18:45:00Z","side":"SELL","entry":3768.29,"sl":3783.27,"tp":3736.18,"exit":3783.27,"r":-1,"how":"SL"},{"t":"2026-12-07T14:55:00Z","side":"SELL","entry":3774.27,"sl":3790.67,"tp":3737.91,"exit":3790.67,"r":-1,"how":"SL"}],"armed":null,"lastPrice":null},"quant-c1":{"key":"quant-c1","name":"xauusd-quant C1 (M1/swing + hold 12 jam + trail +2R)","variant":"XAUUSD-QUANT-C1","pair":"XAUUSD","rules":"xauusd-quant C1: base M1/swing — break struktur M1 menembus level MAJOR, leg -> pullback Fib 50-61,8%, fill open bar M1 berikut; stop 1,5x ATR14(M15), target 8R, max-hold 12 jam, trailing stop arm +2R (trail 1,5x ATR14(M1) bar fill, tetap, di belakang extreme); filter SWING (range_pct>=0,75, sesi london/ny/overlap, h4_pullback>=0,4); maks 1 trade/hari UTC, satu posisi; spread $0,32/trade. Pipeline DIIMPOR dari script backtest (build_candidates + run_followup); data histori penuh bt-data + append OANDA (JANGAN potong jendela — range_pct expanding + touches track berubah bila dipotong). Trade dilaporkan setelah settling 24 jam (level/track masih bisa berubah saat bar baru datang).","criteria":"≥20 trade & ≥4 minggu; LOLOS bila totalR>0, PF≥1,2, totalR tanpa outlier r>5 tetap >0, maxDD≤15R; GAGAL bila totalR≤0 atau PF<1; STOP DARURAT maxDD 25R.","baseline":"Backtest C1: n=369, IS PF 0,97 (n=148, tot -2,81R) / OOS PF 1,25 (n=221, tot +33,16R), total +30,4R, DD 13,5/9,1R — TIDAK lolos bar audit penuh (IS PF + DD IS gagal). RESEARCH, bukan hasil forward.","trades":1,"wins":0,"losses":1,"totalR":-1.02,"PF":0,"pfInf":false,"DD":1.02,"expR":null,"verdict":"BELUM DINILAI","verdictReason":"n=1/20, umur 3/28 hari","lastUpdate":"2026-12-08T02:16:07Z","open":null,"closed":[{"t":"2026-12-04T08:03:00Z","entry":3632.32,"sl":3646.53,"tp":3518.68,"exit":3646.53,"r":-1.02,"how":"SL"}],"armed":null,"lastPrice":null},"tokyo-fix":{"key":"tokyo-fix","name":"Tokyo Fix USDJPY","variant":"TOKYO-FIX-USDJPY","pair":"USDJPY","rules":"Tokyo Fix USDJPY SELL (Ito & Yamada 2017); tgl 5/10/15/20/25/30 (Feb: 28); entry OPEN M5 00:55 UTC (07:55 WIB); SL entry+0,10; tutup CLOSE M5 01:25 UTC (08:30 WIB); spread 0,015; stopped −1,075R.","criteria":"REGISTRY §3: BUANG bila PF<1 setelah ≥50 trade, atau maxDD>15R, atau setelah 24 bln netR<+5R/PF<1,2. Sebelum ambang: BELUM DINILAI.","baseline":"Lab (audit tokyo_fix.py) n=199 · PF 1,70 · netR +54,11R · expR 0,272 · WR 51,3% · maxDD 9,60R.","trades":1,"wins":1,"losses":0,"totalR":0.24,"PF":null,"pfInf":true,"DD":0,"expR":0.24,"verdict":"BELUM DINILAI","verdictReason":"Baru 1/50 trade (REGISTRY §3: PF<1 setelah ≥50 trade / maxDD>15R / 24 bln).","lastUpdate":"2026-12-08T01:40:36Z","open":null,"closed":[{"t":"2026-11-30T00:55:00Z","side":"SELL","entry":159.473,"sl":159.573,"tp":null,"exit":159.434,"r":0.24,"how":"TP"}]},"ig2":{"key":"ig2","name":"IG-2 (NY Breakout)","variant":"IG2-NY-1330/1430UTC","pair":"XAUUSD","rules":"IG-2 @stockraft: range London H1 07:00 UTC s.d. sebelum candle NY; candle 1H 13:30/14:30 UTC close di luar range = breakout. Bullish: entry limit Fib 0,65 range London, SL low London -0,1 ATR, TP 2R. Bearish: entry limit Fib 0,5 candle NY, SL level 0,7 Fib +0,1 ATR, TP 2R. Risk gate 0<risk<=2,5 ATR. Fill window 24 bar H1, hold 48 bar. Spread XAU 0,014% di dalam simulasi. Satu setup per hari per varian.","criteria":"LOLOS bila setelah ≥20 trade tertutup & ≥4 minggu: satu varian PF>1,5 & totalR>0 & maxDD≤15R; PF gabungan ≥1,2; STOP DARURAT maxDD 25R.","baseline":"Lab (Binance PAXGUSDT) NY-1330UTC PF 2,85 (train) / 2,66 (test) · NY-1430UTC PF 2,67 / 3,02.","trades":9,"wins":7,"losses":2,"totalR":11.46,"PF":6.73,"pfInf":false,"DD":1,"expR":1.27,"verdict":"BELUM DINILAI","verdictReason":"Baru 9/20 trade tertutup, 2.2/4 minggu.","lastUpdate":"2026-12-08T01:44:16.712Z","open":null,"closed":[{"t":"2026-11-23T13:30:00.000Z","side":"BUY","entry":3611.98,"sl":3597.76,"tp":3639.68,"exit":null,"r":1.95,"how":"WIN"},{"t":"2026-11-24T14:30:00.000Z","side":"SELL","entry":3607.08,"sl":3619.42,"tp":3583.14,"exit":null,"r":1.94,"how":"WIN"},{"t":"2026-11-25T13:30:00.000Z","side":"SELL","entry":3487.12,"sl":3498.49,"tp":3465.1,"exit":null,"r":1.94,"how":"WIN"},{"t":"2026-11-25T14:30:00.000Z","side":"SELL","entry":3450.05,"sl":3462.15,"tp":3426.57,"exit":null,"r":-1,"how":"LOSS"},{"t":"2026-11-27T13:30:00.000Z","side":"SELL","entry":3641.61,"sl":3647.53,"tp":3630.52,"exit":null,"r":1.87,"how":"WIN"},{"t":"2026-11-27T14:30:00.000Z","side":"SELL","entry":3634.66,"sl":3641.11,"tp":3622.49,"exit":null,"r":1.89,"how":"WIN"},{"t":"2026-11-30T13:30:00.000Z","side":"SELL","entry":3623.51,"sl":3631.75,"tp":3607.77,"exit":null,"r":-1,"how":"LOSS"},{"t":"2026-12-01T14:30:00.000Z","side":"SELL","entry":3630.41,"sl":3642.06,"tp":3607.86,"exit":null,"r":1.94,"how":"WIN"},{"t":"2026-12-04T13:30:00.000Z","side":"BUY","entry":3640.67,"sl":3628.27,"tp":3664.72,"exit":null,"r":1.94,"how":"WIN"}]}}};
 var DTS_PT_FEED = { data: null, live: false, at: 0, loading: false };
 var PT_NOTE_HTML = null;
 function dtsPtFeedEnsure() {
@@ -5251,7 +5251,12 @@ sbUpd();setInterval(sbUpd,1000);
 g('sbar').onclick=function(){g('dxPanel').classList.add('on');document.querySelector('.dxt button[data-t="ds"]').click()};
 /* ── v2: sinkron tombol, bantuan ── */
 var bs=g('btnStart');
-function syncRun(){var on=/Hentikan/i.test(bs.textContent),p=g('runPill');bs.classList.toggle('run',on);bs.classList.toggle('go',!on);p.className='pill '+(on?'on':'off');p.textContent=on?'● Live':'■ Dijeda'}
+/* JANGAN baca status dari teks tombol (Dody 8 Des 08:55): tombol diterjemahkan
+   ("■ Hentikan" -> "■ Stop") sehingga regex /Hentikan/ gagal dalam mode EN
+   dan pill macet di "■ Dijeda" padahal S.running=true. Sumber kebenaran
+   adalah S.running — teks pill ditulis Bahasa Indonesia ('■ Dijeda') supaya
+   observer bahasa menerjemahkannya via map ('■ Dijeda' -> '■ Paused'). */
+function syncRun(){var on=!!(typeof S!=='undefined'&&S.running),p=g('runPill');bs.classList.toggle('run',on);bs.classList.toggle('go',!on);p.className='pill '+(on?'on':'off');p.textContent=on?'● Live':'■ Dijeda'}
 new MutationObserver(syncRun).observe(bs,{childList:true,characterData:true,subtree:true});syncRun();
 g('btnHelp').onclick=function(){g('helpModal').classList.add('on')};
 g('helpX').onclick=function(){g('helpModal').classList.remove('on')};
@@ -6500,6 +6505,7 @@ window.SMCX={run:run,R:null,reset:function(){ck='';CS=null;HS=null;TQ=0;XL=null;
     'Sumber data': 'Data Source',
     '■ Hentikan': '■ Stop',
     '▶ Mulai Live': '▶ Start Live',
+    '■ Dijeda': '■ Paused',
     '↻ Refresh Candle': '↻ Refresh Candles',
     'Membaca kotak sinyal': 'Reading the signal box',
     'Garis hijau': 'Green line',
@@ -6935,6 +6941,639 @@ window.SMCX={run:run,R:null,reset:function(){ck='';CS=null;HS=null;TQ=0;XL=null;
     mo.observe(document.body, { childList: true, characterData: true, subtree: true });
   } catch (e) {}
   applyLang();
+})();
+</script>
+
+<style id="dtsFoldCss">
+/* ══ RAPIAN TAMPILAN (Dody 8 Des 2026 08:23) — kartu dilipat, yang tampil hanya yang penting ══
+   Murni presentasi: tidak mengubah logika/angka/data. Header ringkas selalu tampil
+   (badge verdict + nama + entry/SL/TP / zona terdekat); detail tersembunyi,
+   dibuka tap/klik ("Detail"). State buka/tutup tersimpan di localStorage
+   (dtsFoldV1). PETA GLOBE default TERBUKA; kartu lain default tertutup. */
+/* ── Tombol global: KECIL & halus di PALING BAWAH halaman (Dody 8 Des 2026
+   09:06) — bukan pill besar mencolok. Tetap min 44px tinggi buat tap HP. ── */
+.dts-fold-all{display:block;width:fit-content;max-width:240px;min-height:44px;margin:22px auto 30px;padding:11px 22px;font-size:12.5px;font-weight:700;letter-spacing:.2px;color:var(--mut);background:transparent;border:1px solid var(--line);border-radius:999px;box-shadow:none;cursor:pointer;transition:border-color .15s ease,color .15s ease,transform .15s ease;-webkit-tap-highlight-color:transparent}
+.dts-fold-all:hover{color:var(--acc);border-color:var(--acc)}
+.dts-fold-all:active{transform:scale(.97)}
+.dts-fold-all:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* ── Pengaturan: tombol GERIGI KECIL (Dody 8 Des 09:06) — bukan pill besar.
+   Live Entry tetap di dalam panel yang dibuka gerigi ini. ── */
+.dts-gear-row{display:flex;justify-content:flex-end;margin:6px 0 2px}
+.dts-gear-btn{width:44px;height:44px;min-width:44px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--mut);font-size:20px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.08);transition:transform .2s ease,background .2s ease,color .2s ease,border-color .2s ease;-webkit-tap-highlight-color:transparent}
+.dts-gear-btn:hover{color:var(--acc);border-color:var(--acc)}
+/* Gerigi terbuka = amber tegas (bukan var(--acc2) yang teal di Futuristik). */
+.dts-gear-btn.open{background:#fef3c7;color:#b45309;border-color:#d97706;transform:rotate(90deg)}
+.dts-gear-btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.dts-settings-panel{margin:10px 0 4px;border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:10px 12px;box-sizing:border-box}
+.dts-settings-cap{font-size:11px;color:var(--mut);padding:2px 4px 8px}
+/* ── Warna kartu menurut arah entry (Dody 8 Des 08:53 + 09:11): BUY hijau,
+   SELL merah — gradasi DIPERTEGAS + strip kiri supaya kelihatan jelas bahkan
+   saat kartu terlipat (cuma header 48px yang tampil). Gradasi lama
+   (var(--grnbg) 12–16% alpha) terlalu samar di HP. ── */
+.dts-dir-buy{background:linear-gradient(135deg,rgba(16,185,129,.34),rgba(16,185,129,.13) 55%,rgba(16,185,129,0) 78%),var(--panel);border-left:4px solid #10b981}
+.dts-dir-sell{background:linear-gradient(135deg,rgba(239,68,68,.32),rgba(239,68,68,.12) 55%,rgba(239,68,68,0) 78%),var(--panel);border-left:4px solid #ef4444}
+/* Strip kiri harus menang atas border-color skin Futuristik
+   (html[data-skin="futuristik"] .mapcard = 0,2,1) — samakan bobot, posisi
+   lebih akhir di file yang menang. */
+html[data-skin] .dts-dir-buy{border-left-color:#10b981}
+html[data-skin] .dts-dir-sell{border-left-color:#ef4444}
+.dts-fold-h{display:flex;align-items:center;gap:8px;min-height:48px;padding:10px 12px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;box-sizing:border-box;max-width:100%}
+.dts-fold-h.open{border-bottom:1px solid var(--line)}
+.dts-fold-h .dts-chv{flex:0 0 auto;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--mut)}
+.dts-fold-badge{flex:0 0 auto;font-size:11px;font-weight:800;letter-spacing:.5px;border-radius:999px;padding:3px 9px;border:1px solid var(--line);white-space:nowrap}
+.dts-fold-badge.b-buy{color:var(--grn);border-color:var(--grn);background:var(--grnbg)}
+.dts-fold-badge.b-sell{color:var(--red);border-color:var(--red);background:var(--redbg)}
+/* WAIT = AMBER TEGAS (Dody 8 Des 09:11): JANGAN pakai var(--acc2) — di skin
+   Futuristik acc2 = teal #2dd4bf (kelihatan hijau, bisa dikira BUY).
+   Amber eksplisit #b45309/#d97706/#fef3c7 di semua tema/skin & bahasa. */
+.dts-fold-badge.b-wait{color:#b45309;border-color:#d97706;background:#fef3c7}
+.dts-fold-badge.b-info{color:var(--mut);border-color:var(--line);background:var(--panel2)}
+.dts-fold-t{flex:0 0 auto;font-size:13px;font-weight:800;white-space:nowrap}
+.dts-fold-d{flex:0 0 auto;font-size:11px;font-weight:700;color:var(--mut);white-space:nowrap;letter-spacing:.2px}
+.dts-fold-k{flex:1 1 auto;min-width:0;font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dts-fold-b{box-sizing:border-box}
+@media(max-width:640px){
+.dts-fold-h{flex-wrap:wrap;row-gap:2px;padding:10px}
+.dts-fold-k{flex-basis:100%;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:11.5px}
+.dts-fold-t{font-size:12.5px;white-space:normal;line-height:1.3}
+.dts-fold-d{font-size:10.5px}
+}
+/* ══ BERITA — background TERANG (Dody 8 Des 2026 08:26): bukan hitam, terbaca di semua tema/skin ══ */
+#newspop .npcard{background:#fffbeb;color:#1f2937;border-color:#f59e0b}
+#newspop .npcard.h{border-color:#dc2626}
+#newspop .npcard.l{border-color:#d1d5db}
+#newspop .npcard .npx{color:#6b7280}
+#newspop .npcard .mut{color:#4b5563}
+#newspop .npcard b.r{color:#b91c1c}
+#newspop .npcard b.y{color:#92400e}
+#newspop .npcard b.g{color:#166534}
+#ticker .nw{background:#fffbeb;color:#1f2937}
+#ticker .nw .s span{color:#374151}
+#ticker .nw .s b.r{color:#b91c1c}
+#ticker .nw .s b.y{color:#92400e}
+</style>
+<script id="dtsFoldJs">
+(function(){
+'use strict';
+/* ══ RAPIAN TAMPILAN (Dody 8 Des 2026 08:23 + 08:26) ════════════════════════
+   Semua kartu dilipat: header ringkas selalu tampil (badge + nama + angka
+   penting), detail tersembunyi di balik tap/klik. Murni bungkus tampilan:
+   TIDAK menyentuh fungsi render, logika sinyal, angka, atau snapshot.
+   Cara kerja: tiap render mengganti innerHTML kotak -> MutationObserver +
+   pembungkus window.* render menangkap perubahan lalu memasang ulang lipatan.
+   State buka/tutup per kartu disimpan di localStorage (dtsFoldV1), default
+   semua TERTUTUP kecuali PETA GLOBE yang selalu TERBUKA saat load (Dody 8 Des
+   08:46 — globe tetap terbuka, tetap boleh dilipat manual). Level & Zona
+   TIDAK PERNAH disembunyikan (Dody 8 Des 08:49): ada kuning -> tampilkan
+   yang kuning; tidak ada kuning -> header menampilkan zona tertinggi +
+   terendah DALAM TF kartu itu (Dody 8 Des 08:50), bukan dari TF lain.
+   BAHASA (Dody 8 Des 09:06 — ronde 3): SATU bahasa aktif, bukan dua
+   berdampingan. Lapisan ini mengikuti pemilih bahasa halaman yang sudah ada
+   (tombol 🌐 ID | EN di bar atas, localStorage 'dts_lang'): ID -> semua teks
+   lapisan Indonesia, EN -> semua English. Ganti bahasa TIDAK mengubah status
+   live (pill #runPill tetap "● Live" — perbaikan syncRun ronde 2 dibiarkan).
+   Kartu LIVE ENTRY tinggal di panel gerigi Pengaturan (Dody 8 Des 08:52 +
+   09:06). Warna kartu ikut arah entry: BUY hijau, SELL merah, WAIT normal
+   (Dody 8 Des 08:53). Badge WAIT Sinyal Utama disamakan dengan kartu lain
+   (Dody 8 Des 08:54). Tombol Buka/Tutup Semua KECIL di paling bawah halaman
+   (Dody 8 Des 09:06). */
+var LSKEY = 'dtsFoldV1';
+var openState = {};
+try { openState = JSON.parse(localStorage.getItem(LSKEY) || '{}') || {}; } catch (e) { openState = {}; }
+function saveState() { try { localStorage.setItem(LSKEY, JSON.stringify(openState)); } catch (e) {} }
+/* ── BAHASA LAPISAN (ronde 3): satu bahasa aktif mengikuti 'dts_lang' ──
+   Pemilihnya tombol 🌐 ID | EN bawaan halaman (tidak dibuat lagi — sudah ada
+   di bar atas). T(k) mengembalikan teks sesuai bahasa aktif. Regex SUM di
+   bawah juga dwibahasa: isi kartu diterjemahkan sistem bahasa halaman
+   (mis. 'MENUNGGU' -> 'WAITING', 'Sinyal' -> 'Signal', 'lanjut ' ->
+   'continue '), jadi pola pencocokan harus menerima kedua bentuk supaya
+   angka tetap kebaca di mode EN. */
+function curLang() { try { return localStorage.getItem('dts_lang') === 'en' ? 'en' : 'id'; } catch (e) { return 'id'; } }
+var I18N = {
+  openAll: { id: 'Buka Semua', en: 'Open All' },
+  closeAll: { id: 'Tutup Semua', en: 'Close All' },
+  detail: { id: 'Detail', en: 'Details' },
+  settings: { id: 'Pengaturan', en: 'Settings' },
+  settingsCap: { id: 'Live Entry pindah ke sini supaya halaman utama lebih ringkas', en: 'Live Entry moved here to keep the main page compact' },
+  waiting: { id: 'MENUNGGU', en: 'WAITING' },
+  waitingNext: { id: 'MENUNGGU — lanjut ', en: 'WAITING — next ' },
+  noSignal: { id: 'TIDAK ADA SINYAL', en: 'NO SIGNAL' },
+  nearestEntry: { id: 'Entry valid terdekat: ', en: 'Nearest valid entry: ' },
+  channelWait: { id: 'menunggu close di luar channel', en: 'waiting for a close outside the channel' },
+  lastSignal: { id: 'Sinyal terakhir: ', en: 'Last signal: ' },
+  noArmed: { id: 'Tidak ada divergensi ter-arm atau sinyal aktif', en: 'No armed divergence or active signal' },
+  waitingTrigger: { id: 'Menunggu trigger', en: 'Waiting for trigger' },
+  noConsensus: { id: 'BELUM ADA KONSENSUS', en: 'NO CONSENSUS YET' },
+  voterEntry: { id: 'voter punya entry', en: 'voters with an entry' },
+  allWaiting: { id: 'semua menunggu', en: 'all waiting' },
+  waitingVoters: { id: 'Menunggu voter', en: 'Waiting for voters' },
+  inZone: { id: 'DI ZONA', en: 'IN ZONE' },
+  highest: { id: 'Tertinggi', en: 'Highest' },
+  lowest: { id: 'Terendah', en: 'Lowest' },
+  level: { id: 'LEVEL', en: 'LEVELS' },
+  levelZone: { id: 'Level & Zona', en: 'Levels & Zones' },
+  activeSignal: { id: 'SINYAL AKTIF', en: 'ACTIVE SIGNAL' }
+};
+function T(k) { var d = I18N[k]; return d ? (curLang() === 'en' ? d.en : d.id) : k; }
+/* Globe default terbuka (hanya tertutup bila pengguna menutupnya sendiri). */
+function isOpen(id) { if (id === 'globeCard') return openState[id] !== false; return openState[id] === true; }
+function escHtml(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function txt(el) { return el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : ''; }
+function trunc(s, n) { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+function firstNumLine(s) { var m = String(s || '').match(/([\d.,]+)/); return m ? m[1] : ''; }
+
+/* ── Peringkasan per kartu: baca dari isi kotak yang sudah di-render ── */
+var SUM = {
+  /* E6: posisi terbuka -> side @ entry · SL · TP (+R berjalan); menunggu -> zona BUY/SELL terdekat */
+  e6: function (b) {
+    var t = txt(b);
+    var m = t.match(/POSISI TERBUKA[\s\S]{0,220}?((BUY|SELL) @ [\d.,]+ · SL [\d.,]+ · TP [\d.,]+( · [+-][\d.,]+R)?)/);
+    if (m) return { badge: { t: m[2], c: m[2] === 'BUY' ? 'b-buy' : 'b-sell' }, key: m[1] };
+    var w = t.match(/(?:MENUNGGU|WAITING) BUY @ ([\d.,]+) · SELL @ ([\d.,]+)/);
+    if (w) return { badge: { t: 'WAIT', c: 'b-wait' }, key: T('waiting') + ' — BUY @ ' + w[1] + ' · SELL @ ' + w[2] };
+    if (/TIDAK ADA SINYAL/.test(t)) return { badge: { t: '—', c: 'b-info' }, key: T('noSignal') };
+    return { badge: { t: 'E6', c: 'b-info' }, key: trunc(t, 90) };
+  },
+  /* Donchian: posisi / sinyal aktif / WAIT + entry valid terdekat */
+  don: function (b) {
+    var t = txt(b);
+    var o = t.match(/(BUY|SELL) @ ([\d.,]+) · SL awal ([\d.,]+) · Stop berjalan \(ratchet\) ([\d.,]+)/);
+    if (o && /POSISI TERBUKA/.test(t)) return { badge: { t: o[1], c: o[1] === 'BUY' ? 'b-buy' : 'b-sell' }, key: o[1] + ' @ ' + o[2] + ' · ' + (curLang() === 'en' ? 'Initial SL ' : 'SL awal ') + o[3] + ' · ' + (curLang() === 'en' ? 'Running stop ' : 'Stop ') + o[4] };
+    var s = t.match(/(?:SINYAL AKTIF|ACTIVE SIGNAL) — (BUY|SELL)/);
+    if (s) {
+      var e = t.match(/Entry ([\d.,]+)[\s\S]{0,140}?SL ([\d.,]+)/);
+      return { badge: { t: s[1], c: s[1] === 'BUY' ? 'b-buy' : 'b-sell' }, key: e ? ('Entry ' + e[1] + ' · SL ' + e[2]) : T('activeSignal') };
+    }
+    var w = t.match(/Entry valid terdekat: (BUY > [\d.,]+|SELL < [\d.,]+)[\s\S]{0,180}?SL ≈ ([\d.,]+)/);
+    if (w) return { badge: { t: 'WAIT', c: 'b-wait' }, key: T('nearestEntry') + w[1] + ' · SL ≈ ' + w[2] };
+    if (/WAIT/.test(t)) {
+      var ch = t.match(/Channel 40[^:]*: atas ([\d.,]+) · tengah ([\d.,]+) · bawah ([\d.,]+)/);
+      return { badge: { t: 'WAIT', c: 'b-wait' }, key: ch ? ((curLang() === 'en' ? 'Channel high ' : 'Channel atas ') + ch[1] + ' · ' + (curLang() === 'en' ? 'low ' : 'bawah ') + ch[3]) : (T('waiting') + ' — ' + T('channelWait')) };
+    }
+    return { badge: { t: '—', c: 'b-info' }, key: trunc(t, 90) };
+  },
+  /* DXY: sinyal aktif / menunggu trigger (armed) / WAIT + sinyal terakhir */
+  dxy: function (b) {
+    var t = txt(b);
+    var s = t.match(/(?:SINYAL AKTIF|ACTIVE SIGNAL) — TERKONFIRMASI[\s\S]{0,220}?((BUY|SELL) @ [\d.,]+ · SL [\d.,]+ · TP1 [\d.,]+)/);
+    if (s) return { badge: { t: s[2], c: s[2] === 'BUY' ? 'b-buy' : 'b-sell' }, key: s[1] };
+    var a = t.match(/(?:MENUNGGU|WAITING) TRIGGER — DIVERGENSI (BUY|SELL) TER-ARM/);
+    if (a) {
+      var k = t.match(/((BUY|SELL) bila .{0,70}? di [\d.,]+ · SL rencana [\d.,]+ · TP1 rencana [\d.,]+)/);
+      return { badge: { t: (curLang() === 'en' ? 'ARMED · ' : 'TER-ARM · ') + a[1], c: 'b-wait' }, key: k ? k[1] : (T('waitingTrigger') + ' ' + a[1]) };
+    }
+    var l = t.match(/(?:Sinyal|Signal) terakhir: (BUY|SELL) @ [\d.,]+ · SL [\d.,]+ · TP1 [\d.,]+/);
+    if (l) return { badge: { t: 'WAIT', c: 'b-wait' }, key: T('lastSignal') + l[0].replace(/^(?:Sinyal|Signal) terakhir: /, '') };
+    if (/WAIT/.test(t)) return { badge: { t: 'WAIT', c: 'b-wait' }, key: T('noArmed') };
+    return { badge: { t: '—', c: 'b-info' }, key: trunc(t, 90) };
+  },
+  /* Konsensus: arah + status + grid ENTRY IDEAL / SL / TP1 */
+  kn: function (b) {
+    var d = txt(b.querySelector('.sm-dir'));
+    var st = txt(b.querySelector('.sm-st'));
+    var g = b.querySelector('.sm-g');
+    var key = '';
+    if (g) {
+      var bs = g.querySelectorAll('b');
+      if (bs.length >= 3) key = 'Entry ' + txt(bs[0]) + ' · SL ' + txt(bs[1]) + ' · TP ' + txt(bs[2]);
+    }
+    if (!key) key = st ? trunc(st, 80) : T('noConsensus');
+    var badge = { t: 'WAIT', c: 'b-wait' };
+    if (/BUY/.test(d)) badge = { t: 'BUY', c: 'b-buy' };
+    else if (/SELL/.test(d)) badge = { t: 'SELL', c: 'b-sell' };
+    else if (st) badge = { t: trunc(st, 12), c: 'b-info' };
+    return { badge: badge, key: key };
+  },
+  /* Live Entry: hitung voter yang punya entry */
+  le: function (b) {
+    var rows = b.querySelectorAll('table.lv-tbl tr');
+    var n = 0, buy = 0, sell = 0, tot = 0;
+    for (var i = 0; i < rows.length; i++) {
+      var tds = rows[i].querySelectorAll('td');
+      if (tds.length < 2) continue;
+      if (/Teknik/.test(txt(tds[0]))) continue;
+      tot++;
+      if (txt(tds[1]) !== '—') {
+        n++;
+        if (/up/.test(rows[i].className)) buy++;
+        else if (/down/.test(rows[i].className)) sell++;
+      }
+    }
+    var key = tot ? (n + '/' + tot + ' ' + T('voterEntry') + (n ? (' · BUY ' + buy + ' · SELL ' + sell) : ' — ' + T('allWaiting'))) : T('waitingVoters');
+    return { badge: n ? { t: 'LIVE', c: 'b-info' } : { t: 'WAIT', c: 'b-wait' }, key: key };
+  },
+  /* Level & Zona: ada kuning -> tampilkan yang kuning; tidak ada kuning ->
+     fallback zona tertinggi + terendah DALAM TF kartu (Dody 8 Des 08:49+08:50).
+     Box TIDAK PERNAH disembunyikan. */
+  sr: function (b) {
+    var key = '';
+    var whys = b.querySelectorAll('.sm-why');
+    for (var i = 0; i < whys.length; i++) {
+      if (/(?:Zona terkuat terdekat|Nearest strongest zone)/.test(txt(whys[i]))) { key = trunc(txt(whys[i]), 110); break; }
+    }
+    var iz = b.querySelectorAll('.inzone');
+    var items = [];
+    for (var j = 0; j < iz.length && items.length < 2; j++) {
+      var el = iz[j];
+      var tx = '';
+      if (el.tagName === 'TR') { var f = el.querySelector('td b'); tx = f ? txt(f) : txt(el.querySelector('td')); }
+      else tx = txt(el);
+      tx = trunc(tx, 42);
+      if (tx && items.indexOf(tx) < 0) items.push(tx);
+    }
+    if (items.length) {
+      key = (key ? key + ' · ' : '') + '⚠ ' + T('inZone') + ': ' + items.join(' · ');
+      return { badge: { t: '⚠ ' + T('inZone'), c: 'b-wait' }, key: key };
+    }
+    var tf = '';
+    var pt = b.querySelector('.pn-time');
+    if (pt) { var tm = txt(pt).match(/\b(M1|M5|M15|M30|H1|H4|D1)\b/); if (tm) tf = tm[1]; }
+    var rg = srSameTfRange(b);
+    if (rg) {
+      var fb = T('highest') + ' ' + rg.hi.label + ' ' + rg.hi.px + ' · ' + T('lowest') + ' ' + rg.lo.label + ' ' + rg.lo.px;
+      if (tf) fb += ' (' + tf + ')';
+      key = (key ? key + ' · ' : '') + fb;
+    }
+    return { badge: { t: T('level'), c: 'b-info' }, key: key || T('levelZone') };
+  },
+  /* Sinyal utama (SuperScalping): panel .sm yang punya grid ENTRY/SL/TP */
+  /* Sinyal utama (SuperScalping): panel .sm yang punya grid ENTRY/SL/TP */
+  main: function (b) {
+    var sms = b.querySelectorAll('.sm');
+    var pick = null, pickGrid = null;
+    for (var i = 0; i < sms.length; i++) {
+      var gi = sms[i].querySelector('.sm-g');
+      if (gi) {
+        var bs = gi.querySelectorAll('b');
+        if (bs.length >= 3) {
+          var gk = 'Entry ' + txt(bs[0]) + ' · SL ' + txt(bs[1]) + ' · TP ' + txt(bs[2]);
+          /* Grid "—" semua (rencana belum ada) BUKAN entry — jangan jadikan key. */
+          if (/[\d]/.test(gk)) { pick = sms[i]; pickGrid = gk; break; }
+        }
+        if (!pick) pick = sms[i];
+      }
+    }
+    if (!pick && sms.length) pick = sms[0];
+    var key = pickGrid || '';
+    var badge = { t: '—', c: 'b-info' };
+    if (pick) {
+      var d = txt(pick.querySelector('.sm-dir'));
+      var st = txt(pick.querySelector('.sm-st'));
+      if (/^\s*BUY/.test(d)) badge = { t: 'BUY', c: 'b-buy' };
+      else if (/^\s*SELL/.test(d)) badge = { t: 'SELL', c: 'b-sell' };
+      else {
+        /* WAIT — disamakan dengan kartu lain (Dody 8 Des 08:54): badge WAIT
+           kuning, format "MENUNGGU / WAITING — ..." + level terdekat
+           ("lanjut N" dari baris state), bukan "NO TRADE" polos dan bukan
+           grid "—" kosong. */
+        badge = { t: 'WAIT', c: 'b-wait' };
+        if (!key) {
+          var lm = null, rs = null;
+          for (var j = 0; j < sms.length && !lm; j++) {
+            var sub = txt(sms[j].querySelector('.sm-sub'));
+            var m = sub.match(/(?:lanjut|continue) ([\d.,]+)/);
+            if (m) { lm = m[1]; var r2 = sub.match(/\(([^)]+)\)\s*$/); if (r2) rs = r2[1]; }
+          }
+          if (!lm) {
+            var ol2 = document.getElementById('outLine');
+            var om = ol2 ? txt(ol2).match(/(?:lanjut|continue) ([\d.,]+)/) : null;
+            if (om) { lm = om[1]; var r3 = txt(ol2).match(/\(([^)]+)\)\s*$/); if (r3) rs = r3[1]; }
+          }
+          if (lm) key = T('waitingNext') + lm + (rs ? ' · ' + rs : '');
+          else if (st) key = T('waiting') + ' — ' + trunc(st, 70);
+          else key = T('waiting');
+        }
+      }
+    }
+    if (!key) { var ol = document.getElementById('outLine'); key = ol ? trunc(txt(ol), 90) : ''; }
+    return { badge: badge, key: key };
+  },
+  /* Peta globe: pair / latensi / feed */
+  globe: function (b) {
+    var f = b.querySelector('.globe-foot');
+    return { badge: { t: 'MAP', c: 'b-info' }, key: f ? trunc(txt(f), 90) : '' };
+  }
+};
+
+/* ── Zona tertinggi + terendah DALAM TF YANG SAMA dengan kartu Level & Zona ──
+   (Dody 8 Des 08:49 + 08:50 — fallback kalau tidak ada yang kuning).
+   Sumber: chip .sm-c (S/R, SND, FVG, IFVG) — semuanya dihitung dari candle TF
+   kartu (dtsSrCollect). Tabel .lv-tbl (Pivot/Camarilla/Donchian/VP) BUKAN TF
+   kartu -> JANGAN dipakai. Harga format Indonesia "3.823,89": hilangkan (...)
+   dulu (jarak/skor), lalu ambil angka harga; "skor 8.5" (tanpa koma) terabaikan. */
+function srSameTfRange(b) {
+  if (!b || !b.querySelectorAll) return null;
+  var chips = b.querySelectorAll('.sm-c i');
+  var hi = null, lo = null;
+  for (var i = 0; i < chips.length; i++) {
+    var t = (chips[i].textContent || '').replace(/\([^)]*\)/g, '');
+    var firstNum = t.match(/\d{1,3}(?:\.\d{3})*,\d{2}/);
+    var label = firstNum ? trunc(t.slice(0, t.indexOf(firstNum[0])).replace(/[·\-–—:]+/g, ' ').trim(), 14) : 'Zona';
+    if (!label) label = 'Zona';
+    var ms = t.match(/\d{1,3}(?:\.\d{3})*,\d{2}/g);
+    if (!ms) continue;
+    for (var k = 0; k < ms.length; k++) {
+      var v = parseFloat(ms[k].replace(/\./g, '').replace(',', '.'));
+      if (!isFinite(v)) continue;
+      if (!hi || v > hi.v) hi = { v: v, px: ms[k], label: label };
+      if (!lo || v < lo.v) lo = { v: v, px: ms[k], label: label };
+    }
+  }
+  if (!hi || !lo) return null;
+  return { hi: hi, lo: lo };
+}
+
+var CARDS = [
+  { id: 'globeCard', title: 'PETA GLOBE', en: 'GLOBE MAP', kind: 'globe' },
+  { id: 'sigCard', title: 'SINYAL UTAMA', en: 'MAIN SIGNAL', kind: 'main' },
+  { id: 'e6Box', title: 'E6 ZONA v1.03', en: 'E6 ZONE v1.03', kind: 'e6' },
+  { id: 'donD1Box', title: 'Donchian D1-40', en: 'Donchian D1-40', kind: 'don' },
+  { id: 'donH1Box', title: 'Donchian H1', en: 'Donchian H1', kind: 'don' },
+  { id: 'knBox', title: 'KONSENSUS · DTS', en: 'DTS CONSENSUS', kind: 'kn' },
+  { id: 'leBox', title: 'LIVE ENTRY (HTML)', en: 'LIVE ENTRY (HTML)', kind: 'le' },
+  { id: 'dxyBox', title: 'DXY DIVERGENCE V9', en: 'DXY DIVERGENCE V9', kind: 'dxy' },
+  { id: 'srBox', title: 'LEVEL & ZONA', en: 'LEVELS & ZONES', kind: 'sr' }
+];
+var CFG_BY_ID = {};
+CARDS.forEach(function (c) { CFG_BY_ID[c.id] = c; });
+
+function dtsFoldSync(id) {
+  var box = document.getElementById(id);
+  if (!box || !box._dtsFoldHead || !box._dtsFoldBody) return;
+  var cfg = box._dtsFoldCfg;
+  if (!cfg) return;
+  var body = box._dtsFoldBody;
+  /* Kartu lain: kosong total -> sembunyikan kotak (bukan tampilkan box kosong).
+     Level & Zona TIDAK PERNAH disembunyikan (Dody 8 Des 08:49) — kalau tidak
+     ada yang kuning, header menampilkan zona tertinggi + terendah TF kartu. */
+  if (cfg.kind !== 'sr' && !txt(body)) {
+    box.style.display = 'none';
+    box._dtsFoldHidden = true;
+    return;
+  }
+  if (box._dtsFoldHidden) { box.style.display = ''; box._dtsFoldHidden = false; }
+  var s = null;
+  try { s = SUM[cfg.kind](body); } catch (e) { s = null; }
+  if (!s) s = { badge: { t: '—', c: 'b-info' }, key: '' };
+  /* Warna kartu menurut arah entry (Dody 8 Des 08:53): BUY -> gradasi hijau,
+     SELL -> gradasi merah, WAIT/tanpa entry -> normal. Diterapkan di tiap
+     sync (tiap render) supaya ikut berubah saat arah entry berubah. */
+  box.classList.remove('dts-dir-buy', 'dts-dir-sell');
+  if (s.badge.c === 'b-buy') box.classList.add('dts-dir-buy');
+  else if (s.badge.c === 'b-sell') box.classList.add('dts-dir-sell');
+  var open = isOpen(id);
+  body.style.display = open ? '' : 'none';
+  var head = box._dtsFoldHead;
+  head.setAttribute('aria-expanded', open ? 'true' : 'false');
+  head.classList.toggle('open', open);
+  /* Judul SATU bahasa sesuai pilihan aktif (ronde 3) — bukan "ID / EN". */
+  var ttl = curLang() === 'en' ? cfg.en : cfg.title;
+  var html = '<span class="dts-chv">' + (open ? '▾' : '▸') + '</span>' +
+    '<span class="dts-fold-badge ' + escHtml(s.badge.c) + '">' + escHtml(s.badge.t) + '</span>' +
+    '<span class="dts-fold-t">' + escHtml(ttl) + '</span>' +
+    '<span class="dts-fold-k">' + escHtml(s.key || '') + '</span>' +
+    '<span class="dts-fold-d">' + escHtml(T('detail')) + '</span>';
+  if (head._html !== html) { head.innerHTML = html; head._html = html; }
+}
+
+function dtsFoldToggle(id) {
+  var box = document.getElementById(id);
+  if (!box) return;
+  openState[id] = !isOpen(id);
+  saveState();
+  try { dtsFoldSync(id); } catch (e) {}
+  dtsFoldUpdateAllBtn();
+}
+
+function dtsFoldApply(box, cfg) {
+  if (!box) return;
+  var head = box._dtsFoldHead, body = box._dtsFoldBody;
+  if (!head || head.parentNode !== box || !body || body.parentNode !== box) {
+    head = document.createElement('div');
+    head.className = 'dts-fold-h';
+    head.setAttribute('role', 'button');
+    head.setAttribute('tabindex', '0');
+    head.setAttribute('aria-expanded', 'false');
+    body = document.createElement('div');
+    body.className = 'dts-fold-b';
+    while (box.firstChild) body.appendChild(box.firstChild);
+    box.appendChild(head);
+    box.appendChild(body);
+    box._dtsFoldHead = head;
+    box._dtsFoldBody = body;
+    box._dtsFoldCfg = cfg;
+    head.addEventListener('click', function () { dtsFoldToggle(cfg.id); });
+    head.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); dtsFoldToggle(cfg.id); }
+    });
+  }
+  dtsFoldSync(cfg.id);
+}
+
+function dtsFoldApplyAll() {
+  try { dtsSettingsPlaceLe(); } catch (e) {}
+  var items = [];
+  CARDS.forEach(function (cfg) {
+    var b = document.getElementById(cfg.id);
+    if (b) items.push({ cfg: cfg, box: b });
+  });
+  items.sort(function (a, b) {
+    try {
+      var p = a.box.compareDocumentPosition(b.box);
+      return (p & Node.DOCUMENT_POSITION_FOLLOWING) ? -1 : 1;
+    } catch (e) { return 0; }
+  });
+  items.forEach(function (it) { try { dtsFoldApply(it.box, it.cfg); } catch (e) {} });
+  dtsFoldUpdateAllBtn();
+}
+
+function dtsFoldUpdateAllBtn() {
+  var btn = document.getElementById('dtsFoldAll');
+  if (!btn) return;
+  var anyClosed = false, anyBox = false;
+  CARDS.forEach(function (cfg) {
+    var b = document.getElementById(cfg.id);
+    /* leBox tinggal di panel Pengaturan — tidak dihitung di tombol global
+       (halaman utama yang terlihat yang menentukan labelnya). */
+    if (b) { anyBox = true; if (cfg.id !== 'leBox' && !isOpen(cfg.id)) anyClosed = true; }
+  });
+  if (!anyBox) return;
+  btn.textContent = anyClosed ? '▸ ' + T('openAll') : '▾ ' + T('closeAll');
+}
+
+/* ── PENGATURAN / SETTINGS (Dody 8 Des 08:52) ─────────────────────────────
+   Kartu LIVE ENTRY (HTML) pindah dari halaman utama ke dalam panel ini,
+   supaya halaman tidak kepanjangan. Hanya penempatan (DOM move) — data,
+   logika, dan fungsi render Live Entry TIDAK diubah. State buka/tutup panel
+   disimpan di openState['dtsSettings'] (localStorage yang sama). */
+function dtsSettingsIsOpen() { return openState['dtsSettings'] === true; }
+function dtsSettingsPlaceLe() {
+  var panel = document.getElementById('dtsSettingsPanel');
+  var b = document.getElementById('leBox');
+  if (panel && b && b.parentNode !== panel) { try { panel.appendChild(b); } catch (e) {} }
+}
+function dtsSettingsSync() {
+  var panel = document.getElementById('dtsSettingsPanel');
+  var btn = document.getElementById('dtsSettingsBtn');
+  var open = dtsSettingsIsOpen();
+  if (panel) panel.style.display = open ? '' : 'none';
+  if (btn) {
+    /* Gerigi saja (ronde 3) — teks "Pengaturan / Settings" hanya di
+       title/aria-label, bukan tampil besar di halaman. */
+    btn.textContent = '⚙';
+    btn.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.setAttribute('aria-label', T('settings'));
+    btn.title = T('settings');
+  }
+  var cap = document.getElementById('dtsSettingsCap');
+  if (cap) cap.textContent = T('settingsCap');
+}
+function dtsSettingsToggle() {
+  var open = !dtsSettingsIsOpen();
+  openState['dtsSettings'] = open;
+  if (open) {
+    /* Saat Pengaturan dibuka, Live Entry tampil lengkap (lipatan dibuka). */
+    openState['leBox'] = true;
+  }
+  saveState();
+  dtsSettingsSync();
+  try { dtsFoldSync('leBox'); } catch (e) {}
+}
+function dtsSettingsAddBtn() {
+  if (document.getElementById('dtsSettingsBtn')) return;
+  var anchor = document.getElementById('sbar') || document.getElementById('globeCard');
+  if (!anchor || !anchor.parentNode) return;
+  /* Gerigi kecil rata kanan (ronde 3) — bukan pill besar. */
+  var row = document.createElement('div');
+  row.className = 'dts-gear-row';
+  var btn = document.createElement('button');
+  btn.id = 'dtsSettingsBtn';
+  btn.type = 'button';
+  btn.className = 'dts-gear-btn';
+  btn.textContent = '⚙';
+  btn.setAttribute('aria-expanded', 'false');
+  btn.addEventListener('click', dtsSettingsToggle);
+  row.appendChild(btn);
+  anchor.parentNode.insertBefore(row, anchor.nextSibling);
+  var panel = document.createElement('div');
+  panel.id = 'dtsSettingsPanel';
+  panel.className = 'dts-settings-panel';
+  panel.style.display = 'none';
+  var cap = document.createElement('div');
+  cap.id = 'dtsSettingsCap';
+  cap.className = 'dts-settings-cap';
+  panel.appendChild(cap);
+  anchor.parentNode.insertBefore(panel, row.nextSibling);
+  dtsSettingsSync();
+}
+
+function dtsFoldAddGlobalBtn() {
+  if (document.getElementById('dtsFoldAll')) return;
+  var anchor = document.getElementById('sbar') || document.getElementById('globeCard');
+  if (!anchor || !anchor.parentNode) return;
+  var btn = document.createElement('button');
+  btn.id = 'dtsFoldAll';
+  btn.type = 'button';
+  btn.className = 'dts-fold-all';
+  btn.textContent = '▸ ' + T('openAll');
+  btn.addEventListener('click', function () {
+    var anyClosed = false;
+    CARDS.forEach(function (cfg) {
+      var b = document.getElementById(cfg.id);
+      if (b && cfg.id !== 'leBox' && !isOpen(cfg.id)) anyClosed = true;
+    });
+    CARDS.forEach(function (cfg) {
+      var b = document.getElementById(cfg.id);
+      /* Globe TIDAK PERNAH ditutup Tutup Semua (Dody: globe tetap terbuka) —
+         hanya tap manual di header globe sendiri yang boleh menutupnya. */
+      if (b && cfg.id !== 'globeCard') openState[cfg.id] = anyClosed;
+    });
+    /* Buka Semua juga membuka Pengaturan (supaya Live Entry ikut terlihat);
+       Tutup Semua juga menutupnya. */
+    openState['dtsSettings'] = anyClosed;
+    saveState();
+    dtsSettingsSync();
+    dtsFoldApplyAll();
+  });
+  /* PALING BAWAH halaman (ronde 3): tempel sebagai anak terakhir <body>. */
+  document.body.appendChild(btn);
+}
+
+/* Bungkus render window.* supaya lipatan langsung dipasang ulang sehabis render.
+   (Panggilan internal run() memakai window.* untuk render ini — pelajaran 4 Des.) */
+function dtsFoldWrap(name, ids) {
+  try {
+    var f = window[name];
+    if (typeof f !== 'function' || f._dtsFoldWrapped) return;
+    var w = function () {
+      var r = f.apply(this, arguments);
+      try {
+        ids.forEach(function (id) {
+          var b = document.getElementById(id);
+          var cfg = CFG_BY_ID[id];
+          if (b && cfg) dtsFoldApply(b, cfg);
+        });
+      } catch (e) {}
+      return r;
+    };
+    w._dtsFoldWrapped = true;
+    window[name] = w;
+  } catch (e) {}
+}
+
+var obsTimer = null;
+function dtsFoldSchedule() {
+  if (obsTimer) return;
+  obsTimer = setTimeout(function () {
+    obsTimer = null;
+    try { dtsFoldApplyAll(); } catch (e) {}
+  }, 80);
+}
+
+function dtsFoldInit() {
+  try { dtsSettingsAddBtn(); } catch (e) {}
+  try { dtsFoldAddGlobalBtn(); } catch (e) {}
+  try { dtsSettingsPlaceLe(); } catch (e) {}
+  try { dtsFoldApplyAll(); } catch (e) {}
+  dtsFoldWrap('dtsE6SignalRender', ['e6Box']);
+  dtsFoldWrap('dtsDonchianCardsRender', ['donD1Box', 'donH1Box']);
+  dtsFoldWrap('dtsKnRender', ['knBox']);
+  dtsFoldWrap('dtsSrRender', ['srBox']);
+  dtsFoldWrap('dtsLiveEntryRender', ['leBox']);
+  dtsFoldWrap('dtsDxyRender', ['dxyBox']);
+  try {
+    if ('MutationObserver' in window) {
+      var mo = new MutationObserver(function () { dtsFoldSchedule(); });
+      mo.observe(document.body, { childList: true, subtree: true });
+    }
+  } catch (e) {}
+  /* Ganti bahasa (tombol 🌐 bawaan halaman) -> lipatan ikut ganti bahasa.
+     applyLang() halaman menyetel documentElement.lang DULU baru menerjemah,
+     jadi observer ini jalan sesudah terjemahan selesai; jeda 60 mdtk memastikan
+     teks lipatan ditulis ulang dalam bahasa aktif (bukan sisa bahasa lama).
+     Status live TIDAK disentuh di sini — pill #runPill tetap "● Live". */
+  function dtsFoldLangSync() {
+    try { dtsSettingsSync(); } catch (e) {}
+    try { dtsFoldApplyAll(); } catch (e) {}
+  }
+  try {
+    if ('MutationObserver' in window) {
+      var lmo = new MutationObserver(function () { setTimeout(dtsFoldLangSync, 60); });
+      lmo.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+    }
+  } catch (e) {}
+  /* Sabuk pengaman: render async (mis. DXY fetch 5 dtk) + render telat. */
+  setTimeout(function () { try { dtsFoldApplyAll(); } catch (e) {} }, 1000);
+  setTimeout(function () { try { dtsFoldApplyAll(); } catch (e) {} }, 3000);
+  try { window.addEventListener('load', function () { try { dtsFoldApplyAll(); } catch (e) {} }); } catch (e) {}
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', dtsFoldInit);
+} else {
+  dtsFoldInit();
+}
 })();
 </script>
 
