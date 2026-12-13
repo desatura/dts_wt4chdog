@@ -6928,6 +6928,9 @@ try{DX.J=JSON.parse(localStorage.getItem('dts_filter_jr')||'[]')}catch(e){}
 try{DX.usage=JSON.parse(localStorage.getItem('nx_usage')||'null')}catch(e){}
 IDS.forEach(function(i){if(DX.cfg[i]!=null)g(i).value=DX.cfg[i]});
 CK.forEach(function(i){g(i).checked=DX.cfg[i]!=null?!!DX.cfg[i]:(i!=='nxAiOn'&&i!=='nxAiGate')});
+/* Default wajib ON (Dody 14 Des 2026): alert berita, bunyi, suara wanita dipaksa ON sekali
+   lewat kunci versi (perangkat lama bisa tersimpan OFF); sesudah itu pilihan manual dihormati. */
+try{if(localStorage.getItem('dts_alert_v')!=='1'){['dxNews','dxSnd','dxVoice'].forEach(function(i){g(i).checked=true;DX.cfg[i]=true});localStorage.setItem('nx_cfg',JSON.stringify(DX.cfg));localStorage.setItem('dts_alert_v','1')}}catch(e){}
 function save(){IDS.forEach(function(i){DX.cfg[i]=g(i).value.trim()});CK.forEach(function(i){DX.cfg[i]=g(i).checked});stIcons();try{localStorage.setItem('nx_cfg',JSON.stringify(DX.cfg))}catch(e){}}
 var IC_AI='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><circle cx="9" cy="14" r="1.2" fill="currentColor"/><circle cx="15" cy="14" r="1.2" fill="currentColor"/><path d="M12 8V4"/><circle cx="12" cy="3.5" r="1" fill="currentColor"/></svg>',
 IC_BC='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>';
