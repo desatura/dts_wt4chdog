@@ -70,14 +70,13 @@ html[data-skin="neo"] #sbar{order:1} html[data-skin="neo"] #ticker{order:2}
 html[data-skin="neo"] #globeCard{order:3} html[data-skin="neo"] #dtsV4Top{order:4}
 html[data-skin="neo"] #sigCard{order:5} html[data-skin="neo"] #neoEnginesBox{order:6}
 html[data-skin="neo"] #srBox{order:7;display:block!important} html[data-skin="neo"] #mapCard{order:8}
-html[data-skin="neo"] #dxAlerts{order:9}
+html[data-skin="neo"] #dxAlerts{order:9} html[data-skin="neo"] #dtsFoldAll{order:10}
 html[data-skin="neo"] #dtsV4Top:empty{display:none}
-/* Heatmap Neo = peta seperti globe, bukan kartu: header lipat dibuang,
-   isi selalu terbuka, canvas jadi wajah utama, detail pendukung kecil
-   di bawah canvas. Perbesar/fullscreen tetap jalan. */
+/* Heatmap Neo: kartu lipat seperti kartu lain (Dody 14 Des 2026 05:45
+   "kartu ngga bisa di lipat") — header lipat tampil, bawaan TERBUKA di
+   Neo (canvas tetap wajah utama), ketuk header buat melipat.
+   Perbesar/fullscreen tetap jalan. */
 html[data-skin="neo"] #mapCard{border-color:rgba(var(--glow),.35);box-shadow:0 0 18px rgba(var(--glow),.10),inset 0 0 24px rgba(var(--glow),.04)}
-html[data-skin="neo"] #mapCard .dts-fold-h{display:none!important}
-html[data-skin="neo"] #mapCard .dts-fold-b{display:block!important}
 html[data-skin="neo"] #mapCard .pn-h{flex-wrap:nowrap;margin-bottom:6px}
 html[data-skin="neo"] #mapCard #smcHm2{width:100%;height:clamp(218px,42vw,320px);display:block}
 html[data-skin="neo"] #mapCard.fs #smcHm2{height:auto}
@@ -3452,17 +3451,20 @@ function dtsNeoRender(A) {
     else { var main = document.querySelector('main'); if (main) main.appendChild(box); }
   }
   box.style.display = '';
+  /* Badan lipat (Dody 14 Des 2026): bila kartu sudah dibungkus lapisan
+     lipat, render ke badannya supaya header lipat tidak terhapus. */
+  var tgt = box._dtsFoldBody || box;
   var st = (typeof window !== 'undefined') ? window.dtsNeoState : null;
   /* Ringkas saja (Dody 14 Des 2026): peringkat + status + angka tindak.
      Tanpa PF/penjelasan/sejarah di UI. */
   var h = '<div class="pn-h"><span class="pn-tag">MESIN NEO</span><span class="pn-time">' + (st ? ageStr(st.at) + ' lalu' : 'memuat…') + '</span></div>';
   function line(txt) { return '<div class="sm-why">' + txt + '</div>'; }
   if (typeof INS !== 'undefined' && INS !== 'XAU_USD') {
-    box.innerHTML = h + line('<b>2 Momentum D1</b> · WAIT · khusus XAU')
+    tgt.innerHTML = h + line('<b>2 Momentum D1</b> · WAIT · khusus XAU')
       + line('<span class="mut">Mesin Neo khusus XAUUSD.</span>');
     return;
   }
-  if (!st || (st.ins && typeof INS !== 'undefined' && st.ins !== INS)) { box.innerHTML = h + line('Memuat…'); return; }
+  if (!st || (st.ins && typeof INS !== 'undefined' && st.ins !== INS)) { tgt.innerHTML = h + line('Memuat…'); return; }
   if (st.err) h += line('<span class="r">Data Neo gagal — mesin diam.</span>');
   var don = st.don;
   if (!don || !don.ok) h += line('<b>1 Donchian</b> · <span class="r">belum terhubung</span>');
@@ -3487,7 +3489,7 @@ function dtsNeoRender(A) {
   else h += line('<b>3 EasyTrendline</b> · WAIT · trigger ~' + f2(et.upperLive));
   h += line('<span class="mut">Master: Donchian 3 · DXY 2 · ET 1 · Momentum 0</span>');
   var key = h;
-  if (box._neoKey !== key) { box.innerHTML = h; box._neoKey = key; }
+  if (box._neoKey !== key) { tgt.innerHTML = h; box._neoKey = key; }
 }
 
 /* ═══ MASTER ENTRY — SATU SUARA (Dody 12 Des 2026 07:56 WIB) ═══
@@ -10565,7 +10567,7 @@ else dtsTidyHelp();
    area globe. Kartu lipat tinggal 8 (kartu Renko/TLB/Kagi dihapus 8 Des 2026 — backtest gagal). */
 /* ── Tombol global: KECIL & halus di PALING BAWAH halaman (Dody 8 Des 2026
    09:06) — bukan pill besar mencolok. Tetap min 44px tinggi buat tap HP. ── */
-.dts-fold-all{display:block;width:fit-content;max-width:240px;min-height:44px;margin:22px auto 30px;padding:11px 22px;font-size:12.5px;font-weight:700;letter-spacing:.2px;color:var(--mut);background:transparent;border:1px solid var(--line);border-radius:999px;box-shadow:none;cursor:pointer;transition:border-color .15s ease,color .15s ease,transform .15s ease;-webkit-tap-highlight-color:transparent}
+.dts-fold-all{display:block;align-self:center;width:fit-content;max-width:240px;min-height:44px;margin:22px auto 30px;padding:11px 22px;font-size:12.5px;font-weight:700;letter-spacing:.2px;color:var(--mut);background:transparent;border:1px solid var(--line);border-radius:999px;box-shadow:none;cursor:pointer;transition:border-color .15s ease,color .15s ease,transform .15s ease;-webkit-tap-highlight-color:transparent}
 .dts-fold-all:hover{color:var(--acc);border-color:var(--acc)}
 .dts-fold-all:active{transform:scale(.97)}
 .dts-fold-all:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -10765,6 +10767,9 @@ function T(k) { var d = I18N[k]; return d ? (curLang() === 'en' ? d.en : d.id) :
    selalu menang atas default. */
 function isOpen(id) {
   if (typeof openState[id] === 'boolean') return openState[id];
+  /* Heatmap bawaan TERBUKA di Neo saja (canvas wajah utama, Dody 13 Des);
+     di skin lain tetap terlipat bawaan seperti dulu. */
+  if (id === 'mapCard' && document.documentElement.getAttribute('data-skin') === 'neo') return true;
   var cfg = (typeof CFG_BY_ID !== 'undefined') ? CFG_BY_ID[id] : null;
   return !!(cfg && cfg.defOpen);
 }
@@ -10918,7 +10923,17 @@ var SUM = {
     }
     return touchHead(b, { badge: { t: T('level'), c: 'b-info' }, key: key || T('levelZone') });
   },
-  /* Sinyal utama (SuperScalping): panel .sm yang punya grid ENTRY/SL/TP */
+  /* Mesin Neo: baris peringkat 1-3 apa adanya (ringkas, tanpa PF). */
+  neo: function (b) {
+    var rows = b.querySelectorAll('.sm-why'), parts = [];
+    for (var i = 0; i < rows.length && parts.length < 3; i++) parts.push(txt(rows[i]));
+    return { badge: { t: 'NEO', c: 'b-info' }, key: trunc(parts.join(' · '), 110) };
+  },
+  /* Neural Shell (globe): baris SELL/BUY globe apa adanya. */
+  globe: function (b) {
+    var sell = txt(b.querySelector('#dtsGlobeSell')), buy = txt(b.querySelector('#dtsGlobeBuy'));
+    return { badge: { t: 'LIVE', c: 'b-info' }, key: trunc([sell, buy].filter(Boolean).join(' · '), 110) };
+  },
   /* Sinyal utama (SuperScalping): panel .sm yang punya grid ENTRY/SL/TP */
   /* Peta Entry (heatmap likuiditas + OBI/OFI/CVD): badge info + catatan aliran */
   map: function (b) {
@@ -11020,7 +11035,9 @@ function srSameTfRange(b) {
 }
 
 var CARDS = [
+  { id: 'globeCard', title: 'NEURAL SHELL', en: 'NEURAL SHELL', kind: 'globe', defOpen: true },
   { id: 'sigCard', title: 'MASTER ENTRY', en: 'MASTER ENTRY', kind: 'main', defOpen: true },
+  { id: 'neoEnginesBox', title: 'MESIN NEO', en: 'NEO ENGINES', kind: 'neo', defOpen: true },
   { id: 'guardBox', title: 'PENGAMAN PF/DD', en: 'PF/DD GUARD', kind: 'guard', defOpen: true },
   { id: 'mapCard', title: 'PETA ENTRY', en: 'ENTRY MAP', kind: 'map' },
   { id: 'anjingBox', title: 'CANDLE ANJING · M5', en: 'CANDLE ANJING · M5', kind: 'anjing' },
@@ -11109,6 +11126,7 @@ function dtsFoldApply(box, cfg) {
 }
 
 function dtsFoldApplyAll() {
+  try { dtsFoldAddGlobalBtn(); } catch (e) {}
   try { dtsLePlaceInDx(); } catch (e) {}
   try { dtsGlobePxSync(); } catch (e) {}
   var items = [];
@@ -11126,15 +11144,24 @@ function dtsFoldApplyAll() {
   dtsFoldUpdateAllBtn();
 }
 
+function dtsFoldVisible(b) {
+  if (!b) return false;
+  try { return getComputedStyle(b).display !== 'none' && b.getBoundingClientRect().height > 0; }
+  catch (e) { return false; }
+}
 function dtsFoldUpdateAllBtn() {
   var btn = document.getElementById('dtsFoldAll');
   if (!btn) return;
   var anyClosed = false, anyBox = false;
   CARDS.forEach(function (cfg) {
     var b = document.getElementById(cfg.id);
-    /* leBox tinggal di panel pengaturan ASLI (dxPanel) — tidak dihitung di
-       tombol global (halaman utama yang terlihat yang menentukan labelnya). */
-    if (b) { anyBox = true; if (cfg.id !== 'leBox' && !isOpen(cfg.id)) anyClosed = true; }
+    /* Hanya kartu yang TERLIHAT yang menentukan label (Dody 14 Des 2026):
+       di Neo kartu lain disembunyikan skin, leBox di panel pengaturan —
+       keduanya tidak boleh membuat label selalu "Buka Semua". */
+    if (b && cfg.id !== 'leBox' && dtsFoldVisible(b)) {
+      anyBox = true;
+      if (!isOpen(cfg.id)) anyClosed = true;
+    }
   });
   if (!anyBox) return;
   btn.textContent = anyClosed ? '▸ ' + T('openAll') : '▾ ' + T('closeAll');
@@ -11361,7 +11388,13 @@ function dtsGlobeExtSync() {
 }
 
 function dtsFoldAddGlobalBtn() {
-  if (document.getElementById('dtsFoldAll')) return;
+  var main = document.querySelector('main');
+  var existing = document.getElementById('dtsFoldAll');
+  if (existing) {
+    /* Pastikan tetap anak terakhir <main> (paling bawah isi halaman). */
+    if (main && existing.parentNode !== main) { try { main.appendChild(existing); } catch (e) {} }
+    return;
+  }
   var anchor = document.getElementById('sbar') || document.getElementById('globeCard');
   if (!anchor || !anchor.parentNode) return;
   var btn = document.createElement('button');
@@ -11373,7 +11406,7 @@ function dtsFoldAddGlobalBtn() {
     var anyClosed = false;
     CARDS.forEach(function (cfg) {
       var b = document.getElementById(cfg.id);
-      if (b && cfg.id !== 'leBox' && !isOpen(cfg.id)) anyClosed = true;
+      if (b && cfg.id !== 'leBox' && dtsFoldVisible(b) && !isOpen(cfg.id)) anyClosed = true;
     });
     CARDS.forEach(function (cfg) {
       var b = document.getElementById(cfg.id);
@@ -11384,8 +11417,10 @@ function dtsFoldAddGlobalBtn() {
     saveState();
     dtsFoldApplyAll();
   });
-  /* PALING BAWAH halaman (ronde 3): tempel sebagai anak terakhir <body>. */
-  document.body.appendChild(btn);
+  /* PALING BAWAH isi halaman (Dody 14 Des 2026: tombol bawah hilang):
+     anak terakhir <main> — di Neo order flex 10, sesudah semua kartu,
+     sebelum footer; tidak lagi sesudah footer/modal di akhir <body>. */
+  if (main) main.appendChild(btn); else document.body.appendChild(btn);
 }
 
 /* Bungkus render window.* supaya lipatan langsung dipasang ulang sehabis render.
