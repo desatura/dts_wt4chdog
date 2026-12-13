@@ -6930,7 +6930,7 @@ IDS.forEach(function(i){if(DX.cfg[i]!=null)g(i).value=DX.cfg[i]});
 CK.forEach(function(i){g(i).checked=DX.cfg[i]!=null?!!DX.cfg[i]:(i!=='nxAiOn'&&i!=='nxAiGate')});
 /* Default wajib ON (Dody 14 Des 2026): alert berita, bunyi, suara wanita dipaksa ON sekali
    lewat kunci versi (perangkat lama bisa tersimpan OFF); sesudah itu pilihan manual dihormati. */
-try{if(localStorage.getItem('dts_alert_v')!=='1'){['dxNews','dxSnd','dxVoice'].forEach(function(i){g(i).checked=true;DX.cfg[i]=true});localStorage.setItem('nx_cfg',JSON.stringify(DX.cfg));localStorage.setItem('dts_alert_v','1')}}catch(e){}
+try{if(localStorage.getItem('dts_alert_v')!=='2'){['dxNews','dxSnd','dxVoice'].forEach(function(i){g(i).checked=true;DX.cfg[i]=true});localStorage.setItem('nx_cfg',JSON.stringify(DX.cfg))}}catch(e){} /* kunci dts_alert_v=2 ditulis blok adzan di bawah, sesudah adzan ikut dipaksa ON */
 function save(){IDS.forEach(function(i){DX.cfg[i]=g(i).value.trim()});CK.forEach(function(i){DX.cfg[i]=g(i).checked});stIcons();try{localStorage.setItem('nx_cfg',JSON.stringify(DX.cfg))}catch(e){}}
 var IC_AI='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><circle cx="9" cy="14" r="1.2" fill="currentColor"/><circle cx="15" cy="14" r="1.2" fill="currentColor"/><path d="M12 8V4"/><circle cx="12" cy="3.5" r="1" fill="currentColor"/></svg>',
 IC_BC='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>';
@@ -6950,7 +6950,7 @@ function pad(n){return('0'+n).slice(-2)}
 function wibDT(t){var d=new Date(t+252e5);return pad(d.getUTCDate())+'/'+pad(d.getUTCMonth()+1)+' '+pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())}
 /* ── alert + bunyi ── */
 var AC=null;function unl(){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}}
-document.addEventListener('click',unl);
+document.addEventListener('click',unl);document.addEventListener('pointerdown',unl);document.addEventListener('touchstart',unl);document.addEventListener('keydown',unl);
 function beep(seq,type){if(!g('dxSnd').checked)return;unl();if(!AC)return;var t0=AC.currentTime;seq.forEach(function(hz,i){var o=AC.createOscillator(),v=AC.createGain(),a=t0+i*.22;o.type=type||'sine';o.frequency.value=hz;v.gain.setValueAtTime(.0001,a);v.gain.exponentialRampToValueAtTime(.3,a+.02);v.gain.exponentialRampToValueAtTime(.0001,a+.2);o.connect(v);v.connect(AC.destination);o.start(a);o.stop(a+.21)})}
 function pickVoice(){var vs=speechSynthesis.getVoices(),id=vs.filter(function(v){return/^id/i.test(v.lang)});if(!id.length)return null;var f=id.filter(function(v){return/gadis|damayanti|female|wanita|google/i.test(v.name)});return f[0]||id[0]}
 function speak(t){if(!g('dxVoice').checked||!window.speechSynthesis)return;try{unl();var u=new SpeechSynthesisUtterance(t),v=pickVoice();u.lang='id-ID';if(v)u.voice=v;u.pitch=1.2;u.rate=1;setTimeout(function(){speechSynthesis.speak(u)},700)}catch(e){}}
@@ -8605,6 +8605,9 @@ var AZ={cfg:{city:'Jakarta',on:true,pre:false,voice:true},fired:{},cache:{}};
 var AZ_DEFAULT_AUDIO='https://cdn.aladhan.com/audio/adhans/a1.mp3';
 try{var _az=JSON.parse(localStorage.getItem('dts_adzan')||'null');if(_az)for(var _k in _az)AZ.cfg[_k]=_az[_k]}catch(e){}
 function azSave(){try{localStorage.setItem('dts_adzan',JSON.stringify(AZ.cfg))}catch(e){}}
+/* Adzan default wajib ON (Dody 14 Des 2026): paksa ON sekali kunci versi sama dts_alert_v=2,
+   kota/metode pilihan user tidak ditimpa; sesudah itu pilihan manual dihormati. */
+try{if(localStorage.getItem('dts_alert_v')!=='2'){AZ.cfg.on=true;AZ.cfg.voice=true;azSave();localStorage.setItem('dts_alert_v','2')}}catch(e){}
 function azCityObj(){for(var i=0;i<AZC.length;i++)if(AZC[i][0]===AZ.cfg.city)return AZC[i];return AZC[0]}
 function azTzName(c){return c[3]===7?'WIB':c[3]===8?'WITA':'WIT'}
 var RAD=Math.PI/180;
@@ -8631,11 +8634,11 @@ function azVolume(){return AZ.cfg.vol==null?1:Math.max(.1,Math.min(1,+AZ.cfg.vol
 async function azChime(){try{unl();if(!AC)return;if(AC.state!=='running'){try{await AC.resume()}catch(e){}}var vol=azVolume(),t0=AC.currentTime+.08;[523,659,784,988,784,659,523,659,784,1047].forEach(function(hz,i){var o=AC.createOscillator(),v=AC.createGain(),a=t0+i*.5;o.type='triangle';o.frequency.value=hz;v.gain.setValueAtTime(.0001,a);v.gain.exponentialRampToValueAtTime(.9*vol,a+.04);v.gain.exponentialRampToValueAtTime(.0001,a+.95);o.connect(v);v.connect(AC.destination);o.start(a);o.stop(a+1)})}catch(e){}}
 function azStopAud(){if(AZA){try{AZA.pause();AZA.currentTime=0}catch(e){}}}
 function azSound(){if(AZ.audioSrc){try{azStopAud();AZA=new Audio(AZ.audioSrc);AZA.volume=azVolume();var pr=AZA.play();if(pr&&pr.catch)pr.catch(function(){azChime()});return}catch(e){}}azChime()}
-function azSay(t){if(!window.speechSynthesis||AZ.audioSrc&&!AZ.testSay)return;try{var u=new SpeechSynthesisUtterance(t),v=pickVoice();u.lang='id-ID';if(v)u.voice=v;u.rate=.95;setTimeout(function(){speechSynthesis.speak(u)},2600)}catch(e){}}
-function azFire(name,pre){var c=azCityObj();
+function azSay(t){if(!window.speechSynthesis)return;try{var u=new SpeechSynthesisUtterance(t),v=pickVoice();u.lang='id-ID';if(v)u.voice=v;u.rate=.95;setTimeout(function(){speechSynthesis.speak(u)},2600)}catch(e){}}
+function azFire(name,pre,force){var c=azCityObj();
   alertP(pre?'⏰ 10 menit lagi adzan '+name+' ('+c[0]+')':'🕌 Waktu adzan '+name+' telah tiba ('+c[0]+')','y');
-  if(AZ.cfg.on){if(pre)azChime();else azSound()}
-  if(AZ.cfg.voice)azSay(pre?'Sepuluh menit lagi masuk waktu '+name+' untuk wilayah '+c[0]:'Waktu adzan '+name+' telah tiba untuk wilayah '+c[0])}
+  if(AZ.cfg.on||force){if(pre)azChime();else azSound()}
+  if(AZ.cfg.voice||force)azSay(pre?'Sepuluh menit lagi masuk waktu '+name+' untuk wilayah '+c[0]:'Waktu adzan '+name+' telah tiba untuk wilayah '+c[0])}
 function azTick(){
   var c=azCityObj(),now=Date.now(),td=azDay(c,0),tm=azDay(c,1),T=td.t,nx=null,i;
   for(i=0;i<5;i++)if(T[AZN[i]]>now){nx=[AZN[i],T[AZN[i]]];break}
@@ -8654,7 +8657,7 @@ function azTick(){
 (function(){var sel=g('azCity');sel.innerHTML=AZC.map(function(c){return'<option value="'+c[0]+'">'+c[0]+' ('+azTzName(c)+')</option>'}).join('');sel.value=azCityObj()[0];
   sel.onchange=function(){AZ.cfg.city=sel.value;azSave();azTick()};
   [['azOn','on'],['azPre','pre'],['azVoice','voice']].forEach(function(p){var e=g(p[0]);e.checked=!!AZ.cfg[p[1]];e.onchange=function(){AZ.cfg[p[1]]=e.checked;azSave();if(e.checked&&p[1]!=='pre')unl()}});
-  g('azTest').onclick=function(){unl();azFire('Dzuhur',false)};
+  g('azTest').onclick=function(){unl();azFire('Dzuhur',false,true)};
   g('azStop').onclick=function(){azStopAud();try{speechSynthesis.cancel()}catch(e){}};
   var vl=g('azVol');vl.value=azVolume();vl.oninput=function(){AZ.cfg.vol=+vl.value;azSave();if(AZA)AZA.volume=azVolume()};
   function audSt(){g('azAudSt').innerHTML=AZ.audioSrc?(AZ.audioIsDefault?'✅ Memakai suara adzan bawaan (Aladhan a1) — bisa diganti file sendiri di bawah':'✅ Memakai file adzan kamu'+(AZ.audioName?' · '+esc(AZ.audioName):'')):'Bawaan: nada lonceng + pengumuman suara. Pilih file adzan (mp3/m4a/wav) agar yang terdengar adzan sungguhan.'}
