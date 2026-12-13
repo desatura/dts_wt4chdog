@@ -2863,11 +2863,17 @@ try { dtsGuardRender(null); } catch (e) {}   /* PENGAMAN PF/DD: kartu langsung a
 /* ═══ NEO — HANYA MESIN LOLOS/EDGE-KECIL (Dody 13 Des 2026 07:07–07:11 WIB) ═══
    Di skin Neo, Master HANYA mendengar empat mesin hasil saringan tick +
    exit asli + kausal + drift:
-     Donchian D1-40 pelolos  PF 2,04/2,20  LOLOS SHARP (bobot 3)
+     Donchian D1-40 pelolos  PF 2,04/2,20  LOLOS SHARP (bobot 3) — PERINGKAT 1
+     Momentum D1 long-only   PF 2,74/3,09  n test 11, belum terbukti —
+                             PERINGKAT 2, PANTAU saja (bobot 0, belum ikut
+                             Master: korelasi tren-long dgn Donchian +
+                             n kecil; short PF 0,64 rugi, tidak dipakai)
      DXY V7                  PF 1,49/1,53  EDGE KECIL BUY-only ┐ satu keluarga
      DXY long-only           PF 1,67/1,24  EDGE KECIL BUY-only ┘ suara (bobot 2)
      EasyTrendline grid M15  PF 1,49/2,02  EDGE KECIL BUY-only, mayoritas
-                                           drift (bobot 1)
+                                           drift (bobot 1) — PERINGKAT 3
+   DXY = suara pendukung di luar tiga peringkat (Dody 14 Des 2026:
+   peringkat 1 Donchian, 2 Momentum, 3 EasyTrendline).
    Pakem, E6, Candle Anjing DIBUANG dari Neo (tampilan + suara); Konsensus,
    Level & Zona, Donchian H1, DXY V9, ElMethod, Elliott juga tidak bersuara
    di Neo. Level & Zona tetap tampil di bawah sebagai bukti, bukan voter.
@@ -2982,6 +2988,32 @@ function dtsNeoDonchian(h4, d1, live) {
     trigHi: dtsNeoMaxH(h4, n - 40, n - 1), trigLo: dtsNeoMinL(h4, n - 40, n - 1), atr: atr[n - 1], pos: null };
   if (pos) out.pos = { dir: pos.dir, entry: pos.entry, stop: pos.stopNext != null ? pos.stopNext : pos.stop, sl0: pos.sl0, trigger: pos.trigger, fresh: !!pos.fresh, sigT: h4[pos.sigBar].t };
   return out;
+}
+
+/* Momentum D1 long-only — PERINGKAT 2, PANTAU (panel Claude 13 Des 2026,
+   uji tick tsmom-2026-12-13): R=(Close[i]-Close[i-126])/ATR20 Wilder[i],
+   syarat long R>+1,5 dan Close>SMA100[i] pada bar D1 yang SUDAH TUTUP;
+   entry open bar berikut, SL 2,5xATR, trail 3xATR dari ekstrem, tanpa TP,
+   maks 1 posisi. PF train/test 2,74/3,09 tapi n test cuma 11 — belum
+   terbukti; short PF 0,64 rugi jadi TIDAK ada sinyal SELL momentum.
+   Bobot Master 0 (belum ikut voting: korelasi tren-long dgn Donchian).
+   Deviasi browser: bar D1 feed halaman (Worker OANDA / PAXG Binance,
+   batas hari feed) vs bar sesi 22:00 UTC di uji tick. */
+function dtsNeoMomentum(d1, live, nowMs) {
+  var now = nowMs != null ? nowMs : Date.now();
+  var bars = (d1 || []).filter(function (b) { return b && isFinite(b.t) && b.c > 0 && b.t + 86400000 <= now; });
+  if (bars.length < 227) return { ok: false, why: 'data kurang: butuh D1 tutup ≥227 bar (126 lookback + SMA100 + ATR20), ada ' + bars.length };
+  var i = bars.length - 1, atr = dtsNeoAtrWilder(bars, 20)[i];
+  if (!(atr > 0)) return { ok: false, why: 'ATR20 D1 tidak valid' };
+  var s = 0, k; for (k = i - 99; k <= i; k++) s += bars[k].c;
+  var sma = s / 100, close = bars[i].c, base = bars[i - 126].c, R = (close - base) / atr;
+  var buy = R > 1.5 && close > sma;
+  var trig = Math.max(base + 1.5 * atr, sma);
+  var entryRef = (live != null && isFinite(live)) ? live : close;
+  return { ok: true, buy: buy, R: R, close: close, base: base, sma100: sma, atr: atr,
+    trig: trig, dist: Math.max(0, trig - close), bars: bars.length, sigT: bars[i].t,
+    entryRef: entryRef, slRef: entryRef - 2.5 * atr, trail: 3 * atr,
+    whyWait: buy ? '' : (R <= 1.5 && close <= sma ? 'R belum >1,5 dan close di bawah SMA100' : R <= 1.5 ? 'R belum >1,5' : 'close di bawah SMA100') };
 }
 
 /* Basket DXY sintetis ICE dari 6 pair M15 (sign-aware high/low). */
@@ -3287,7 +3319,7 @@ function dtsNeoDecide(A, votes) {
 function dtsNeoMasterCompute(A) {
   if (typeof INS !== 'undefined' && INS !== 'XAU_USD') {
     return { status: 'WAIT', dir: 0, entry: null, sl: null, tp: null, tp2: null, trigger: null, inval: null,
-      why: 'Neo: empat mesin lolos hanya tervalidasi di XAUUSD — pair ini tidak bersuara', src: null, votes: [], buyW: 0, sellW: 0, at: Date.now(), neo: true };
+      why: 'Neo: mesin peringkat 1-3 + pendukung DXY hanya tervalidasi di XAUUSD — pair ini tidak bersuara (Momentum khusus XAU, belum diuji di pair ini)', src: null, votes: [], buyW: 0, sellW: 0, at: Date.now(), neo: true };
   }
   try { dtsNeoMaybeFetch(); } catch (e) {}
   var st = (typeof window !== 'undefined') ? window.dtsNeoState : null;
@@ -3376,7 +3408,7 @@ function dtsNeoMaybeFetch(force) {
   if (!force && Date.now() - dtsNeoFetchAt < 5 * 60e3 && typeof window !== 'undefined' && window.dtsNeoState && window.dtsNeoState.ins === INS) return;
   dtsNeoFetching = true; dtsNeoFetchAt = Date.now();
   (async function () {
-    var st = { at: Date.now(), ins: (typeof INS !== 'undefined' ? INS : 'XAU_USD'), src: '', don: null, dxy: null, et: null, err: '' };
+    var st = { at: Date.now(), ins: (typeof INS !== 'undefined' ? INS : 'XAU_USD'), src: '', don: null, mom: null, dxy: null, et: null, err: '' };
     try {
       var res = await Promise.all([
         dtsNeoXauLong('M15', 3000), dtsNeoXauLong('H4', 400), dtsNeoXauLong('D', 1000),
@@ -3385,6 +3417,7 @@ function dtsNeoMaybeFetch(force) {
       var live = (typeof S !== 'undefined') ? S.live : null;
       st.src = 'XAU M15 ' + res[0].src + ' · H4 ' + res[1].src + ' · D1 ' + res[2].src + ' · basket ' + res[3].src;
       st.don = dtsNeoDonchian(res[1].bars, res[2].bars, live);
+      st.mom = st.ins === 'XAU_USD' ? dtsNeoMomentum(res[2].bars, live) : null; /* momentum teruji XAU saja */
       st.et = dtsNeoET(res[0].bars, res[2].bars, live);
       var h1 = (typeof S !== 'undefined' && S.candles && S.candles.H1) ? S.candles.H1.asc : null;
       st.dxy = res[3].dxy ? dtsNeoDxy(res[0].bars, res[3].dxy, h1, live) : { ok: false, why: res[3].src };
@@ -3418,33 +3451,44 @@ function dtsNeoRender(A) {
   }
   box.style.display = '';
   var st = (typeof window !== 'undefined') ? window.dtsNeoState : null;
-  var h = '<div class="pn-h"><span class="pn-tag">MESIN NEO · HANYA YANG LOLOS</span><span class="pn-time">' + (st ? ageStr(st.at) + ' lalu' : 'memuat…') + '</span></div>';
+  var h = '<div class="pn-h"><span class="pn-tag">MESIN NEO · PERINGKAT 1 DONCHIAN · 2 MOMENTUM · 3 EASYTRENDLINE</span><span class="pn-time">' + (st ? ageStr(st.at) + ' lalu' : 'memuat…') + '</span></div>';
   if (typeof INS !== 'undefined' && INS !== 'XAU_USD') {
-    box.innerHTML = h + '<div class="sm-why">Empat mesin Neo hanya tervalidasi di XAUUSD.</div>';
+    box.innerHTML = h + '<div class="sm-why">Mesin Neo hanya tervalidasi di XAUUSD — pair ini tidak bersuara ke Master.</div>'
+      + dtsNeoRow('2 · Momentum D1 long-only', 'PERINGKAT 2 · PANTAU — belum ikut Master (bobot 0)', '2,74/3,09 · n test 11, belum terbukti',
+        '<b>WAIT</b> — Momentum khusus XAU, belum diuji di pair ini. Tidak ada sinyal momentum untuk pair ini.',
+        'Donchian/ET di pair ini hanya overlay heatmap, bukan suara Master.');
     return;
   }
-  if (!st) { box.innerHTML = h + '<div class="sm-why">Memuat data Donchian / DXY / EasyTrendline…</div>'; return; }
+  if (!st || (st.ins && typeof INS !== 'undefined' && st.ins !== INS)) { box.innerHTML = h + '<div class="sm-why">Memuat data Donchian / Momentum / DXY / EasyTrendline…</div>'; return; }
   if (st.err) h += '<div class="sm-why"><span class="r">Data Neo gagal: ' + esc(st.err) + '</span> — mesin tidak bersuara.</div>';
   var don = st.don, donState;
   if (!don || !don.ok) donState = '<span class="r">Belum terhubung</span> — ' + esc(don ? don.why : 'tidak ada data') + ' · tidak bersuara';
   else if (don.pos) donState = '<b class="' + (don.pos.dir > 0 ? 'g' : 'r') + '">' + (don.pos.dir > 0 ? 'BUY' : 'SELL') + (don.pos.fresh ? ' sinyal H4 baru' : ' posisi terbuka') + '</b> entry ' + f2(don.pos.entry) + ' · stop/trail ' + f2(don.pos.stop) + ' · tanpa TP tetap';
   else donState = 'Flat · bias D1 ' + (don.bias > 0 ? '<b class="g">LONG</b>' : don.bias < 0 ? '<b class="r">SHORT</b>' : 'belum ada') + ' · trigger BUY close H4 &gt; ' + f2(don.trigHi) + ' · SELL &lt; ' + f2(don.trigLo);
-  h += dtsNeoRow('Donchian D1-40 pelolos', 'LOLOS SHARP · bobot 3', '2,04/2,20 · DD 2,8/4,2%', donState, 'Dua arah, kaki short impas (0,93/1,22). H4 channel 40 + bias D1/EMA200, SL 2,5×ATR, trail Chandelier.');
+  h += dtsNeoRow('1 · Donchian D1-40 pelolos', 'PERINGKAT 1 · LOLOS SHARP · bobot Master 3', '2,04/2,20 · DD 2,8/4,2%', donState, 'Dua arah, kaki short impas (0,93/1,22). Bias dari channel D1-40 + EMA200; trigger entry = channel H4-40 (bukan channel D1). SL 2,5×ATR, trail Chandelier.');
+  var mom = st.mom, momState;
+  if (!mom || !mom.ok) momState = '<span class="r">Belum terhubung</span> — ' + esc(mom ? mom.why : 'tidak ada data') + ' · tidak bersuara';
+  else if (mom.buy) momState = '<b class="g">BUY — syarat long D1 terpenuhi</b> · R ' + f2(mom.R) + ' (&gt;1,5) · close D1 ' + f2(mom.close) + ' &gt; SMA100 ' + f2(mom.sma100)
+    + '<br>Ref entry ' + f2(mom.entryRef) + ' · SL ref ' + f2(mom.slRef) + ' (2,5×ATR20) · trail 3×ATR = ' + f2(mom.trail) + ' dari ekstrem · tanpa TP tetap';
+  else momState = '<b>WAIT</b> · R ' + f2(mom.R) + ' (perlu &gt;1,5) · close D1 ' + f2(mom.close) + ' vs SMA100 ' + f2(mom.sma100)
+    + ' · trigger close D1 &gt; ~' + f2(mom.trig) + ' (jarak ' + f2(mom.dist) + ') · ' + esc(mom.whyWait);
+  h += dtsNeoRow('2 · Momentum D1 long-only', 'PERINGKAT 2 · PANTAU — belum ikut Master (bobot 0)', '2,74/3,09 · n test 11, belum terbukti', momState,
+    'R=(close D1 − close 126 hari lalu)/ATR20 >1,5 + close>SMA100, bar D1 tutup saja. Short rugi PF 0,64 — tidak dipakai. Belum ikut Master: korelasi tren-long dgn Donchian + n kecil.');
   function dxyState(v) {
     if (!st.dxy || !st.dxy.ok) return '<span class="r">Belum terhubung</span> — ' + esc(st.dxy ? st.dxy.why : 'tidak ada data') + ' · tidak bersuara';
     if (v.pos) return '<b class="g">BUY ' + (v.pos.fresh ? 'trigger baru' : 'posisi terbuka') + '</b> entry ' + f2(v.pos.entry) + ' · SL ' + f2(v.pos.sl) + ' · TP1 50% ' + f2(v.pos.tp1);
     if (v.arm) return 'Ter-arm divergensi H4 · trigger close M15 &gt; fraktal (12–17 UTC) · batal close &lt; ' + f2(v.arm.xDivLow);
     return 'Flat · menunggu divergensi H4 (DXY new high 20 + XAU gagal new low)';
   }
-  h += dtsNeoRow('DXY V7', 'EDGE KECIL — di bawah bar sharp · BUY saja', '1,49/1,53', st.dxy && st.dxy.ok ? dxyState(st.dxy.v7) : dxyState(null), 'Timing divergensi terbukti nambah di atas drift (acak ±1,06/1,07), belum signifikan 0,05.');
-  h += dtsNeoRow('DXY long-only', 'EDGE KECIL — di bawah bar sharp · BUY saja', '1,67/1,24', st.dxy && st.dxy.ok ? dxyState(st.dxy.longonly) : dxyState(null), 'Sama seperti V7 + filter H1>EMA50. Satu keluarga suara dengan V7 (bobot gabungan 2), bukan bukti independen.');
+  h += dtsNeoRow('Pendukung · DXY V7', 'DI LUAR 3 PERINGKAT · EDGE KECIL · BUY saja · bobot gabungan 2', '1,49/1,53', st.dxy && st.dxy.ok ? dxyState(st.dxy.v7) : dxyState(null), 'Suara pendukung Master, bukan peringkat teknik. Timing divergensi terbukti nambah di atas drift (acak ±1,06/1,07), belum signifikan 0,05.');
+  h += dtsNeoRow('Pendukung · DXY long-only', 'DI LUAR 3 PERINGKAT · EDGE KECIL · BUY saja · bobot gabungan 2', '1,67/1,24', st.dxy && st.dxy.ok ? dxyState(st.dxy.longonly) : dxyState(null), 'Sama seperti V7 + filter H1>EMA50. Satu keluarga suara dengan V7, bukan bukti independen.');
   var et = st.et, etState;
   if (!et || !et.ok) etState = '<span class="r">Belum terhubung</span> — ' + esc(et ? et.why : 'tidak ada data') + ' · tidak bersuara';
   else if (et.pos) etState = '<b class="g">BUY posisi terbuka</b> entry ' + f2(et.pos.entry) + ' · stop/trail ' + f2(et.pos.stop) + ' · tanpa TP tetap';
   else if (et.pending) etState = '<b class="g">BUY stop pending</b> ' + f2(et.pending.stopPx) + ' · SL awal ' + f2(et.pending.stopPx - 1.5 * et.pending.atrD);
   else etState = 'Flat · upperLive ' + f2(et.upperLive) + ' · EMA50&gt;EMA200 ' + (et.emaOk ? 'ya' : 'tidak') + ' · rsiSMA ' + f2(et.rsiSma, 1) + ' (perlu &gt;46)';
-  h += dtsNeoRow('EasyTrendline grid M15', 'EDGE KECIL — di bawah bar sharp · BUY saja · bobot 1', '1,49/2,02 swap-free (1,23/1,88 swap klaim)', etState, 'Mayoritas numpang drift emas: entry long acak exit sama PF 1,31/1,45 — timing belum terbukti. Di rezim turun panjang tidak ada kaki SELL.');
-  h += '<div class="sm-why"><span class="mut">Sumber: ' + esc(st.src || '—') + '. Deviasi browser: feed mid/fallback, fill berbasis bar bukan tick, seed jendela terbatas, PF swap-free. Mesin lain tidak dipakai di Neo.</span></div>';
+  h += dtsNeoRow('3 · EasyTrendline grid M15', 'PERINGKAT 3 · EDGE KECIL / forward-test · BUY saja · bobot Master 1', '1,49/2,02 swap-free (1,23/1,88 swap klaim)', etState, 'Bukan teknik utama. Mayoritas numpang drift emas: entry long acak exit sama PF 1,31/1,45 — timing belum terbukti. Di rezim turun panjang tidak ada kaki SELL.');
+  h += '<div class="sm-why"><span class="mut">Sumber: ' + esc(st.src || '—') + (mom && mom.ok ? ' · Momentum dari ' + mom.bars + ' bar D1 tutup' : '') + '. Deviasi browser: feed mid/fallback, fill berbasis bar bukan tick, batas hari D1 ikut feed (uji tick: sesi 22:00 UTC), seed jendela terbatas, PF swap-free. Voting Master tetap Donchian 3 · DXY 2 · EasyTrendline 1; Momentum bobot 0.</span></div>';
   var key = h;
   if (box._neoKey !== key) { box.innerHTML = h; box._neoKey = key; }
 }
