@@ -145,7 +145,8 @@ footer{color:var(--mut);font-size:11px;text-align:center;padding:6px}
 .dxb h4{margin:12px 0 4px;color:var(--acc);font-size:12px}.dxb label.k{display:flex;gap:6px;align-items:center;margin:4px 0;color:var(--ink)}
 .btn{display:inline-block;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer;font-weight:700}
 .jw{overflow-x:auto}table.jt{width:100%;border-collapse:collapse;font-size:11px}.jt th,.jt td{border-bottom:1px solid var(--line);padding:3px 4px;text-align:right;white-space:nowrap}.jt th:first-child,.jt td:first-child{text-align:left}.jt a{cursor:pointer;color:var(--acc);text-decoration:underline;margin-right:4px}
-#ticker{display:flex;gap:6px;overflow-x:auto;margin:6px 0;scrollbar-width:none}#ticker{align-items:center;font-size:11px;padding:2px 0;white-space:nowrap}.nw-lbl{flex:none;font-weight:800;letter-spacing:.5px;color:var(--acc)}.nw-line{flex:none;white-space:nowrap;cursor:pointer}.nw-sep{flex:none;opacity:.5}#ticker::-webkit-scrollbar{display:none}
+/* News = deretan kartu krem geser samping (acuan Dody 14 Des 2026), semua skin, tanpa header BERITA */
+#ticker{display:flex;gap:8px;overflow-x:auto;margin:6px 0;scrollbar-width:none;align-items:stretch;padding:2px 0}.nw-line{flex:none;white-space:nowrap}.nw-empty{font-size:12px;padding:4px 2px}#ticker::-webkit-scrollbar{display:none}
 .nw{flex:0 0 auto;border:1px solid var(--line);border-left:3px solid #666;border-radius:6px;padding:4px 8px;background:var(--panel);font-size:11px;max-width:240px}.nw.nh{border-left-color:var(--red)}.nw.nm{border-left-color:var(--acc)}
 .nw .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nw .s{display:flex;justify-content:space-between;gap:8px}.nw{cursor:pointer}.nw:hover{border-color:var(--acc)}.npa{margin-top:6px;border-top:1px dashed var(--line);padding-top:6px}.npa .small{margin:2px 0;line-height:1.55}
 #newspop{position:fixed;top:12px;left:50%;transform:translateX(-50%);width:min(420px,94vw);background:var(--panel);border:2px solid var(--red);border-radius:10px;padding:12px;z-index:30;display:none}
@@ -8439,14 +8440,14 @@ function showNewsDetail(ix){var n=DX.TICKUP&&DX.TICKUP[ix];if(!n)return;var hi=n
 var el=document.createElement('div');el.className='npcard '+(hi?'h':lo?'l':'m');el.title='Klik untuk menutup';
 el.innerHTML='<div class="nph"><b class="'+(hi?'r':lo?'mut':'y')+'">📰 ANALISA · '+n.impact+' IMPACT · '+esc(n.country)+'</b><span class="npx">klik untuk tutup ✕</span></div><b>'+esc(n.title)+'</b><div class="small"><span class="mut">Forecast:</span> '+esc(n.forecast||'-')+' &nbsp; <span class="mut">Prev:</span> '+esc(n.previous||'-')+' &nbsp; <span class="mut">Rilis:</span> '+wibHM(n.date.getTime())+' WIB</div>'+newsAnalysis(n)+'<div class="npc y"></div>';
 var c={el:el,t:n.date.getTime()};el.onclick=function(){npDrop(c)};NP.cards.push(c);g('newspop').appendChild(el);g('newspop').style.display='flex';npTick();clearInterval(NT.cd);NT.cd=setInterval(npTick,1000)}
-async function fetchNews(){if(!g('dxNews').checked){DX.NEWS=[];renderTicker();return}var all=[],i,r,d,L=['./news.json','./news_next.json'];
+async function fetchNews(){/* kartu news selalu tampil semua skin; toggle dxNews hanya gerbang ALERT (checkNews) */var all=[],i,r,d,L=['./news.json','./news_next.json'];
 for(i=0;i<L.length;i++){try{r=await tFetch(L[i]+'?t='+Date.now(),6000);if(r.ok){d=await r.json();if(Array.isArray(d))all=all.concat(d)}}catch(e){}}
 if(!all.length){var W=['https://nfs.faireconomy.media/ff_calendar_thisweek.json','https://nfs.faireconomy.media/ff_calendar_nextweek.json'];for(i=0;i<W.length;i++){try{r=await workerFetch(W[i],8000);d=(r&&typeof r.json==='function')?await r.json():r;if(Array.isArray(d))all=all.concat(d)}catch(e){}}}
 if(!all.length){g('ticker').innerHTML='<span class="r small">⚠ kalender berita tidak terbaca (news.json / faireconomy)</span>';return}
 DX.NEWS=all.map(function(n){return{title:n.title||'-',country:n.country||'-',date:new Date(n.date),impact:String(n.impact||'Low').toUpperCase(),forecast:n.forecast||'',previous:n.previous||''}}).filter(function(n){return!isNaN(n.date.getTime())&&/^(HIGH|MEDIUM|LOW)$/.test(n.impact)}).sort(function(a,b){return a.date-b.date});checkNews()}
-function renderTicker(){var el=g('ticker'),now=Date.now();if(!g('dxNews').checked){el.innerHTML='';return}var fut=DX.NEWS.filter(function(n){return n.date.getTime()>now-72e5}),up=fut.filter(function(n){return n.impact!=='LOW'}).concat(fut.filter(function(n){return n.impact==='LOW'})).slice(0,4).sort(function(a,b){return a.date-b.date});
-if(!up.length){el.innerHTML='<span class="nw-lbl">BERITA</span><span class="nw-line mut">tidak ada berita dekat</span>';return}var tx=el.scrollLeft;
-DX.TICKUP=up;el.innerHTML='<span class="nw-lbl">BERITA</span>'+up.map(function(n,ix){var m=(n.date.getTime()-now)/6e4,lv=m<0,w=lv?'LIVE':m<60?'T-'+Math.round(m)+'m':m<1440?'T-'+(m/60).toFixed(1)+'h':'T-'+(m/1440).toFixed(1)+'d';return'<span class="nw-line" title="'+impI(n.impact)+' — klik untuk analisa" onclick="showNewsDetail('+ix+')"><b>'+esc(n.country)+'</b> '+esc(n.title)+' '+wibHM(n.date.getTime())+' WIB · '+w+'</span>'}).join('<span class="nw-sep">•</span>');if(tx>0)el.scrollLeft=tx}
+function renderTicker(){var el=g('ticker'),now=Date.now();var fut=DX.NEWS.filter(function(n){return n.date.getTime()>now-72e5}),up=fut.filter(function(n){return n.impact!=='LOW'}).concat(fut.filter(function(n){return n.impact==='LOW'})).slice(0,4).sort(function(a,b){return a.date-b.date});
+if(!up.length){DX.TICKUP=[];el.innerHTML='<span class="nw-line nw-empty mut">📰 Tidak ada berita dalam waktu dekat.</span>';return}var tx=el.scrollLeft;
+DX.TICKUP=up;el.innerHTML=up.map(function(n,ix){var m=(n.date.getTime()-now)/6e4,w=m<0?'LIVE':m<60?'T-'+Math.round(m)+'m':m<1440?'T-'+(m/60).toFixed(1)+'h':'T-'+(m/1440).toFixed(1)+'d',cls=n.impact==='HIGH'?' nh':n.impact==='MEDIUM'?' nm':'',cc=n.impact==='HIGH'?'r':n.impact==='MEDIUM'?'y':'mut';return'<div class="nw'+cls+'" title="'+impI(n.impact)+' — klik untuk analisa" onclick="showNewsDetail('+ix+')"><div class="t"><b>'+esc(n.country)+'</b> '+esc(n.title)+'</div><div class="s"><span>'+wibHM(n.date.getTime())+'</span><b class="'+cc+'">'+w+'</b></div></div>'}).join('');if(tx>0)el.scrollLeft=tx}
 var NP={cards:[]};
 function stopAl(){clearInterval(NT.alarm);clearTimeout(NT.stop)}
 function npTick(){NP.cards.forEach(function(c){var l=(c.t-Date.now())/1e3;c.el.querySelector('.npc').textContent=l<=0?'🔴 SEDANG RILIS':'⏳ rilis dalam '+Math.floor(l/60)+'m '+Math.floor(l%60)+'s'})}
@@ -10671,12 +10672,9 @@ html[data-skin] .dts-dir-sell{border-left-color:#ef4444}
 #newspop .npcard b.r{color:#b91c1c}
 #newspop .npcard b.y{color:#92400e}
 #newspop .npcard b.g{color:#166534}
-/* Ticker berita ikut dilipat (12 Des 2026): header sebaris penuh, isi
-   chip berita tetap geser horizontal seperti dulu saat dibuka. */
-#ticker:has(.dts-fold-h){flex-direction:column;overflow-x:visible}
-#ticker .dts-fold-b{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
-#ticker .dts-fold-b::-webkit-scrollbar{display:none}
-#ticker .nw{background:#fffbeb;color:#1f2937;min-width:150px}
+/* Ticker berita TIDAK dilipat (Dody 14 Des 2026): kartu krem selalu tampil geser samping. */
+#ticker .nw{background:#fffbeb;color:#1f2937;min-width:150px;max-width:260px;border-radius:8px;padding:6px 10px;font-size:12px;line-height:1.45}
+#ticker .nw.nh{border-left-color:#dc2626}#ticker .nw.nm{border-left-color:#92400e}
 #ticker .nw .s span{color:#374151}
 #ticker .nw .s b.r{color:#b91c1c}
 #ticker .nw .s b.y{color:#92400e}
