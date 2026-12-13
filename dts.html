@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="brain" data-skin="default">
+<html lang="id" data-theme="brain" data-skin="neo">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9130,8 +9130,12 @@ function dtsGlobeStop() { if (dtsGlobeTimer) { clearInterval(dtsGlobeTimer); dts
 function dtsGlobeSync() { if (dtsSkinGet() === 'futuristik') dtsGlobeStart(); else dtsGlobeStop(); }
 if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', function () { try { dtsGlobeSync(); } catch (e) {} });
 function dtsSkinInit() {
-  var sk = 'default';
-  try { sk = localStorage.getItem('dts_skin') || 'default'; } catch (e) { sk = 'default'; }
+  var sk = 'neo';
+  try {
+    /* Neo jadi tampilan utama (13 Des 2026): paksa sekali, sesudah itu pilihan user dihormati. */
+    if (localStorage.getItem('dts_skin_v') !== '2') { localStorage.setItem('dts_skin_v', '2'); sk = 'neo'; }
+    else sk = localStorage.getItem('dts_skin') || 'neo';
+  } catch (e) { sk = 'neo'; }
   sk = dtsSkinSet(sk); /* normalisasi varian lama/asing → default atau futuristik(-warna) */
   var s = $('skinSel');
   if (s) { s.value = sk; s.addEventListener('change', function () { dtsSkinSet(s.value); }); }
