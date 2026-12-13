@@ -72,11 +72,13 @@ html[data-skin="neo"] #sigCard{order:5} html[data-skin="neo"] #neoEnginesBox{ord
 html[data-skin="neo"] #srBox{order:7;display:block!important} html[data-skin="neo"] #mapCard{order:8}
 html[data-skin="neo"] #dxAlerts{order:9} html[data-skin="neo"] #dtsFoldAll{order:10}
 html[data-skin="neo"] #dtsV4Top:empty{display:none}
-/* Heatmap Neo: kartu lipat seperti kartu lain (Dody 14 Des 2026 05:45
-   "kartu ngga bisa di lipat") — header lipat tampil, bawaan TERBUKA di
-   Neo (canvas tetap wajah utama), ketuk header buat melipat.
-   Perbesar/fullscreen tetap jalan. */
+/* Heatmap Neo BUKAN kartu lipat (Dody 13 Des 2026, dikembalikan
+   14 Des 2026): peta visual penuh seperti globe — header lipat
+   disembunyikan, badan selalu terbuka, tidak kena Buka/Tutup Semua.
+   Di Cyber/Default tetap kartu lipat seperti dulu. */
 html[data-skin="neo"] #mapCard{border-color:rgba(var(--glow),.35);box-shadow:0 0 18px rgba(var(--glow),.10),inset 0 0 24px rgba(var(--glow),.04)}
+html[data-skin="neo"] #mapCard>.dts-fold-h{display:none}
+html[data-skin="neo"] #mapCard>.dts-fold-b{display:block!important}
 html[data-skin="neo"] #mapCard .pn-h{flex-wrap:nowrap;margin-bottom:6px}
 html[data-skin="neo"] #mapCard #smcHm2{width:100%;height:clamp(218px,42vw,320px);display:block}
 html[data-skin="neo"] #mapCard.fs #smcHm2{height:auto}
@@ -10766,10 +10768,10 @@ function T(k) { var d = I18N[k]; return d ? (curLang() === 'en' ? d.en : d.id) :
    pengguna (tap header / Buka-Tutup Semua) tersimpan di openState dan
    selalu menang atas default. */
 function isOpen(id) {
-  if (typeof openState[id] === 'boolean') return openState[id];
-  /* Heatmap bawaan TERBUKA di Neo saja (canvas wajah utama, Dody 13 Des);
-     di skin lain tetap terlipat bawaan seperti dulu. */
+  /* Heatmap di Neo BUKAN kartu lipat: selalu terbuka (Dody 13 Des 2026,
+     dikembalikan 14 Des 2026), menang atas state tersimpan/Buka-Tutup. */
   if (id === 'mapCard' && document.documentElement.getAttribute('data-skin') === 'neo') return true;
+  if (typeof openState[id] === 'boolean') return openState[id];
   var cfg = (typeof CFG_BY_ID !== 'undefined') ? CFG_BY_ID[id] : null;
   return !!(cfg && cfg.defOpen);
 }
@@ -11035,7 +11037,6 @@ function srSameTfRange(b) {
 }
 
 var CARDS = [
-  { id: 'globeCard', title: 'NEURAL SHELL', en: 'NEURAL SHELL', kind: 'globe', defOpen: true },
   { id: 'sigCard', title: 'MASTER ENTRY', en: 'MASTER ENTRY', kind: 'main', defOpen: true },
   { id: 'neoEnginesBox', title: 'MESIN NEO', en: 'NEO ENGINES', kind: 'neo', defOpen: true },
   { id: 'guardBox', title: 'PENGAMAN PF/DD', en: 'PF/DD GUARD', kind: 'guard', defOpen: true },
@@ -11409,6 +11410,8 @@ function dtsFoldAddGlobalBtn() {
       if (b && cfg.id !== 'leBox' && dtsFoldVisible(b) && !isOpen(cfg.id)) anyClosed = true;
     });
     CARDS.forEach(function (cfg) {
+      /* Heatmap Neo bukan kartu lipat — jangan disetel Buka/Tutup Semua. */
+      if (cfg.id === 'mapCard' && document.documentElement.getAttribute('data-skin') === 'neo') return;
       var b = document.getElementById(cfg.id);
       if (b) openState[cfg.id] = anyClosed;
     });
