@@ -416,7 +416,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
 <ul>
 <li><b>Pair</b> — instrumen yang dianalisa.</li>
 <li><b>Timeframe</b> — durasi satu candle. AUTO = dipilih otomatis oleh sistem.</li>
-<li><b>Sumber data</b> — PREMIUM (tanpa token, paling mudah), ELITE (pakai Account ID + API token OANDA kamu), REGULER (OANDA + cadangan Binance).</li>
+<li><b>Sumber data</b> — PREMIUM (tanpa token, paling mudah), ELITE (pakai Account ID + API token OANDA kamu), REGULER (OANDA + cadangan Binance), BINANCE · PAXG (emas langsung dari PAXGUSDT Binance, tanpa OANDA).</li>
 <li><span class="kb">■ Hentikan</span> / <span class="kb">▶ Mulai Live</span> — jeda atau lanjutkan pembaruan harga (di ⚙ Menu → Dasar).</li>
 <li><span class="kb">↻ Refresh Candle</span> — paksa ambil ulang data candle bila terasa macet.</li>
 </ul>
@@ -501,6 +501,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
           <option value="oanda_worker" selected>PREMIUM · OANDA Worker</option>
           <option value="oanda_api">ELITE · OANDA API</option>
           <option value="oanda">REGULER · OANDA + Binance</option>
+          <option value="binance">BINANCE · PAXG</option>
         </select></div>
   <div id="tierHint" class="small mut">PREMIUM · OANDA Worker — tanpa token. Harga &amp; candle dari Worker OANDA.</div>
   <div id="credRow" class="cred">
@@ -691,6 +692,7 @@ async function workerFetch(u, ms) {   /* langsung dulu; diblokir origin → prox
 
 /* ── KONEKSI #2: tier helpers (persis Watchdog) ─────────── */
 function oandaTier() { if (S.tier === 'oanda_api') return 'api'; if (S.tier === 'oanda_worker') return 'worker'; if (S.tier === 'oanda') return 'hybrid'; return null; }
+function binDirect() { return S.tier === 'binance' || !!PC.binOnly; }   /* pilihan BINANCE di dropdown (Dody 14 Des 2026): emas PAXGUSDT langsung, tanpa Worker OANDA, tanpa offset. Pilihan OANDA lama + default tidak berubah. */
 function oaNeed() { var t = oandaTier(); if (t === 'api') return false; if (t === 'worker') return true; if (t === 'hybrid') return !(S.tok && S.acc); return false; }
 function livePx() { return S.live; }
 function oaDelta(ref, key) {   /* selisih ke OANDA; dikunci per bar (key = waktu bar) */
@@ -708,12 +710,12 @@ async function pollBinance(ins) {   /* harga live pair kripto langsung dari Bina
     if (ins !== INS) return;
     var b = +j.bidPrice, a = +j.askPrice;
     if (!(b > 0 && a >= b)) throw new Error('harga Binance tidak valid');
-    S.bid = b; S.ask = a; S.live = (a + b) / 2; S.liveT = Date.now(); S.stale = false; S.priceHost = 'Binance';
+    S.bid = b; S.ask = a; S.live = (a + b) / 2; S.liveT = Date.now(); S.stale = false; S.priceHost = 'Binance ' + (BIN_SYM || '');
   } catch (e) { S.conn.binance = { st: 'bad', msg: 'Binance harga: ' + e.message }; }
 }
 async function pollOanda() {
   var ins = INS;
-  if (PC.binOnly) return pollBinance(ins);
+  if (binDirect()) return pollBinance(ins);
   if (oandaTier() === 'api' && !(S.tok && S.acc)) { S.conn.api = { st: 'bad', msg: 'ELITE · OANDA API butuh Account ID + API token.' }; return; }
   if (S.tok && S.acc) {
     try {
@@ -750,7 +752,7 @@ async function pollOanda() {
   } catch (e) {
     S.conn.worker = { st: 'bad', msg: 'Worker OANDA: ' + e.message };
     S._wFail = (S._wFail || 0) + 1;
-    if (S._wFail >= 2 && INS === 'XAU_USD' && !PC.binOnly) await dtsLiveFallbackYahoo();
+    if (S._wFail >= 2 && INS === 'XAU_USD' && !binDirect()) await dtsLiveFallbackYahoo();
   }
 }
 
@@ -821,23 +823,23 @@ async function loadTF(gran, force) {
   var now = Date.now();
   if (!force && S.cacheT[gran] && now - S.cacheT[gran] < 60000 && S.candles[gran]) return S.candles[gran];
   var out = null, src = '—', pk = INS;
-  if (!PC.binOnly && S.tok && S.acc && oandaTier() !== 'worker') {
+  if (!binDirect() && S.tok && S.acc && oandaTier() !== 'worker') {
     try { out = normCandles(await oandaApiCandles(gran, limit)); src = 'OANDA API'; S.conn.api = { st: 'ok', msg: 'candle OK' }; }
     catch (e) { S.conn.api = { st: 'bad', msg: 'OANDA API candle: ' + e.message }; }
   }
-  if (!out && !PC.binOnly && oandaTier() !== 'api') {
+  if (!out && !binDirect() && oandaTier() !== 'api') {
     var wc = await workerCandles(INS, gran, limit);
     if (wc) { out = normCandles(wc); src = 'Worker'; }
   }
   if (!out) {
-    if (oandaTier() === 'api' && !PC.binOnly) throw new Error('ELITE · OANDA API butuh Account ID + API token.');
+    if (oandaTier() === 'api' && !binDirect()) throw new Error('ELITE · OANDA API butuh Account ID + API token.');
     if (!BIN_SYM) throw new Error(PC.label + ' tanpa cadangan Binance — butuh Worker V2 atau OANDA API');
     var kb = await binanceKlines(gran, limit);   /* PAXG → geser ke harga OANDA */
     out = normCandles(kb.filter(function (q) { return q.t + TF_MS[gran] <= Date.now(); }));   /* buang bar yang masih berjalan */
     var ref = out.length ? last(out) : null;
-    var off = PC.binOnly ? 0 : (oaDelta(ref ? ref.c : null, ref ? ref.t : null) || 0);
+    var off = binDirect() ? 0 : (oaDelta(ref ? ref.c : null, ref ? ref.t : null) || 0);
     if (off) out = out.map(function (q) { return { t: q.t, o: q.o + off, h: q.h + off, l: q.l + off, c: q.c + off, v: q.v, complete: true }; });
-    src = 'Binance ' + BIN_SYM + (PC.binOnly ? '' : ' (offset ' + sgn(off) + ')');
+    src = 'Binance ' + BIN_SYM + (binDirect() ? '' : ' (offset ' + sgn(off) + ')');
   }
   if (pk !== INS) return null;
   /* Offset yang dipakai untuk menggeser bar (khusus Binance) dicatat per TF — dipakai dtsPivotDay
@@ -856,7 +858,7 @@ async function fetchPaxgM15() {
     if (pk !== INS) return null;
     S.paxg = normCandles(kb); S.paxgT = Date.now();
     /* ukur offset dari harga Worker terakhir vs close PAXG terakhir */
-    if (S.live != null && S.paxg.length) oaDelta(last(S.paxg).c, last(S.paxg).t);
+    if (!binDirect() && S.live != null && S.paxg.length) oaDelta(last(S.paxg).c, last(S.paxg).t);
   } catch (e) { /* VP proxy boleh kosong — fail-open */ }
   return S.paxg;
 }
@@ -2389,14 +2391,14 @@ function dtsAnjingM1Refresh() {
     (async function () {
       try {
         var out = null;
-        if (!(typeof PC !== 'undefined' && PC.binOnly) && typeof workerCandles === 'function') {
+        if (!(typeof binDirect === 'function' && binDirect()) && typeof workerCandles === 'function') {
           var wc = await workerCandles(ins, 'M1', 80);
           if (wc) out = normCandles(wc);
         }
         if (!out && typeof binanceKlines === 'function' && typeof BIN_SYM !== 'undefined' && BIN_SYM && (typeof INS === 'undefined' || INS === ins)) {
           var kb = await binanceKlines('M1', 80);
           out = normCandles(kb.filter(function (q) { return q.t + 60000 <= Date.now(); }));
-          if (!(typeof PC !== 'undefined' && PC.binOnly) && out.length && typeof oaDelta === 'function') {
+          if (!(typeof binDirect === 'function' && binDirect()) && out.length && typeof oaDelta === 'function') {
             var ref = out[out.length - 1], off = oaDelta(ref.c, ref.t) || 0;
             if (off) out = out.map(function (q) { return { t: q.t, o: q.o + off, h: q.h + off, l: q.l + off, c: q.c + off, v: q.v, complete: true }; });
           }
@@ -3343,7 +3345,7 @@ async function dtsNeoWorkerCandles(ins, gran, count) {
   if (out.length < 12) throw new Error('candle Worker tidak valid ' + ins);
   return out;
 }
-async function dtsNeoBinanceLong(gran, count, sym) {
+async function dtsNeoBinanceLong(gran, count, sym, pure) {
   sym = sym || 'PAXGUSDT';
   var out = [], endTime = null, guard = 0;
   while (out.length < count && guard++ < 6) {
@@ -3360,13 +3362,14 @@ async function dtsNeoBinanceLong(gran, count, sym) {
   var seen = {}, ded = [];
   out.forEach(function (b) { if (!seen[b.t]) { seen[b.t] = 1; ded.push(b); } });
   var off = 0;
-  if (typeof S !== 'undefined' && S.live != null && ded.length) { off = S.live - ded[ded.length - 1].c; if (Math.abs(off) > ded[ded.length - 1].c * 0.05) off = 0; }
+  if (!pure && typeof S !== 'undefined' && S.live != null && ded.length) { off = S.live - ded[ded.length - 1].c; if (Math.abs(off) > ded[ded.length - 1].c * 0.05) off = 0; }
   if (off) ded = ded.map(function (b) { return { t: b.t, o: b.o + off, h: b.h + off, l: b.l + off, c: b.c + off, v: b.v, complete: true }; });
   return ded.slice(-count);
 }
 async function dtsNeoXauLong(gran, count) {
   var ins = (typeof INS !== 'undefined') ? INS : 'XAU_USD';
   if (ins === 'BTC_USD') return { bars: await dtsNeoBinanceLong(gran, count, 'BTCUSDT'), src: 'Binance BTCUSDT' };
+  if (typeof S !== 'undefined' && S.tier === 'binance') return { bars: await dtsNeoBinanceLong(gran, count, 'PAXGUSDT', true), src: 'Binance PAXGUSDT' };
   try { return { bars: await dtsNeoWorkerCandles('XAU_USD', gran, count), src: 'Worker OANDA' }; }
   catch (e) { return { bars: await dtsNeoBinanceLong(gran, count), src: 'PAXG+offset (Worker gagal)' }; }
 }
@@ -4437,7 +4440,7 @@ async function dtsE6Load() {
       if (pk !== INS) return null;
       var tmp = normCandles(kb.filter(function (q) { return q.t + TF_MS[gran] <= Date.now(); }));
       var ref = tmp.length ? last(tmp) : null;
-      var off = (typeof PC !== 'undefined' && PC && PC.binOnly) ? 0 : (oaDelta(ref ? ref.c : null, ref ? ref.t : null) || 0);
+      var off = (typeof binDirect === 'function' && binDirect()) ? 0 : (oaDelta(ref ? ref.c : null, ref ? ref.t : null) || 0);
       if (off) tmp = tmp.map(function (q) { return { t: q.t, o: q.o + off, h: q.h + off, l: q.l + off, c: q.c + off, v: q.v, complete: true }; });
       return tmp;
     } catch (e) { console.warn('[E6] binLong gagal:', e && e.message); return null; }   /* Ronde 8: jangan telan error diam-diam — bug shadowing `last` (5 Des) bersembunyi di sini */
@@ -4445,7 +4448,7 @@ async function dtsE6Load() {
   var m15 = (S.candles && S.candles.M15 && S.candles.M15.asc) || [];
   var h1 = (S.candles && S.candles.H1 && S.candles.H1.asc) || [];
   if (m15.length < E6Z.WIN + 8) {
-    var w = await workerCandles(INS, 'M15', E6Z.M15_NEED);
+    var w = (typeof binDirect === 'function' && binDirect()) ? null : await workerCandles(INS, 'M15', E6Z.M15_NEED);
     if (pk !== INS) return;
     if (w && w.length >= E6Z.WIN + 8) m15 = normCandles(w);
     if (m15.length < E6Z.WIN + 8) { var wb = await binLong('M15', E6Z.M15_NEED); if (pk !== INS) return; if (wb && wb.length >= E6Z.WIN + 8) m15 = wb; }
@@ -4457,7 +4460,7 @@ async function dtsE6Load() {
      (TFCFG M15 = 140). Zona dari jendela pendek tetap valid untuk kartu
      display; footer kartu menyebut jumlah barnya. Minimal 60 bar. */
   if (!m15.length || m15.length < 60) throw new Error('butuh ≥60 bar M15 (dapat ' + m15.length + ')');
-  if (!h1.length) { var wh = await workerCandles(INS, 'H1', 400); if (pk !== INS) return; if (wh && wh.length) h1 = normCandles(wh); if (!h1.length) { var hb = await binLong('H1', 400); if (pk !== INS) return; if (hb && hb.length) h1 = hb; } }
+  if (!h1.length) { var wh = (typeof binDirect === 'function' && binDirect()) ? null : await workerCandles(INS, 'H1', 400); if (pk !== INS) return; if (wh && wh.length) h1 = normCandles(wh); if (!h1.length) { var hb = await binLong('H1', 400); if (pk !== INS) return; if (hb && hb.length) h1 = hb; } }
   if (!h1.length) throw new Error('butuh candle H1');
   var a15 = dtsE6Atr(m15, 14), a1 = dtsE6Atr(h1, 14);
   var b = dtsE6Build(m15, a15, h1, a1);
@@ -4465,7 +4468,7 @@ async function dtsE6Load() {
   var lastBar = m15[m15.length - 1];   /* Ronde 8: JANGAN pakai nama `last` — var hoist menutupi fungsi global last() di binLong (TypeError diam-diam, 5 Des) */
   var runBar = { o: lastBar.c, h: Math.max(lastBar.c, live), l: Math.min(lastBar.c, live), c: live };
   var sig = dtsE6Signal(b.zones, b.tol, live, runBar);
-  return { m15: m15, h1: h1, zones: b.zones, tol: b.tol, atr15: b.atr15, atr1: b.atr1, px: b.px, live: live, runBar: runBar, sig: sig, winBars: b.winBars, src: 'OANDA Worker', t: Date.now() };
+  return { m15: m15, h1: h1, zones: b.zones, tol: b.tol, atr15: b.atr15, atr1: b.atr1, px: b.px, live: live, runBar: runBar, sig: sig, winBars: b.winBars, src: (typeof binDirect === 'function' && binDirect()) ? ('Binance ' + BIN_SYM) : 'OANDA Worker', t: Date.now() };
 }
 function dtsKnShortStatus(res) {
   /* Label status pendek untuk kartu (tampilan saja): knBuild tetap memakai
@@ -6869,7 +6872,8 @@ async function refreshCandles(force) {
 function setTierHint() {
   var t = oandaTier();
   var cr = $('credRow'); if (cr) cr.style.display = t === 'api' ? '' : 'none';
-  $('tierHint').innerHTML = t === 'api' ? '<b>ELITE · OANDA API</b> — harga &amp; candle langsung dari API OANDA. Wajib isi <b>Account ID + API token</b> (token hanya disimpan di localStorage, tidak di file).' :
+  $('tierHint').innerHTML = S.tier === 'binance' ? '<b>BINANCE · PAXG</b> — harga &amp; candle emas langsung dari PAXGUSDT Binance, tanpa OANDA dan tanpa offset. Harga PAXG bisa beda tipis dari spot XAUUSD broker.' :
+    t === 'api' ? '<b>ELITE · OANDA API</b> — harga &amp; candle langsung dari API OANDA. Wajib isi <b>Account ID + API token</b> (token hanya disimpan di localStorage, tidak di file).' :
     t === 'worker' ? '<b>PREMIUM · OANDA Worker</b> — tanpa token. Harga &amp; candle dari Worker OANDA.' :
     '<b>REGULER · OANDA + Binance</b> — API bila ada kredensial, kalau tidak Worker; bila Worker gagal → ' + ((typeof BIN_SYM !== 'undefined' && BIN_SYM) ? 'Binance ' + BIN_SYM + ' digeser offset OANDA' : 'tanpa cadangan Binance') + '.';
 }
@@ -6886,7 +6890,9 @@ function init() {
   try { if (window.dtsSkinInit) window.dtsSkinInit(); } catch (e) { console.error(e); }
   $('tier').addEventListener('change', function () {
     S.tier = $('tier').value; try { localStorage.setItem('dts_tier', S.tier); } catch (e) {}
-    setTierHint(); S.cacheT = {}; refreshCandles(true);
+    setTierHint(); S.cacheT = {}; S.longCandles = {}; S.longCandlesT = {}; S.oaOff = 0; S._offKey = null; S._offVal = null;
+    pollOanda().then(function () { return refreshCandles(true); });
+    try { if (typeof dtsNeoMaybeFetch === 'function') dtsNeoMaybeFetch(true); } catch (e) {}
   });
   $('tf').addEventListener('change', function () {
     S.tfSel = $('tf').value; try { localStorage.setItem('dts_tf', S.tfSel); } catch (e) {}
@@ -8791,7 +8797,7 @@ SMC.tags=function(dir,m5,atr){var o=[],tol=0.5*atr,two=m5.slice(-2),px=dir>0?Mat
 var _k=dtsKonf;dtsKonf=function(dir,m5,daily,atr,now){var o=_k(dir,m5,daily,atr,now);try{if(SMC.tagOn)o=o.concat(SMC.tags(dir,m5,atr).filter(function(v,i,a){return a.indexOf(v)===i}))}catch(e){console.error(e)}return o};
 SMC.konf=function(){return dtsKonf.apply(null,arguments)};
 /* ── UI: tab 🧩 SMC ── */
-var g=function(i){return document.getElementById(i)},fx=function(v){return v==null?'—':(+v).toFixed(PC.dec)},off=function(){return PC.binOnly?0:(S.oaOff||0)};
+var g=function(i){return document.getElementById(i)},fx=function(v){return v==null?'—':(+v).toFixed(PC.dec)},off=function(){return (typeof binDirect==='function'&&binDirect())?0:(S.oaOff||0)};
 var tb=document.createElement('button');tb.type='button';tb.setAttribute('data-t','smc');tb.textContent='🧩 SMC';document.querySelector('.dxt').appendChild(tb);
 var bd=document.createElement('div');bd.className='dxb';bd.id='dx-smc';bd.innerHTML='<label class="k"><input type="checkbox" id="smcShow"> Tampilkan kotak arah SMC menyatu dalam satu kotak dengan sinyal DTS</label><label class="k"><input type="checkbox" id="smcTag"> Catat tag SMC di baris konfluensi &amp; jurnal (istilah teknis, default mati)</label><label class="k"><input type="checkbox" id="smcOn" checked> Orderflow Binance (delta, heatmap, spoof) — polling depth 4 dtk</label><div id="smcTxt" class="small"></div><h4>Heatmap likuiditas (sejak halaman dibuka)</h4><canvas id="smcHm" width="760" height="320" style="width:100%;background:#fbf7ee;border:1px solid var(--line);border-radius:6px"></canvas><div class="small mut">Angka di kanan = harga. Biru = antrian tipis, kuning = tebal, merah = paling tebal. Garis gelap = harga kini. Titik merah = tembok ditarik (pull).</div>';
 document.querySelector('.dxb:last-of-type')?document.querySelector('.dxb:last-of-type').parentNode.appendChild(bd):document.body.appendChild(bd);
@@ -9342,20 +9348,20 @@ function dtsEmaLegendUpdate() {
 async function dtsLoadLongTF(gran) {   /* 700 bar TF dasar — rantai fetch sama dengan loadTF */
   var limit = 700, out = null, src = '—', pk = (typeof INS !== 'undefined') ? INS : '';   /* kunci pair: fetch yang selesai setelah ganti pair jangan menimpa seri pair baru */
   try {
-    if (!PC.binOnly && S.tok && S.acc && oandaTier() !== 'worker') {
+    if (!binDirect() && S.tok && S.acc && oandaTier() !== 'worker') {
       try { out = normCandles(await oandaApiCandles(gran, limit)); src = 'OANDA API'; } catch (e) { out = null; }
     }
-    if (!out && !PC.binOnly && oandaTier() !== 'api') {
+    if (!out && !binDirect() && oandaTier() !== 'api') {
       var wc = await workerCandles(INS, gran, limit);
       if (wc) { out = normCandles(wc); src = 'Worker'; }
     }
     if (!out) {
-      if (oandaTier() === 'api' && !PC.binOnly) throw new Error('OANDA API butuh token');
+      if (oandaTier() === 'api' && !binDirect()) throw new Error('OANDA API butuh token');
       if (!BIN_SYM) throw new Error('tanpa cadangan Binance');
       var kb = await binanceKlines(gran, limit);
       out = normCandles(kb.filter(function (q) { return q.t + TF_MS[gran] <= Date.now(); }));
       var ref = out.length ? last(out) : null;
-      var off = PC.binOnly ? 0 : (oaDelta(ref ? ref.c : null, ref ? ref.t : null) || 0);
+      var off = binDirect() ? 0 : (oaDelta(ref ? ref.c : null, ref ? ref.t : null) || 0);
       if (off) out = out.map(function (q) { return { t: q.t, o: q.o + off, h: q.h + off, l: q.l + off, c: q.c + off, v: q.v, complete: true }; });
       src = 'Binance ' + BIN_SYM;
     }
@@ -10246,7 +10252,7 @@ else dtsTidyHelp();
     /* ── Tahap 2 (6 Des 2026): prosa panjang Bantuan ── */
     '— instrumen yang dianalisa.': '— the instrument being analysed.',
     '— durasi satu candle. AUTO = dipilih otomatis oleh sistem.': '— the duration of one candle. AUTO = chosen automatically by the system.',
-    '— PREMIUM (tanpa token, paling mudah), ELITE (pakai Account ID + API token OANDA kamu), REGULER (OANDA + cadangan Binance).': '— PREMIUM (no token, easiest), ELITE (using your OANDA Account ID + API token), REGULAR (OANDA + Binance backup).',
+    '— PREMIUM (tanpa token, paling mudah), ELITE (pakai Account ID + API token OANDA kamu), REGULER (OANDA + cadangan Binance), BINANCE · PAXG (emas langsung dari PAXGUSDT Binance, tanpa OANDA).': '— PREMIUM (no token, easiest), ELITE (using your OANDA Account ID + API token), REGULAR (OANDA + Binance backup), BINANCE · PAXG (gold straight from Binance PAXGUSDT, no OANDA).',
     '— jeda atau lanjutkan pembaruan harga (di ⚙ Menu → Dasar).': '— pause or resume price updates (in ⚙ Menu → Basic).',
     '— paksa ambil ulang data candle bila terasa macet.': '— force a re-fetch of candle data if it feels stuck.',
     '= peluang BUY.': '= a BUY opportunity.',
