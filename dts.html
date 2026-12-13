@@ -3308,10 +3308,11 @@ async function dtsNeoWorkerCandles(ins, gran, count) {
   if (out.length < 12) throw new Error('candle Worker tidak valid ' + ins);
   return out;
 }
-async function dtsNeoBinanceLong(gran, count) {
+async function dtsNeoBinanceLong(gran, count, sym) {
+  sym = sym || 'PAXGUSDT';
   var out = [], endTime = null, guard = 0;
   while (out.length < count && guard++ < 6) {
-    var path = '/api/v3/klines?symbol=PAXGUSDT&interval=' + BIN_INT[gran] + '&limit=1000' + (endTime ? '&endTime=' + endTime : '');
+    var path = '/api/v3/klines?symbol=' + sym + '&interval=' + BIN_INT[gran] + '&limit=1000' + (endTime ? '&endTime=' + endTime : '');
     var kk = await (await binRest(path)).json();
     if (!kk || !kk.length) break;
     var bars = kk.map(function (x) { return { t: +x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4], v: +(x[5] || 0), complete: true }; })
@@ -3329,6 +3330,8 @@ async function dtsNeoBinanceLong(gran, count) {
   return ded.slice(-count);
 }
 async function dtsNeoXauLong(gran, count) {
+  var ins = (typeof INS !== 'undefined') ? INS : 'XAU_USD';
+  if (ins === 'BTC_USD') return { bars: await dtsNeoBinanceLong(gran, count, 'BTCUSDT'), src: 'Binance BTCUSDT' };
   try { return { bars: await dtsNeoWorkerCandles('XAU_USD', gran, count), src: 'Worker OANDA' }; }
   catch (e) { return { bars: await dtsNeoBinanceLong(gran, count), src: 'PAXG+offset (Worker gagal)' }; }
 }
@@ -3368,16 +3371,16 @@ async function dtsNeoBasketFetch() {
 var dtsNeoFetchAt = 0, dtsNeoFetching = false;
 function dtsNeoMaybeFetch(force) {
   if (!dtsNeoIs() && !(typeof dtsHmIndNeedNeo === 'function' && dtsHmIndNeedNeo())) return; /* heatmap toggle Donchian/ET di skin lain ikut memicu fetch mesin yang sama */
-  if (typeof INS !== 'undefined' && INS !== 'XAU_USD') return;
+  if (typeof INS !== 'undefined' && INS !== 'XAU_USD' && INS !== 'BTC_USD') return;
   if (dtsNeoFetching) return;
-  if (!force && Date.now() - dtsNeoFetchAt < 5 * 60e3 && typeof window !== 'undefined' && window.dtsNeoState) return;
+  if (!force && Date.now() - dtsNeoFetchAt < 5 * 60e3 && typeof window !== 'undefined' && window.dtsNeoState && window.dtsNeoState.ins === INS) return;
   dtsNeoFetching = true; dtsNeoFetchAt = Date.now();
   (async function () {
-    var st = { at: Date.now(), src: '', don: null, dxy: null, et: null, err: '' };
+    var st = { at: Date.now(), ins: (typeof INS !== 'undefined' ? INS : 'XAU_USD'), src: '', don: null, dxy: null, et: null, err: '' };
     try {
       var res = await Promise.all([
         dtsNeoXauLong('M15', 3000), dtsNeoXauLong('H4', 400), dtsNeoXauLong('D', 1000),
-        dtsNeoBasketFetch().catch(function (e) { return { dxy: null, src: 'basket gagal: ' + e.message }; })
+        (st.ins === 'BTC_USD' ? Promise.resolve({ dxy: null, src: 'basket khusus XAU' }) : dtsNeoBasketFetch().catch(function (e) { return { dxy: null, src: 'basket gagal: ' + e.message }; }))
       ]);
       var live = (typeof S !== 'undefined') ? S.live : null;
       st.src = 'XAU M15 ' + res[0].src + ' · H4 ' + res[1].src + ' · D1 ' + res[2].src + ' · basket ' + res[3].src;
@@ -9198,9 +9201,8 @@ function dtsHmIndNeedNeo() { var p = dtsHmIndGet(); return !!(p.don || p.et); }
 function dtsHmIndData() {
   var out = { don: null, et: null };
   try {
-    if (typeof INS !== 'undefined' && INS !== 'XAU_USD') return out;
     var st = (typeof window !== 'undefined') ? window.dtsNeoState : null;
-    if (!st) return out;
+    if (!st || (typeof INS !== 'undefined' && st.ins && st.ins !== INS)) return out;
     if (st.don && st.don.ok && isFinite(st.don.trigHi) && isFinite(st.don.trigLo))
       out.don = { hi: st.don.trigHi, lo: st.don.trigLo, bias: st.don.bias || 0 };
     if (st.et && st.et.ok && (isFinite(st.et.upperLive) || isFinite(st.et.lowerLive)))
