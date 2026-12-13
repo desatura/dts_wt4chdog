@@ -82,6 +82,14 @@ html[data-skin="neo"] #mapCard .pn-h{flex-wrap:nowrap;margin-bottom:6px}
 html[data-skin="neo"] #mapCard #smcHm2{width:100%;height:clamp(218px,42vw,320px);display:block}
 html[data-skin="neo"] #mapCard.fs #smcHm2{height:auto}
 html[data-skin="neo"] #mapCard .fl-row,html[data-skin="neo"] #mapCard .lg,html[data-skin="neo"] #mapCard .small{font-size:10px;opacity:.85}
+/* Pilihan indikator heatmap (Dody 13 Des 2026): chip toggle EMA/Donchian/ET */
+.hm-ind{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 6px;font-size:11px}
+.hm-ind .hm-ind-lbl{opacity:.7;font-weight:700;letter-spacing:.4px}
+.hm-ind label{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;padding:2px 9px 2px 6px;cursor:pointer;background:var(--panel2);color:var(--text);user-select:none}
+.hm-ind label.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.hm-ind label.nodata{opacity:.45}
+.hm-ind input{accent-color:var(--acc);margin:0}
+.hm-ind .hm-ind-note{opacity:.65;font-size:10px}
 html[data-skin="neo"] .sig-grid>#outLine{display:block!important}
 html[data-skin="neo"] #sigBox,html[data-skin="neo"] #smcBn{display:none!important}
 html[data-skin="neo"] #footPakem{display:none}
@@ -373,6 +381,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
   <section id="mapCard" class="mapcard" style="display:none">
     <button type="button" class="fs-btn fs-close" id="mapFsClose">✕ Tutup</button>
     <div class="pn-h"><span class="pn-tag">PETA ENTRY · LIKUIDITAS</span><span class="pn-h-r"><span class="sig-agree idle" id="flNote">mengumpulkan data…</span><span class="pn-time" id="mapNote"></span><button type="button" class="fs-btn" id="mapFsBtn">⛶ Perbesar</button></span></div>
+    <div class="hm-ind" id="hmIndBar"><span class="hm-ind-lbl">Indikator:</span><label data-ind="ema"><input type="checkbox" id="hmIndEma">EMA</label><label data-ind="don"><input type="checkbox" id="hmIndDon">Donchian</label><label data-ind="et"><input type="checkbox" id="hmIndEt">ET</label><span class="hm-ind-note" id="hmIndNote"></span></div>
     <canvas id="smcHm2" width="760" height="320" style="background:#fbf7ee"></canvas>
     <div class="small ema-lg" id="emaLegend">EMA —</div>
     <div class="fl-row">
@@ -3358,7 +3367,7 @@ async function dtsNeoBasketFetch() {
 }
 var dtsNeoFetchAt = 0, dtsNeoFetching = false;
 function dtsNeoMaybeFetch(force) {
-  if (!dtsNeoIs()) return;
+  if (!dtsNeoIs() && !(typeof dtsHmIndNeedNeo === 'function' && dtsHmIndNeedNeo())) return; /* heatmap toggle Donchian/ET di skin lain ikut memicu fetch mesin yang sama */
   if (typeof INS !== 'undefined' && INS !== 'XAU_USD') return;
   if (dtsNeoFetching) return;
   if (!force && Date.now() - dtsNeoFetchAt < 5 * 60e3 && typeof window !== 'undefined' && window.dtsNeoState) return;
@@ -3387,6 +3396,7 @@ function dtsNeoMaybeFetch(force) {
       }
     } catch (e) {}
     try { dtsNeoRender(typeof S !== 'undefined' ? S.analysis : null); } catch (e) {}
+    try { if (typeof mapDraw === 'function') mapDraw(); } catch (e) {} /* overlay heatmap Donchian/ET ikut segar */
   })();
 }
 function dtsNeoRow(name, badge, pf, state, note) {
@@ -9157,6 +9167,96 @@ function dtsEmaLast() {
     return r;
   } catch (e) { return null; }
 }
+
+/* ── Pilihan indikator heatmap (Dody 13 Des 2026): EMA / Donchian / ET ──
+   Default EMA+Donchian nyala, ET mati: EMA memang sudah tergambar selama ini
+   (tidak mengubah tampilan awal), Donchian pemimpin arah Neo, ET garis grid
+   tambahan yang mudah bikin ramai di HP. Pilihan tersimpan localStorage.
+   Donchian/ET memakai data mesin Neo yang sama (window.dtsNeoState), tidak
+   dihitung ulang dengan definisi lain. ET hanya garis grid upperLive/
+   lowerLive; EMA50/200 ET tidak digambar ulang di sini (sudah wilayah
+   toggle EMA: 30/75/200/330/550 TF heatmap). */
+var DTS_HM_IND_KEY = 'dts_hm_ind_v1';
+function dtsHmIndGet() {
+  var d = { ema: true, don: true, et: false };
+  try {
+    var raw = (typeof localStorage !== 'undefined') ? localStorage.getItem(DTS_HM_IND_KEY) : null;
+    if (raw) { var o = JSON.parse(raw); if (o) { d.ema = !!o.ema; d.don = !!o.don; d.et = !!o.et; } }
+  } catch (e) {}
+  return d;
+}
+function dtsHmIndSet(p) {
+  try { if (typeof localStorage !== 'undefined') localStorage.setItem(DTS_HM_IND_KEY, JSON.stringify({ ema: !!p.ema, don: !!p.don, et: !!p.et })); } catch (e) {}
+}
+function dtsHmIndNeedNeo() { var p = dtsHmIndGet(); return !!(p.don || p.et); }
+/* Data overlay dari mesin Neo; null per bagian bila belum terhubung.
+   Hanya XAUUSD (mesin Neo hanya tervalidasi di sana). */
+function dtsHmIndData() {
+  var out = { don: null, et: null };
+  try {
+    if (typeof INS !== 'undefined' && INS !== 'XAU_USD') return out;
+    var st = (typeof window !== 'undefined') ? window.dtsNeoState : null;
+    if (!st) return out;
+    if (st.don && st.don.ok && isFinite(st.don.trigHi) && isFinite(st.don.trigLo))
+      out.don = { hi: st.don.trigHi, lo: st.don.trigLo, bias: st.don.bias || 0 };
+    if (st.et && st.et.ok && (isFinite(st.et.upperLive) || isFinite(st.et.lowerLive)))
+      out.et = { upper: isFinite(st.et.upperLive) ? st.et.upperLive : null, lower: isFinite(st.et.lowerLive) ? st.et.lowerLive : null };
+  } catch (e) {}
+  return out;
+}
+/* Garis level untuk fallback Bookmap (hmDraw extra): Donchian/ET sebagai
+   garis tipis berlabel di legenda toggle, EMA ditangani dtsEmaLevelLines. */
+function dtsHmIndExtraLines() {
+  var p = dtsHmIndGet(), d = dtsHmIndData(), out = [];
+  if (p.don && d.don) {
+    out.push({ p: d.don.hi, c: '#7c3aed', d: 1, n: 'DON H4-40 atas' });
+    out.push({ p: d.don.lo, c: '#db2777', d: 1, n: 'DON H4-40 bawah' });
+  }
+  if (p.et && d.et) {
+    if (d.et.upper != null) out.push({ p: d.et.upper, c: '#ea580c', d: 1, n: 'ET upper' });
+    if (d.et.lower != null) out.push({ p: d.et.lower, c: '#ea580c', d: 1, n: 'ET lower' });
+  }
+  return out;
+}
+/* Sinkronkan chip toggle + tanda data-belum-ada; dipanggil tiap mapDraw. */
+function dtsHmIndSync() {
+  try {
+    var bar = document.getElementById('hmIndBar'); if (!bar) return;
+    var p = dtsHmIndGet(), d = dtsHmIndData();
+    var emaOk = false; try { emaOk = !!dtsEmaLast(); } catch (e) {}
+    var avail = { ema: emaOk, don: !!d.don, et: !!d.et };
+    [['ema', 'hmIndEma'], ['don', 'hmIndDon'], ['et', 'hmIndEt']].forEach(function (r) {
+      var cb = document.getElementById(r[1]); if (!cb) return;
+      cb.checked = !!p[r[0]];
+      var lab = cb.parentNode;
+      if (lab && lab.classList) {
+        lab.classList.toggle('on', !!p[r[0]]);
+        lab.classList.toggle('nodata', !!p[r[0]] && !avail[r[0]]);
+        lab.title = (p[r[0]] && !avail[r[0]]) ? 'Data belum terhubung — garis tidak digambar' : '';
+      }
+    });
+    var note = document.getElementById('hmIndNote');
+    if (note) {
+      var miss = [];
+      if (p.don && !d.don) miss.push('Donchian');
+      if (p.et && !d.et) miss.push('ET');
+      note.textContent = miss.length ? (miss.join(' + ') + ': data belum terhubung') : '';
+    }
+  } catch (e) {}
+}
+try {
+  ['hmIndEma', 'hmIndDon', 'hmIndEt'].forEach(function (id, i) {
+    var cb = document.getElementById(id); if (!cb) return;
+    cb.addEventListener('change', function () {
+      var p = dtsHmIndGet();
+      p[['ema', 'don', 'et'][i]] = !!cb.checked;
+      dtsHmIndSet(p);
+      try { if (dtsHmIndNeedNeo() && typeof dtsNeoMaybeFetch === 'function') dtsNeoMaybeFetch(); } catch (e) {}
+      try { mapDraw(); } catch (e) {}
+    });
+  });
+  dtsHmIndSync();
+} catch (e) {}
 function dtsEmaLevelLines() {   /* level EMA untuk overlay tipis di Bookmap Default */
   var last = null; try { last = dtsEmaLast(); } catch (e) { last = null; }
   if (!last) return null;
@@ -9177,6 +9277,8 @@ function dtsEmaLegendHtml(last) {
 }
 function dtsEmaLegendUpdate() {
   var el = $('emaLegend'); if (!el) return;
+  if (!dtsHmIndGet().ema) { el.style.display = 'none'; return; }
+  el.style.display = '';
   var last = null; try { last = dtsEmaLast(); } catch (e) { last = null; }
   el.innerHTML = dtsEmaLegendHtml(last);
 }
@@ -9271,9 +9373,13 @@ function dtsEntryMapData() {   /* kumpulkan input live untuk chart peta entry; n
     var lv = []; try { lv = mapLv() || []; } catch (e) { lv = []; }
     var zones = dtsEntryZones(d, lv);
     var cl = closes(cs);
-    var emas = dtsEmaSeries(cl, DTS_EMA_PERIODS);
-    var off = cs.length - candles.length, emasWin = {};
-    DTS_EMA_PERIODS.forEach(function (p) { emasWin[p] = emas[p].series.slice(off); });
+    var indP = dtsHmIndGet(), indD = dtsHmIndData();
+    var emasWin = {};
+    if (indP.ema) {
+      var emas = dtsEmaSeries(cl, DTS_EMA_PERIODS);
+      var off = cs.length - candles.length;
+      DTS_EMA_PERIODS.forEach(function (p) { emasWin[p] = emas[p].series.slice(off); });
+    }
     var live = (S.live != null) ? S.live : null, nowLbl = 'NOW';
     if (live == null && typeof SMC !== 'undefined' && SMC.hm && SMC.hm.length) { live = SMC.hm[SMC.hm.length - 1].mid; nowLbl = 'NOW~'; }
     var walls = []; try { walls = dtsEntryWalls(live); } catch (e) { walls = []; }
@@ -9303,7 +9409,7 @@ function dtsEntryMapData() {   /* kumpulkan input live untuk chart peta entry; n
         }
       }
     } catch (e) {}
-    return { candles: candles, zones: zones, lines: lv, emas: emasWin, live: live, nowLabel: nowLbl, walls: walls };
+    return { candles: candles, zones: zones, lines: lv, emas: emasWin, live: live, nowLabel: nowLbl, walls: walls, ind: { don: indP.don ? indD.don : null, et: indP.et ? indD.et : null } };
   } catch (e) { return null; }
 }
 function dtsEntryMapDraw(cv, o, fit) {   /* gambar peta entry heatmap; false bila data tak cukup. fit=true (fullscreen): rentang ikut candle+live saja supaya isi penuh — zona/level jauh terpotong, tetap tampil di tampilan normal */
@@ -9320,6 +9426,8 @@ function dtsEntryMapDraw(cv, o, fit) {   /* gambar peta entry heatmap; false bil
       (o.zones || []).forEach(function (zn) { if (zn.lo < min) min = zn.lo; if (zn.hi > max) max = zn.hi; });
       (o.lines || []).forEach(function (q) { if (isFinite(q.p)) { if (q.p < min) min = q.p; if (q.p > max) max = q.p; } });
       (o.walls || []).forEach(function (w) { if (isFinite(w.p)) { if (w.p < min) min = w.p; if (w.p > max) max = w.p; } });
+      if (o.ind && o.ind.don) { if (o.ind.don.lo < min) min = o.ind.don.lo; if (o.ind.don.hi > max) max = o.ind.don.hi; }
+      if (o.ind && o.ind.et) { if (o.ind.et.upper != null && o.ind.et.upper > max) max = o.ind.et.upper; if (o.ind.et.lower != null && o.ind.et.lower < min) min = o.ind.et.lower; }
     }
     if (o.live != null && isFinite(o.live)) { if (o.live < min) min = o.live; if (o.live > max) max = o.live; }
     if (!isFinite(min) || !isFinite(max) || max <= min) { x.restore(); return false; }
@@ -9409,6 +9517,46 @@ function dtsEntryMapDraw(cv, o, fit) {   /* gambar peta entry heatmap; false bil
       if (drew) x.stroke(); /* jangan stroke path kosong (EMA belum terdefinisi) */
     });
     x.lineWidth = 1;
+    /* 6b. label EMA kecil di ujung kanan plot (nilai terakhir seri) */
+    x.font = '700 8.5px ui-monospace,Menlo,Consolas,monospace'; x.textAlign = 'right';
+    var emaLblTaken = [];
+    DTS_EMA_PERIODS.forEach(function (per, pi) {
+      var s = o.emas && o.emas[per]; if (!s) return;
+      var vv = null; for (var qi = s.length - 1; qi >= 0; qi--) { if (s[qi] != null && isFinite(s[qi])) { vv = s[qi]; break; } }
+      if (vv == null || vv < min || vv > max) return;
+      var cy = Y(vv), tries = 0;
+      while (emaLblTaken.some(function (ty) { return Math.abs(ty - cy) < 10; }) && tries < 4) { cy += 10; tries++; }
+      if (cy < 7) cy = 7; if (cy > H - 7) cy = H - 7;
+      emaLblTaken.push(cy);
+      var tx = 'EMA' + per, tw = x.measureText(tx).width;
+      x.fillStyle = 'rgba(3,9,13,.72)'; x.fillRect(right - tw - 7, cy - 6, tw + 5, 12);
+      x.fillStyle = DTS_EMA_COLORS[pi]; x.fillText(tx, right - 4, cy + 3);
+    });
+    x.textAlign = 'left';
+    /* 6c. overlay Donchian H4-40 + ET grid (data mesin Neo, skala Y sama) */
+    if (o.ind) {
+      var indLine = function (v, col, dash, label) {
+        if (v == null || !isFinite(v) || v < min || v > max) return;
+        var y = Y(v);
+        x.strokeStyle = col; x.lineWidth = 1.4; x.setLineDash(dash);
+        x.beginPath(); x.moveTo(0, y); x.lineTo(right, y); x.stroke(); x.setLineDash([]);
+        x.font = '700 8.5px ui-monospace,Menlo,Consolas,monospace';
+        var tw = x.measureText(label).width;
+        var cy = y < 14 ? y + 9 : y - 9;
+        x.fillStyle = 'rgba(3,9,13,.78)'; x.fillRect(right - tw - 9, cy - 6, tw + 6, 12);
+        x.fillStyle = col; x.fillText(label, right - tw - 6, cy + 3);
+      };
+      if (o.ind.don) {
+        var biasTx = o.ind.don.bias > 0 ? 'LONG' : o.ind.don.bias < 0 ? 'SHORT' : 'flat';
+        indLine(o.ind.don.hi, '#a78bfa', [8, 4], 'DON atas ' + fx(o.ind.don.hi) + ' · ' + biasTx);
+        indLine(o.ind.don.lo, '#f472b6', [8, 4], 'DON bawah ' + fx(o.ind.don.lo));
+      }
+      if (o.ind.et) {
+        indLine(o.ind.et.upper, '#e2e8f0', [3, 3], 'ET upper ' + fx(o.ind.et.upper));
+        indLine(o.ind.et.lower, '#e2e8f0', [3, 6], 'ET lower ' + fx(o.ind.et.lower));
+      }
+      x.lineWidth = 1;
+    }
     /* 7. garis + tag harga terakhir */
     var lastC = all[n - 1].c, ly2 = Y(lastC);
     x.strokeStyle = 'rgba(215,230,238,.4)'; x.setLineDash([4, 4]);
@@ -9448,6 +9596,7 @@ function mapDraw(){flowDraw();var cv=g('smcHm2'),card=g('mapCard');if(!cv||!card
   var fsOn=card.classList.contains('fs'); /* fullscreen: peta entry di-fit ke candle+live supaya penuh */
   try{dtsEnsureLongTF(baseTFKey())}catch(e){}
   try{dtsEmaLegendUpdate()}catch(e){}
+  try{dtsHmIndSync();if(dtsHmIndNeedNeo()&&typeof dtsNeoMaybeFetch==='function')dtsNeoMaybeFetch()}catch(e){}
   var tag=document.querySelector('#mapCard .pn-tag');if(tag){var _tf='';try{_tf=tfLbl(baseTFKey())}catch(e){_tf=''}tag.textContent=((skin==='futuristik'||skin==='neo')?'PETA ENTRY · HEATMAP':'PETA ENTRY · LIKUIDITAS')+(_tf?' · '+_tf:'');}
   var nt0=g('flNote');if(nt0&&!hasBin){nt0.className='sig-agree idle';nt0.textContent='Orderflow Binance tidak tersedia untuk pair ini (tanpa proksi)';}
   if(!hasBin){
@@ -9465,10 +9614,10 @@ function mapDraw(){flowDraw();var cv=g('smcHm2'),card=g('mapCard');if(!cv||!card
   }
   if(skin==='futuristik'){
     var em=null;try{em=dtsEntryMapData()}catch(e){em=null}
-    if(!(em&&dtsEntryMapDraw(cv,em,fsOn))){hmDraw(cv,mapLv)} /* fail-open: data peta tak lengkap → Bookmap */
+    if(!(em&&dtsEntryMapDraw(cv,em,fsOn))){hmDraw(cv,mapLv,(dtsHmIndGet().ema?dtsEmaLevelLines():[]).concat(dtsHmIndExtraLines()))} /* fail-open: data peta tak lengkap → Bookmap */
   }else{
     var emD=null;try{emD=dtsEntryMapData()}catch(e){emD=null}
-    if(!(emD&&dtsEntryMapDraw(cv,emD,fsOn))){hmDraw(cv,mapLv,dtsEmaLevelLines());} /* Default ikut TF: peta candle dulu; gagal → Bookmap */
+    if(!(emD&&dtsEntryMapDraw(cv,emD,fsOn))){hmDraw(cv,mapLv,(dtsHmIndGet().ema?dtsEmaLevelLines():[]).concat(dtsHmIndExtraLines()));} /* Default ikut TF: peta candle dulu; gagal → Bookmap */
   }
   var n=(SMC.hm||[]).length,nt=g('mapNote');if(nt)nt.textContent=n&&S.live!=null?BIN_SYM+' · selisih '+((S.live-SMC.hm[n-1].mid)>=0?'+':'')+f2(Math.abs(S.live-SMC.hm[n-1].mid)):(n>=2?'NOW~ = mid '+BIN_SYM+' (quote OANDA tidak ada)':'')}catch(e){console.error(e)}}
 /* Chart paling bawah fullscreen (Dody 10 Des 2026): klik heatmap / tombol
