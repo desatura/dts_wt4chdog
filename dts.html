@@ -93,6 +93,7 @@ html[data-skin="neo"] #mapCard .fl-row,html[data-skin="neo"] #mapCard .lg,html[d
 html[data-skin="neo"] .sig-grid>#outLine{display:block!important}
 html[data-skin="neo"] #sigBox,html[data-skin="neo"] #smcBn{display:none!important}
 html[data-skin="neo"] #footPakem{display:none}
+html[data-skin="neo"] .wm{display:none} /* watermark fixed menimpa baris BUY globe di HP; watermark kartu tetap ada */
 html[data-skin="neo"] #guardBox,html[data-skin="neo"] #e6Box,html[data-skin="neo"] #anjingBox,html[data-skin="neo"] #knBox,html[data-skin="neo"] #donD1Box,html[data-skin="neo"] #donH1Box,html[data-skin="neo"] #dxyBox,html[data-skin="neo"] #leBox,html[data-skin="neo"] #dxAi,html[data-skin="neo"] #dxStat{display:none!important}
 #neoEnginesBox{display:none} html[data-skin="neo"] #neoEnginesBox{display:block}
 #globeCard{display:none}
@@ -144,7 +145,7 @@ footer{color:var(--mut);font-size:11px;text-align:center;padding:6px}
 .dxb h4{margin:12px 0 4px;color:var(--acc);font-size:12px}.dxb label.k{display:flex;gap:6px;align-items:center;margin:4px 0;color:var(--ink)}
 .btn{display:inline-block;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer;font-weight:700}
 .jw{overflow-x:auto}table.jt{width:100%;border-collapse:collapse;font-size:11px}.jt th,.jt td{border-bottom:1px solid var(--line);padding:3px 4px;text-align:right;white-space:nowrap}.jt th:first-child,.jt td:first-child{text-align:left}.jt a{cursor:pointer;color:var(--acc);text-decoration:underline;margin-right:4px}
-#ticker{display:flex;gap:6px;overflow-x:auto;margin:6px 0;scrollbar-width:none}#ticker::-webkit-scrollbar{display:none}
+#ticker{display:flex;gap:6px;overflow-x:auto;margin:6px 0;scrollbar-width:none}#ticker{align-items:center;font-size:11px;padding:2px 0;white-space:nowrap}.nw-lbl{flex:none;font-weight:800;letter-spacing:.5px;color:var(--acc)}.nw-line{flex:none;white-space:nowrap;cursor:pointer}.nw-sep{flex:none;opacity:.5}#ticker::-webkit-scrollbar{display:none}
 .nw{flex:0 0 auto;border:1px solid var(--line);border-left:3px solid #666;border-radius:6px;padding:4px 8px;background:var(--panel);font-size:11px;max-width:240px}.nw.nh{border-left-color:var(--red)}.nw.nm{border-left-color:var(--acc)}
 .nw .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nw .s{display:flex;justify-content:space-between;gap:8px}.nw{cursor:pointer}.nw:hover{border-color:var(--acc)}.npa{margin-top:6px;border-top:1px dashed var(--line);padding-top:6px}.npa .small{margin:2px 0;line-height:1.55}
 #newspop{position:fixed;top:12px;left:50%;transform:translateX(-50%);width:min(420px,94vw);background:var(--panel);border:2px solid var(--red);border-radius:10px;padding:12px;z-index:30;display:none}
@@ -3451,44 +3452,39 @@ function dtsNeoRender(A) {
   }
   box.style.display = '';
   var st = (typeof window !== 'undefined') ? window.dtsNeoState : null;
-  var h = '<div class="pn-h"><span class="pn-tag">MESIN NEO · PERINGKAT 1 DONCHIAN · 2 MOMENTUM · 3 EASYTRENDLINE</span><span class="pn-time">' + (st ? ageStr(st.at) + ' lalu' : 'memuat…') + '</span></div>';
+  /* Ringkas saja (Dody 14 Des 2026): peringkat + status + angka tindak.
+     Tanpa PF/penjelasan/sejarah di UI. */
+  var h = '<div class="pn-h"><span class="pn-tag">MESIN NEO</span><span class="pn-time">' + (st ? ageStr(st.at) + ' lalu' : 'memuat…') + '</span></div>';
+  function line(txt) { return '<div class="sm-why">' + txt + '</div>'; }
   if (typeof INS !== 'undefined' && INS !== 'XAU_USD') {
-    box.innerHTML = h + '<div class="sm-why">Mesin Neo hanya tervalidasi di XAUUSD — pair ini tidak bersuara ke Master.</div>'
-      + dtsNeoRow('2 · Momentum D1 long-only', 'PERINGKAT 2 · PANTAU — belum ikut Master (bobot 0)', '2,74/3,09 · n test 11, belum terbukti',
-        '<b>WAIT</b> — Momentum khusus XAU, belum diuji di pair ini. Tidak ada sinyal momentum untuk pair ini.',
-        'Donchian/ET di pair ini hanya overlay heatmap, bukan suara Master.');
+    box.innerHTML = h + line('<b>2 Momentum D1</b> · WAIT · khusus XAU')
+      + line('<span class="mut">Mesin Neo khusus XAUUSD.</span>');
     return;
   }
-  if (!st || (st.ins && typeof INS !== 'undefined' && st.ins !== INS)) { box.innerHTML = h + '<div class="sm-why">Memuat data Donchian / Momentum / DXY / EasyTrendline…</div>'; return; }
-  if (st.err) h += '<div class="sm-why"><span class="r">Data Neo gagal: ' + esc(st.err) + '</span> — mesin tidak bersuara.</div>';
-  var don = st.don, donState;
-  if (!don || !don.ok) donState = '<span class="r">Belum terhubung</span> — ' + esc(don ? don.why : 'tidak ada data') + ' · tidak bersuara';
-  else if (don.pos) donState = '<b class="' + (don.pos.dir > 0 ? 'g' : 'r') + '">' + (don.pos.dir > 0 ? 'BUY' : 'SELL') + (don.pos.fresh ? ' sinyal H4 baru' : ' posisi terbuka') + '</b> entry ' + f2(don.pos.entry) + ' · stop/trail ' + f2(don.pos.stop) + ' · tanpa TP tetap';
-  else donState = 'Flat · bias D1 ' + (don.bias > 0 ? '<b class="g">LONG</b>' : don.bias < 0 ? '<b class="r">SHORT</b>' : 'belum ada') + ' · trigger BUY close H4 &gt; ' + f2(don.trigHi) + ' · SELL &lt; ' + f2(don.trigLo);
-  h += dtsNeoRow('1 · Donchian D1-40 pelolos', 'PERINGKAT 1 · LOLOS SHARP · bobot Master 3', '2,04/2,20 · DD 2,8/4,2%', donState, 'Dua arah, kaki short impas (0,93/1,22). Bias dari channel D1-40 + EMA200; trigger entry = channel H4-40 (bukan channel D1). SL 2,5×ATR, trail Chandelier.');
-  var mom = st.mom, momState;
-  if (!mom || !mom.ok) momState = '<span class="r">Belum terhubung</span> — ' + esc(mom ? mom.why : 'tidak ada data') + ' · tidak bersuara';
-  else if (mom.buy) momState = '<b class="g">BUY — syarat long D1 terpenuhi</b> · R ' + f2(mom.R) + ' (&gt;1,5) · close D1 ' + f2(mom.close) + ' &gt; SMA100 ' + f2(mom.sma100)
-    + '<br>Ref entry ' + f2(mom.entryRef) + ' · SL ref ' + f2(mom.slRef) + ' (2,5×ATR20) · trail 3×ATR = ' + f2(mom.trail) + ' dari ekstrem · tanpa TP tetap';
-  else momState = '<b>WAIT</b> · R ' + f2(mom.R) + ' (perlu &gt;1,5) · close D1 ' + f2(mom.close) + ' vs SMA100 ' + f2(mom.sma100)
-    + ' · trigger close D1 &gt; ~' + f2(mom.trig) + ' (jarak ' + f2(mom.dist) + ') · ' + esc(mom.whyWait);
-  h += dtsNeoRow('2 · Momentum D1 long-only', 'PERINGKAT 2 · PANTAU — belum ikut Master (bobot 0)', '2,74/3,09 · n test 11, belum terbukti', momState,
-    'R=(close D1 − close 126 hari lalu)/ATR20 >1,5 + close>SMA100, bar D1 tutup saja. Short rugi PF 0,64 — tidak dipakai. Belum ikut Master: korelasi tren-long dgn Donchian + n kecil.');
-  function dxyState(v) {
-    if (!st.dxy || !st.dxy.ok) return '<span class="r">Belum terhubung</span> — ' + esc(st.dxy ? st.dxy.why : 'tidak ada data') + ' · tidak bersuara';
-    if (v.pos) return '<b class="g">BUY ' + (v.pos.fresh ? 'trigger baru' : 'posisi terbuka') + '</b> entry ' + f2(v.pos.entry) + ' · SL ' + f2(v.pos.sl) + ' · TP1 50% ' + f2(v.pos.tp1);
-    if (v.arm) return 'Ter-arm divergensi H4 · trigger close M15 &gt; fraktal (12–17 UTC) · batal close &lt; ' + f2(v.arm.xDivLow);
-    return 'Flat · menunggu divergensi H4 (DXY new high 20 + XAU gagal new low)';
+  if (!st || (st.ins && typeof INS !== 'undefined' && st.ins !== INS)) { box.innerHTML = h + line('Memuat…'); return; }
+  if (st.err) h += line('<span class="r">Data Neo gagal — mesin diam.</span>');
+  var don = st.don;
+  if (!don || !don.ok) h += line('<b>1 Donchian</b> · <span class="r">belum terhubung</span>');
+  else if (don.pos) h += line('<b>1 Donchian</b> · <b class="' + (don.pos.dir > 0 ? 'g' : 'r') + '">' + (don.pos.dir > 0 ? 'BUY' : 'SELL') + '</b> ' + f2(don.pos.entry) + ' · SL/trail ' + f2(don.pos.stop));
+  else h += line('<b>1 Donchian</b> · WAIT · bias ' + (don.bias > 0 ? '<b class="g">LONG</b>' : don.bias < 0 ? '<b class="r">SHORT</b>' : '—') + ' · BUY &gt;' + f2(don.trigHi) + ' · SELL &lt;' + f2(don.trigLo));
+  var mom = st.mom;
+  if (!mom || !mom.ok) h += line('<b>2 Momentum D1</b> · <span class="r">belum terhubung</span> · pantau');
+  else if (mom.buy) h += line('<b>2 Momentum D1</b> · <b class="g">BUY</b> · R ' + f2(mom.R) + '/1,5 · SL ' + f2(mom.slRef) + ' · trail ' + f2(mom.trail) + ' · pantau, blm ikut Master');
+  else h += line('<b>2 Momentum D1</b> · WAIT · R ' + f2(mom.R) + '/1,5 · trigger &gt;' + f2(mom.trig) + ' · pantau, blm ikut Master');
+  function dxyLine(name, v) {
+    if (!st.dxy || !st.dxy.ok) return line('<b>' + name + '</b> · <span class="r">belum terhubung</span>');
+    if (v.pos) return line('<b>' + name + '</b> · <b class="g">BUY</b> ' + f2(v.pos.entry) + ' · SL ' + f2(v.pos.sl) + ' · TP1 ' + f2(v.pos.tp1));
+    if (v.arm) return line('<b>' + name + '</b> · WAIT · ter-arm · batal &lt;' + f2(v.arm.xDivLow));
+    return line('<b>' + name + '</b> · WAIT');
   }
-  h += dtsNeoRow('Pendukung · DXY V7', 'DI LUAR 3 PERINGKAT · EDGE KECIL · BUY saja · bobot gabungan 2', '1,49/1,53', st.dxy && st.dxy.ok ? dxyState(st.dxy.v7) : dxyState(null), 'Suara pendukung Master, bukan peringkat teknik. Timing divergensi terbukti nambah di atas drift (acak ±1,06/1,07), belum signifikan 0,05.');
-  h += dtsNeoRow('Pendukung · DXY long-only', 'DI LUAR 3 PERINGKAT · EDGE KECIL · BUY saja · bobot gabungan 2', '1,67/1,24', st.dxy && st.dxy.ok ? dxyState(st.dxy.longonly) : dxyState(null), 'Sama seperti V7 + filter H1>EMA50. Satu keluarga suara dengan V7, bukan bukti independen.');
-  var et = st.et, etState;
-  if (!et || !et.ok) etState = '<span class="r">Belum terhubung</span> — ' + esc(et ? et.why : 'tidak ada data') + ' · tidak bersuara';
-  else if (et.pos) etState = '<b class="g">BUY posisi terbuka</b> entry ' + f2(et.pos.entry) + ' · stop/trail ' + f2(et.pos.stop) + ' · tanpa TP tetap';
-  else if (et.pending) etState = '<b class="g">BUY stop pending</b> ' + f2(et.pending.stopPx) + ' · SL awal ' + f2(et.pending.stopPx - 1.5 * et.pending.atrD);
-  else etState = 'Flat · upperLive ' + f2(et.upperLive) + ' · EMA50&gt;EMA200 ' + (et.emaOk ? 'ya' : 'tidak') + ' · rsiSMA ' + f2(et.rsiSma, 1) + ' (perlu &gt;46)';
-  h += dtsNeoRow('3 · EasyTrendline grid M15', 'PERINGKAT 3 · EDGE KECIL / forward-test · BUY saja · bobot Master 1', '1,49/2,02 swap-free (1,23/1,88 swap klaim)', etState, 'Bukan teknik utama. Mayoritas numpang drift emas: entry long acak exit sama PF 1,31/1,45 — timing belum terbukti. Di rezim turun panjang tidak ada kaki SELL.');
-  h += '<div class="sm-why"><span class="mut">Sumber: ' + esc(st.src || '—') + (mom && mom.ok ? ' · Momentum dari ' + mom.bars + ' bar D1 tutup' : '') + '. Deviasi browser: feed mid/fallback, fill berbasis bar bukan tick, batas hari D1 ikut feed (uji tick: sesi 22:00 UTC), seed jendela terbatas, PF swap-free. Voting Master tetap Donchian 3 · DXY 2 · EasyTrendline 1; Momentum bobot 0.</span></div>';
+  h += dxyLine('Pendukung DXY V7', st.dxy && st.dxy.ok ? st.dxy.v7 : null);
+  h += dxyLine('Pendukung DXY long', st.dxy && st.dxy.ok ? st.dxy.longonly : null);
+  var et = st.et;
+  if (!et || !et.ok) h += line('<b>3 EasyTrendline</b> · <span class="r">belum terhubung</span>');
+  else if (et.pos) h += line('<b>3 EasyTrendline</b> · <b class="g">BUY</b> ' + f2(et.pos.entry) + ' · SL/trail ' + f2(et.pos.stop));
+  else if (et.pending) h += line('<b>3 EasyTrendline</b> · <b class="g">BUY pending</b> ' + f2(et.pending.stopPx) + ' · SL ' + f2(et.pending.stopPx - 1.5 * et.pending.atrD));
+  else h += line('<b>3 EasyTrendline</b> · WAIT · trigger ~' + f2(et.upperLive));
+  h += line('<span class="mut">Master: Donchian 3 · DXY 2 · ET 1 · Momentum 0</span>');
   var key = h;
   if (box._neoKey !== key) { box.innerHTML = h; box._neoKey = key; }
 }
@@ -5816,7 +5812,7 @@ function dtsGlobeEntrySync() {
       if (M && M.dir === pair[2] && M.status !== 'ENTRY') trig = M.trigger;
       else if (g) trig = g.trigger;
       if (trig != null) {
-        nums.textContent = (M && M.status === 'WAIT_LEVEL' ? '⏳ tunggu level searah mesin · level ' : '⏳ menunggu ayunan selesai · trigger ') + f2(trig);
+        nums.textContent = (M && M.status === 'WAIT_LEVEL' ? '⏳ tunggu level · ' : '⏳ tunggu ayunan · trigger ') + f2(trig);
         tag.textContent = 'TUNGGU'; tag.style.color = '#9ca3af';
       } else {
         nums.textContent = '—'; tag.textContent = '—'; tag.style.color = '';
@@ -8449,8 +8445,8 @@ if(!all.length){var W=['https://nfs.faireconomy.media/ff_calendar_thisweek.json'
 if(!all.length){g('ticker').innerHTML='<span class="r small">⚠ kalender berita tidak terbaca (news.json / faireconomy)</span>';return}
 DX.NEWS=all.map(function(n){return{title:n.title||'-',country:n.country||'-',date:new Date(n.date),impact:String(n.impact||'Low').toUpperCase(),forecast:n.forecast||'',previous:n.previous||''}}).filter(function(n){return!isNaN(n.date.getTime())&&/^(HIGH|MEDIUM|LOW)$/.test(n.impact)}).sort(function(a,b){return a.date-b.date});checkNews()}
 function renderTicker(){var el=g('ticker'),now=Date.now();if(!g('dxNews').checked){el.innerHTML='';return}var fut=DX.NEWS.filter(function(n){return n.date.getTime()>now-72e5}),up=fut.filter(function(n){return n.impact!=='LOW'}).concat(fut.filter(function(n){return n.impact==='LOW'})).slice(0,4).sort(function(a,b){return a.date-b.date});
-if(!up.length){el.innerHTML='<span class="mut small">📰 Tidak ada berita dalam waktu dekat.</span>';return}var tx=el.scrollLeft;
-DX.TICKUP=up;el.innerHTML=up.map(function(n,ix){var m=(n.date.getTime()-now)/6e4,lv=m<0,w=lv?'LIVE':m<60?'T-'+Math.round(m)+'m':m<1440?'T-'+(m/60).toFixed(1)+'h':'T-'+(m/1440).toFixed(1)+'d',k=n.impact==='HIGH'?'nh':n.impact==='MEDIUM'?'nm':'nl';return'<div class="nw '+k+'" title="'+impI(n.impact)+' — klik untuk analisa" onclick="showNewsDetail('+ix+')"><div class="t"><b>'+esc(n.country)+'</b> '+esc(n.title)+'</div><div class="s"><span>'+wibHM(n.date.getTime())+'</span><b class="'+(lv?'r':m<60?'y':'')+'">'+w+'</b></div></div>'}).join('');if(tx>0)el.scrollLeft=tx}
+if(!up.length){el.innerHTML='<span class="nw-lbl">BERITA</span><span class="nw-line mut">tidak ada berita dekat</span>';return}var tx=el.scrollLeft;
+DX.TICKUP=up;el.innerHTML='<span class="nw-lbl">BERITA</span>'+up.map(function(n,ix){var m=(n.date.getTime()-now)/6e4,lv=m<0,w=lv?'LIVE':m<60?'T-'+Math.round(m)+'m':m<1440?'T-'+(m/60).toFixed(1)+'h':'T-'+(m/1440).toFixed(1)+'d';return'<span class="nw-line" title="'+impI(n.impact)+' — klik untuk analisa" onclick="showNewsDetail('+ix+')"><b>'+esc(n.country)+'</b> '+esc(n.title)+' '+wibHM(n.date.getTime())+' WIB · '+w+'</span>'}).join('<span class="nw-sep">•</span>');if(tx>0)el.scrollLeft=tx}
 var NP={cards:[]};
 function stopAl(){clearInterval(NT.alarm);clearTimeout(NT.stop)}
 function npTick(){NP.cards.forEach(function(c){var l=(c.t-Date.now())/1e3;c.el.querySelector('.npc').textContent=l<=0?'🔴 SEDANG RILIS':'⏳ rilis dalam '+Math.floor(l/60)+'m '+Math.floor(l%60)+'s'})}
@@ -10680,7 +10676,7 @@ html[data-skin] .dts-dir-sell{border-left-color:#ef4444}
 #ticker:has(.dts-fold-h){flex-direction:column;overflow-x:visible}
 #ticker .dts-fold-b{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
 #ticker .dts-fold-b::-webkit-scrollbar{display:none}
-#ticker .nw{background:#fffbeb;color:#1f2937}
+#ticker .nw{background:#fffbeb;color:#1f2937;min-width:150px}
 #ticker .nw .s span{color:#374151}
 #ticker .nw .s b.r{color:#b91c1c}
 #ticker .nw .s b.y{color:#92400e}
@@ -10926,9 +10922,18 @@ var SUM = {
     var key = fl ? trunc(txt(fl), 90) : '';
     return { badge: { t: curLang() === 'en' ? 'MAP' : 'PETA', c: 'b-info' }, key: key };
   },
-  /* Ticker berita: badge info + cuplikan berita terdekat */
+  /* Ticker berita: badge ikon saja (judul kartu sudah "BERITA" — jangan
+     dobel) + ringkasan per kartu berita dengan pemisah jelas, bukan
+     textContent semua chip menyatu tanpa jarak. */
   news: function (b) {
-    return { badge: { t: curLang() === 'en' ? 'NEWS' : 'BERITA', c: 'b-info' }, key: trunc(txt(b), 90) };
+    var chips = b.querySelectorAll('.nw'), parts = [];
+    for (var i = 0; i < chips.length && parts.length < 3; i++) {
+      var t = txt(chips[i].querySelector('.t'));
+      var tm = txt(chips[i].querySelector('.s span'));
+      var cd = txt(chips[i].querySelector('.s b'));
+      if (t) parts.push(t + (tm ? ' · ' + tm : '') + (cd ? ' · ' + cd : ''));
+    }
+    return { badge: { t: '📰', c: 'b-info' }, key: parts.length ? trunc(parts.join('  |  '), 110) : trunc(txt(b), 90) };
   },
   main: function (b) {
     var sms = b.querySelectorAll('.sm');
@@ -11011,7 +11016,6 @@ function srSameTfRange(b) {
 }
 
 var CARDS = [
-  { id: 'ticker', title: 'BERITA', en: 'NEWS', kind: 'news' },
   { id: 'sigCard', title: 'MASTER ENTRY', en: 'MASTER ENTRY', kind: 'main', defOpen: true },
   { id: 'guardBox', title: 'PENGAMAN PF/DD', en: 'PF/DD GUARD', kind: 'guard', defOpen: true },
   { id: 'mapCard', title: 'PETA ENTRY', en: 'ENTRY MAP', kind: 'map' },
