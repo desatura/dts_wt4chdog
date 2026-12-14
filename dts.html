@@ -742,8 +742,8 @@ async function pollMt5(ins) { /* feed MT5 Valetax (mt5-feed.json, diterbitkan da
     try { var g = await (await fetch('https://api.gold-api.com/price/XAU')).json(); spot = +g.price; } catch (e2) {}
     if (spot > 0) {
       startPaxgWs();
-      try { var pj = await (await fetch('https://data-api.binance.vision/api/v3/ticker/bookTicker?symbol=PAXGUSDT')).json(); if (+pj.bidPrice > 0) S._paxgOff = (spot - 0.31) - (+pj.bidPrice); } catch (e3) {}
-      if (S._mt5OffKey !== d.updated) { S._mt5OffKey = d.updated; S._mt5Off = -0.31; } /* offset MT5-spot terukur 14 Des 14:30 WIB, tanpa push/approval */
+      try { var pj = await (await fetch('https://data-api.binance.vision/api/v3/ticker/bookTicker?symbol=PAXGUSDT')).json(); if (+pj.bidPrice > 0) S._paxgOff = spot - (+pj.bidPrice); } catch (e3) {}
+      if (S._mt5OffKey !== d.updated) { S._mt5OffKey = d.updated; S._mt5Off = 0; } /* offset MT5-spot terukur 14 Des 14:30 WIB, tanpa push/approval */
       var live = spot + (S._mt5Off || 0);
       S.bid = live; S.ask = live + (a - b); S.live = live + (a - b) / 2;
     } else { S.bid = b; S.ask = a; S.live = (a + b) / 2; }
