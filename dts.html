@@ -739,7 +739,7 @@ async function pollMt5(ins) { /* feed MT5 Valetax (mt5-feed.json, diterbitkan da
     if (!(b > 0 && a >= b)) throw new Error('feed MT5 tidak valid');
     /* tick lancar: gerak harga spot XAU (gold-api, update detik) dijangkar ke bid MT5 terakhir */
     var spot = null;
-    try { var g = await (await fetch('https://api.gold-api.com/price/XAU?t=' + Date.now())).json(); spot = +g.price; } catch (e2) {}
+    try { var g = await (await fetch('https://api.gold-api.com/price/XAU')).json(); spot = +g.price; } catch (e2) {}
     if (spot > 0) {
       startPaxgWs();
       try { var pj = await (await fetch('https://data-api.binance.vision/api/v3/ticker/bookTicker?symbol=PAXGUSDT')).json(); if (+pj.bidPrice > 0) S._paxgOff = (spot - 0.31) - (+pj.bidPrice); } catch (e3) {}
