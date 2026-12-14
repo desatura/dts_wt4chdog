@@ -498,7 +498,8 @@ img,svg{-webkit-user-drag:none;user-drag:none}
 </div>
 <div class="grp"><div class="grp-h">Sumber Data</div>
   <div class="fld"><label for="tier">Tier</label><select id="tier">
-          <option value="oanda_worker" selected>PREMIUM · OANDA Worker</option>
+          <option value="mt5" selected>MT5 · Valetax langsung</option>
+          <option value="oanda_worker">PREMIUM · OANDA Worker</option>
           <option value="oanda_api">ELITE · OANDA API</option>
           <option value="oanda">REGULER · OANDA + Binance</option>
           <option value="binance">BINANCE · PAXG</option>
@@ -638,7 +639,7 @@ var TF_KEY = { M5: 'M5', M15: 'M15', M30: 'M30', H1: 'H1', H4: 'H4', D1: 'D' }; 
 /* ── STATE ──────────────────────────────────────────────── */
 var S = {
   running: true, gen: 0,
-  tier: localStorage.getItem('dts_tier') || 'oanda_worker',
+  tier: localStorage.getItem('dts_tier') || 'mt5',
   tfSel: localStorage.getItem('dts_tf') || 'M5',   /* pemilih TF (Dody 25 Nov 11:28): AUTO/M5/M15/M30/H1/H4/D1, default M5 */
   tfNote: '',
   env: localStorage.getItem('dts_env') || 'practice',
@@ -713,8 +714,21 @@ async function pollBinance(ins) {   /* harga live pair kripto langsung dari Bina
     S.bid = b; S.ask = a; S.live = (a + b) / 2; S.liveT = Date.now(); S.stale = false; S.priceHost = 'Binance ' + (BIN_SYM || '');
   } catch (e) { S.conn.binance = { st: 'bad', msg: 'Binance harga: ' + e.message }; }
 }
+async function pollMt5(ins) { /* feed MT5 Valetax (mt5-feed.json, diterbitkan dari terminal MT5) */
+  try {
+    var d = await (await fetch('mt5-feed.json?t=' + Date.now())).json();
+    if (ins !== INS) return;
+    var b = +d.bid, a = +d.ask;
+    if (!(b > 0 && a >= b)) throw new Error('feed MT5 tidak valid');
+    S.bid = b; S.ask = a; S.live = (a + b) / 2; S.liveT = Date.now();
+    S.stale = (Date.now() - (+d.updated || 0) > 900000);
+    S.priceHost = 'MT5 Valetax' + (S.stale ? ' (basi)' : '');
+    S._mt5Feed = d;
+  } catch (e) { S.conn.worker = { st: 'bad', msg: 'Feed MT5: ' + e.message }; }
+}
 async function pollOanda() {
   var ins = INS;
+  if (S.tier === 'mt5') return pollMt5(ins);
   if (binDirect()) return pollBinance(ins);
   if (oandaTier() === 'api' && !(S.tok && S.acc)) { S.conn.api = { st: 'bad', msg: 'ELITE · OANDA API butuh Account ID + API token.' }; return; }
   if (S.tok && S.acc) {
@@ -823,6 +837,11 @@ async function loadTF(gran, force) {
   var now = Date.now();
   if (!force && S.cacheT[gran] && now - S.cacheT[gran] < 60000 && S.candles[gran]) return S.candles[gran];
   var out = null, src = '—', pk = INS;
+  if (S.tier === 'mt5') {
+    if (!S._mt5Feed) await pollMt5(INS);
+    var mc = S._mt5Feed && S._mt5Feed.candles && S._mt5Feed.candles[gran];
+    if (mc && mc.length >= 12) { out = normCandles(mc.slice()); src = 'MT5 Valetax'; }
+  }
   if (!binDirect() && S.tok && S.acc && oandaTier() !== 'worker') {
     try { out = normCandles(await oandaApiCandles(gran, limit)); src = 'OANDA API'; S.conn.api = { st: 'ok', msg: 'candle OK' }; }
     catch (e) { S.conn.api = { st: 'bad', msg: 'OANDA API candle: ' + e.message }; }
