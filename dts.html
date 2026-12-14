@@ -720,9 +720,17 @@ async function pollMt5(ins) { /* feed MT5 Valetax (mt5-feed.json, diterbitkan da
     if (ins !== INS) return;
     var b = +d.bid, a = +d.ask;
     if (!(b > 0 && a >= b)) throw new Error('feed MT5 tidak valid');
-    S.bid = b; S.ask = a; S.live = (a + b) / 2; S.liveT = Date.now();
+    /* tick lancar: gerak harga spot XAU (gold-api, update detik) dijangkar ke bid MT5 terakhir */
+    var spot = null;
+    try { var g = await (await fetch('https://api.gold-api.com/price/XAU?t=' + Date.now())).json(); spot = +g.price; } catch (e2) {}
+    if (spot > 0) {
+      if (S._mt5OffKey !== d.updated) { S._mt5OffKey = d.updated; S._mt5Off = b - spot; }
+      var live = spot + (S._mt5Off || 0);
+      S.bid = live; S.ask = live + (a - b); S.live = live + (a - b) / 2;
+    } else { S.bid = b; S.ask = a; S.live = (a + b) / 2; }
+    S.liveT = Date.now();
     S.stale = (Date.now() - (+d.updated || 0) > 900000);
-    S.priceHost = 'MT5 Valetax' + (S.stale ? ' (basi)' : '');
+    S.priceHost = 'MT5 Valetax live' + (S.stale ? ' (jangkar basi)' : '');
     S._mt5Feed = d;
   } catch (e) { S.conn.worker = { st: 'bad', msg: 'Feed MT5: ' + e.message }; }
 }
