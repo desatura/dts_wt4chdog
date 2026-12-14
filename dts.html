@@ -7319,7 +7319,7 @@ function init() {
   /* v14 (11 Des 2026): kembali dari background → tarik harga segera, jangan tunggu interval 5 dtk */
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { tickPrice(); refreshCandles(false); } });
   window.addEventListener('pageshow', function () { tickPrice(); refreshCandles(false); });
-  setInterval(tickPrice, 5000);
+  setInterval(tickPrice, 2000);
   setInterval(function () { if (S.running) refreshCandles(false); }, 30000);
   setInterval(function () { $('clock').textContent = wib() + ' WIB'; try { updLiveStale(); } catch (e) {} try { dtsTouchTick(); } catch (e) {} }, 1000);   /* SENTUH LIVE: countdown close M15 jalan tiap detik */
 }
