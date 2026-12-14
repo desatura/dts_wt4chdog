@@ -729,8 +729,8 @@ async function pollMt5(ins) { /* feed MT5 Valetax (mt5-feed.json, diterbitkan da
       S.bid = live; S.ask = live + (a - b); S.live = live + (a - b) / 2;
     } else { S.bid = b; S.ask = a; S.live = (a + b) / 2; }
     S.liveT = Date.now();
-    S.stale = (Date.now() - (+d.updated || 0) > 900000);
-    S.priceHost = 'MT5 Valetax live' + (S.stale ? ' (jangkar basi)' : '');
+    S.stale = !(spot > 0);
+    S.priceHost = 'MT5 Valetax live';
     S._mt5Feed = d;
   } catch (e) { S.conn.worker = { st: 'bad', msg: 'Feed MT5: ' + e.message }; }
 }
