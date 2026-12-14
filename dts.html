@@ -3098,6 +3098,261 @@ function dtsNeoNewsSecond(m15, news, nowMs) {
   return state || { ok: true, state: 'no-event' };
 }
 
+/* ── Goto-Nakane R2 + Lynx + Quantum Titan V2 — PERINGKAT 5-7, PANTAU
+   (Dody 14 Des 2026 07:41 WIB). Sinyal persis generator uji TP150/SL100
+   (tp150-sl100-2026-12-14): Goto R2 PF 1,475/1,411; Lynx primer
+   1,164/1,188; Quantum V2 Lab 1,158/1,276 — profitabel, di bawah bar.
+   Exit tampil TP $15 / SL $10 dari entry, satu posisi (replay TP150).
+   Bobot Master 0 semua (belum ikut voting). */
+/* Replay exit TP150/SL100: entries [{idx,dir,entry}] di bars; SL dulu
+   bila satu bar sentuh keduanya; entry saat posisi terbuka di-skip. */
+function dtsNeoReplay1510(entries, bars, live) {
+  var open = null;
+  for (var e = 0; e < entries.length; e++) {
+    var en = entries[e];
+    if (open) {
+      var hit = null;
+      for (var i = Math.max(open.idx, 0); i < bars.length && bars[i].t < en.t; i++) {
+        var b = bars[i];
+        if (open.dir > 0) { if (b.l <= open.sl) { hit = 'SL'; break; } if (b.h >= open.tp) { hit = 'TP'; break; } }
+        else { if (b.h >= open.sl) { hit = 'SL'; break; } if (b.l <= open.tp) { hit = 'TP'; break; } }
+      }
+      if (!hit) continue; /* posisi lama belum tutup: entry ini dilewat */
+      open = null;
+    }
+    var px = en.entry != null ? en.entry : (live != null ? live : (bars.length ? bars[bars.length - 1].c : null));
+    if (!(px > 0)) continue;
+    open = { dir: en.dir, entry: px, tp: px + en.dir * 15, sl: px - en.dir * 10, idx: en.idx, t: en.t, fresh: en.entry == null };
+  }
+  if (!open) return null;
+  for (var j = Math.max(open.idx, 0); j < bars.length; j++) {
+    var bb = bars[j];
+    if (open.dir > 0) { if (bb.l <= open.sl) return null; if (bb.h >= open.tp) return null; }
+    else { if (bb.h >= open.sl) return null; if (bb.l <= open.tp) return null; }
+  }
+  return open;
+}
+/* Libur nasional Jepang (aturan resmi): tanggal tetap, Happy Monday,
+   ekuinoks (rumus baku), libur pengganti (Minggu->Senin), libur warga
+   (hari terjepit dua libur). Return array ms UTC tengah malam tanggal JST. */
+function dtsNeoJpHolidays(year) {
+  function d(m, dd) { return Date.UTC(year, m - 1, dd); }
+  function nthMon(m, n) { var t = d(m, 1), dow = new Date(t).getUTCDay(); return t + ((8 - dow) % 7 + (n - 1) * 7) * 86400000; }
+  var vernal = Math.floor(20.8431 + 0.242194 * (year - 1980) - Math.floor((year - 1980) / 4));
+  var autumnal = Math.floor(23.2488 + 0.242194 * (year - 1980) - Math.floor((year - 1980) / 4));
+  var base = [d(1, 1), nthMon(1, 2), d(2, 11), d(2, 23), d(3, vernal), d(4, 29),
+    d(5, 3), d(5, 4), d(5, 5), nthMon(7, 3), d(8, 11), nthMon(9, 3), d(9, autumnal),
+    nthMon(10, 2), d(11, 3), d(11, 23)];
+  var set = {}; base.forEach(function (t) { set[t] = 1; });
+  base.slice().forEach(function (t) { /* pengganti: libur Minggu -> Senin berikut (geser bila Senin juga libur) */
+    if (new Date(t).getUTCDay() === 0) { var u = t + 86400000; while (set[u]) u += 86400000; set[u] = 1; }
+  });
+  Object.keys(set).map(Number).forEach(function (t) { /* warga: terjepit */
+    if (set[t + 2 * 86400000] && !set[t + 86400000] && new Date(t + 86400000).getUTCDay() !== 0) set[t + 86400000] = 1;
+  });
+  return Object.keys(set).map(Number).sort(function (a, b) { return a - b; });
+}
+/* Goto-Nakane R2: hari libur Jepang BUY XAU entry 08:30 JST
+   (23:30 UTC hari sebelumnya) di open bar M5. */
+function dtsNeoGoto(m5, nowMs, live) {
+  var now = nowMs != null ? nowMs : Date.now();
+  var bars = (m5 || []).filter(function (b) { return b && isFinite(b.t) && b.c > 0; });
+  var y = new Date(now + 9 * 3600e3).getUTCFullYear();
+  var hols = dtsNeoJpHolidays(y - 1).concat(dtsNeoJpHolidays(y), dtsNeoJpHolidays(y + 1));
+  var byT = {}; bars.forEach(function (b, i) { byT[b.t] = i; });
+  var entries = [], next = null;
+  hols.forEach(function (h) {
+    var et = h - 30 * 60000; /* 08:30 JST = 23:30 UTC kemarin; h = 00:00 UTC tgl JST */
+    if (et > now) { if (next == null) next = h; return; }
+    var idx = byT[et];
+    if (idx != null) entries.push({ idx: idx, t: et, dir: 1, entry: bars[idx].o });
+  });
+  var pos = bars.length ? dtsNeoReplay1510(entries, bars, live) : null;
+  return { ok: bars.length > 0, pos: pos, nextHol: next };
+}
+/* Lynx primer: Stoch(14,3,3) M15 cross dari zona (K[i-1]<30 buy /
+   >70 sell), sesi bar buka 14:00-18:45 UTC (16-20 GMT+2), tren EMA50/200
+   H4, SL swing 4 bar M15 jarak $5-25, filter likuiditas (high/low hari
+   sebelumnya + 6 H4 + 3 H8 di antara entry dan level 1:1 -> skip),
+   entry open M15 berikut. Gating posisi asli: TP 2,5R, lock +0,1R
+   sesudah +0,7R, SL swing — dicek per bar M5, SL dulu.
+   Deviasi kausal: generator memakai bar H4/H8/D1 yang memuat bar sinyal
+   (belum tutup); di sini hanya bar yang SUDAH tutup saat sinyal diketahui. */
+function dtsNeoLynx(m15, m5, h4, nowMs, live) {
+  var now = nowMs != null ? nowMs : Date.now();
+  var bars = (m15 || []).filter(function (b) { return b && isFinite(b.t) && b.c > 0 && b.t + 900000 <= now; });
+  var b5 = (m5 || []).filter(function (b) { return b && isFinite(b.t) && b.c > 0; });
+  var bh4 = (h4 || []).filter(function (b) { return b && isFinite(b.t) && b.c > 0; });
+  if (bars.length < 60 || bh4.length < 60 || !b5.length) return { ok: false };
+  var K = [], D = [], i, j;
+  for (i = 0; i < bars.length; i++) {
+    if (i < 13) { K.push(null); continue; }
+    var hh = -Infinity, ll = Infinity;
+    for (j = i - 13; j <= i; j++) { hh = Math.max(hh, bars[j].h); ll = Math.min(ll, bars[j].l); }
+    K.push(hh > ll ? 100 * (bars[i].c - ll) / (hh - ll) : 50);
+  }
+  var Ks = K.map(function (v, ix) { return (ix >= 15 && K[ix] != null && K[ix - 1] != null && K[ix - 2] != null) ? (K[ix] + K[ix - 1] + K[ix - 2]) / 3 : null; });
+  for (i = 0; i < bars.length; i++) D.push((i >= 17 && Ks[i] != null && Ks[i - 1] != null && Ks[i - 2] != null) ? (Ks[i] + Ks[i - 1] + Ks[i - 2]) / 3 : null);
+  function ema(arr, span) { var a = 2 / (span + 1), out = [], prev = null;
+    arr.forEach(function (v) { prev = prev == null ? v : a * v + (1 - a) * prev; out.push(prev); }); return out; }
+  var e50 = ema(bh4.map(function (b) { return b.c; }), 50), e200 = ema(bh4.map(function (b) { return b.c; }), 200);
+  function agg(ms) { var out = [], cur = null;
+    bars.forEach(function (b) { var t = Math.floor(b.t / ms) * ms;
+      if (!cur || cur.t !== t) { cur = { t: t, h: b.h, l: b.l }; out.push(cur); }
+      else { cur.h = Math.max(cur.h, b.h); cur.l = Math.min(cur.l, b.l); } });
+    return out; }
+  var h8 = agg(28800000), d1u = agg(86400000);
+  function lastClosed(arr, ms, closeT) { var ans = -1;
+    for (var q = 0; q < arr.length; q++) { if (arr[q].t + ms <= closeT) ans = q; else break; } return ans; }
+  var idx5 = {}; b5.forEach(function (b, ix) { idx5[b.t] = ix; });
+  var entries = [], busyUntil = -1;
+  for (i = 18; i < bars.length; i++) {
+    if (bars[i].t < b5[0].t) continue; /* sinyal di luar jendela M5 tidak bisa diverifikasi exit-nya */
+    if (i <= busyUntil) continue;
+    if (Ks[i] == null || D[i] == null || Ks[i - 1] == null || D[i - 1] == null) continue;
+    var dir = 0;
+    if (Ks[i - 1] <= D[i - 1] && Ks[i] > D[i] && Ks[i - 1] < 30) dir = 1;
+    else if (Ks[i - 1] >= D[i - 1] && Ks[i] < D[i] && Ks[i - 1] > 70) dir = -1;
+    if (!dir) continue;
+    var hr = new Date(bars[i].t).getUTCHours();
+    if (hr < 14 || hr > 18) continue;
+    var sigClose = bars[i].t + 900000;
+    var jh4 = lastClosed(bh4, 14400000, sigClose);
+    if (jh4 < 0) continue;
+    if (dir > 0 && !(e50[jh4] > e200[jh4])) continue;
+    if (dir < 0 && !(e50[jh4] < e200[jh4])) continue;
+    var entryBar = i + 1, entryMid = entryBar < bars.length ? bars[entryBar].o : null;
+    var entryRef = entryMid != null ? entryMid : (live != null ? live : bars[i].c);
+    var entry = entryRef + dir * 0.21;
+    var slPx = dir > 0 ? Math.min(bars[i].l, bars[i - 1].l, bars[i - 2].l, bars[i - 3].l)
+                       : Math.max(bars[i].h, bars[i - 1].h, bars[i - 2].h, bars[i - 3].h);
+    var slDist = dir > 0 ? entry - slPx : slPx - entry;
+    if (slDist < 5 || slDist > 25) continue;
+    var lvl = entry + dir * slDist, blocked = false;
+    function liq(px) { return dir > 0 ? (px > entry && px <= lvl) : (px >= lvl && px < entry); }
+    var jd1 = lastClosed(d1u, 86400000, sigClose);
+    if (jd1 >= 0 && liq(dir > 0 ? d1u[jd1].h : d1u[jd1].l)) blocked = true;
+    if (!blocked) for (j = Math.max(0, jh4 - 5); j <= jh4; j++) if (liq(dir > 0 ? bh4[j].h : bh4[j].l)) { blocked = true; break; }
+    var jh8 = lastClosed(h8, 28800000, sigClose);
+    if (!blocked && jh8 >= 0) for (j = Math.max(0, jh8 - 2); j <= jh8; j++) if (liq(dir > 0 ? h8[j].h : h8[j].l)) { blocked = true; break; }
+    if (blocked) continue;
+    var eT = bars[i].t + 900000, j0 = idx5[eT];
+    entries.push({ idx: j0 != null ? j0 : b5.length, t: eT, dir: dir, entry: entryMid });
+    /* gating asli di M5 */
+    var stop = slPx, tpL = entry + dir * 2.5 * slDist, beL = entry + dir * 0.7 * slDist,
+        lockL = entry + dir * 0.1 * slDist, beOn = false, exitT = null;
+    if (j0 != null) for (j = j0; j < b5.length; j++) {
+      var b = b5[j], done = false;
+      if (dir > 0) {
+        if (b.l <= stop) done = true;
+        else if (b.h >= tpL) done = true;
+        else if (!beOn && b.h >= beL) { beOn = true; stop = lockL; if (b.l <= stop) done = true; }
+      } else {
+        if (b.h >= stop) done = true;
+        else if (b.l <= tpL) done = true;
+        else if (!beOn && b.l <= beL) { beOn = true; stop = lockL; if (b.h >= stop) done = true; }
+      }
+      if (done) { exitT = b.t; break; }
+    }
+    if (exitT == null) { busyUntil = bars.length; break; }
+    busyUntil = i;
+    while (busyUntil + 1 < bars.length && bars[busyUntil + 1].t <= exitT) busyUntil++;
+  }
+  return { ok: true, pos: dtsNeoReplay1510(entries, b5, live) };
+}
+/* Quantum Titan V2 Lab: Core A BUY saja — bar M5 menyentuh pita
+   [high D1 kemarin -1, +1], maks 1x/hari D1; Core B swing H1 24/24
+   terbaru belum tertembus — BUY cross 4,75bp di bawah swing high,
+   SELL cross 6,05bp di atas swing low. Jam: tanpa entry 22:00-23:05 UTC,
+   Jumat tanpa entry >=20:50 UTC + tutup paksa 20:55. Gating asli per
+   engine+arah (A trail $3 dari +$5, SL level-$5, TP level+$50; B SL
+   $15,01, TP buy 120bp/sell 33,4bp di luar level, BE sell +3,2bp
+   sesudah +15bp, exit candle close M5 melawan), SL dulu per bar. */
+function dtsNeoQuantum(m5, h1, d1, nowMs, live) {
+  var now = nowMs != null ? nowMs : Date.now();
+  var bars = (m5 || []).filter(function (b) { return b && isFinite(b.t) && b.c > 0 && b.t + 300000 <= now; });
+  var bh1 = (h1 || []).filter(function (b) { return b && isFinite(b.t) && b.c > 0 && b.t + 3600000 <= now; });
+  var bd1 = (d1 || []).filter(function (b) { return b && isFinite(b.t) && b.c > 0; });
+  if (bars.length < 100 || bh1.length < 60 || bd1.length < 3) return { ok: false };
+  var BP = 0.0001, swingsB = [], swingsS = [], i, j;
+  for (i = 24; i + 24 < bh1.length; i++) {
+    var isH = true, isL = true;
+    for (j = i - 24; j <= i + 24; j++) { if (j === i) continue;
+      if (bh1[j].h >= bh1[i].h && j < i) isH = false;
+      if (bh1[j].h > bh1[i].h && j > i) isH = false;
+      if (bh1[j].l <= bh1[i].l && j < i) isL = false;
+      if (bh1[j].l < bh1[i].l && j > i) isL = false;
+    }
+    var ct = bh1[i + 24].t + 3600000;
+    if (isH) swingsB.push({ level: bh1[i].h, confirmT: ct, used: false });
+    if (isL) swingsS.push({ level: bh1[i].l, confirmT: ct, used: false });
+  }
+  var candB = [], candS = [], pb = 0, ps = 0, openPos = {}, tookA = {}, entries = [];
+  function entryAllowed(t) {
+    var dt = new Date(t), hh = dt.getUTCHours() + dt.getUTCMinutes() / 60;
+    if (dt.getUTCDay() === 5 && hh >= 20 + 50 / 60) return false;
+    if (hh >= 22 && hh < 23 + 5 / 60) return false;
+    return true;
+  }
+  for (i = 0; i < bars.length; i++) {
+    var b = bars[i], dt2 = new Date(b.t), hh2 = dt2.getUTCHours() + dt2.getUTCMinutes() / 60;
+    if (dt2.getUTCDay() === 5 && hh2 >= 20 + 55 / 60) { openPos = {}; continue; }
+    while (pb < swingsB.length && swingsB[pb].confirmT <= b.t) candB.push(swingsB[pb++]);
+    while (ps < swingsS.length && swingsS[ps].confirmT <= b.t) candS.push(swingsS[ps++]);
+    while (candB.length && b.h >= candB[candB.length - 1].level) candB.pop();
+    while (candS.length && b.l <= candS[candS.length - 1].level) candS.pop();
+    Object.keys(openPos).forEach(function (key) {
+      var pos = openPos[key], done = false;
+      if (pos.eng === 'A') {
+        if (b.l <= pos.sl) done = true;
+        else if (b.h >= pos.tp) done = true;
+        else if (b.h - pos.entry >= 5) pos.sl = Math.max(pos.sl, b.h - 3);
+      } else if (pos.dir > 0) {
+        if (b.l <= pos.sl) done = true;
+        else if (b.h >= pos.tp) done = true;
+        if (!done && b.c < pos.entry) done = true;
+      } else {
+        if (b.h >= pos.sl) done = true;
+        else if (b.l <= pos.tp) { done = true; if (pos.sw) pos.sw.used = true; }
+        else if (pos.entry - b.l >= 15 * BP * pos.entry) {
+          pos.sl = Math.min(pos.sl, pos.entry - 3.2 * BP * pos.entry);
+          if (!pos.beHit) { pos.beHit = true; if (pos.sw) pos.sw.used = true; }
+        }
+        if (!done && b.c > pos.entry) done = true;
+      }
+      if (done) delete openPos[key];
+    });
+    var di = -1;
+    for (j = bd1.length - 1; j >= 0; j--) { if (bd1[j].t <= b.t) { di = j; break; } }
+    if (di < 1 || !entryAllowed(b.t)) continue;
+    var prevH = bd1[di - 1].h, nextBar = bars[i + 1] || null;
+    var ePx = nextBar ? nextBar.o : null, eT = b.t + 300000, eIdx = nextBar ? i + 1 : bars.length;
+    if (!openPos.A1 && b.l <= prevH + 1 && b.h >= prevH - 1 && !tookA[di]) {
+      tookA[di] = 1;
+      entries.push({ idx: eIdx, t: eT, dir: 1, entry: ePx });
+      openPos.A1 = { eng: 'A', dir: 1, entry: ePx != null ? ePx : b.c, sl: prevH - 5, tp: prevH + 50 };
+    }
+    if (!openPos.B1 && candB.length) {
+      var swB = candB[candB.length - 1], trigB = swB.level * (1 - 4.75 * BP);
+      if (b.h >= trigB && (i === 0 || bars[i - 1].h < trigB) && !swB.used) {
+        entries.push({ idx: eIdx, t: eT, dir: 1, entry: ePx });
+        var enB = ePx != null ? ePx : b.c;
+        openPos.B1 = { eng: 'B', dir: 1, entry: enB, sl: enB - 15.01, tp: swB.level * (1 + 120 * BP), sw: swB };
+      }
+    }
+    if (!openPos.B_1 && candS.length) {
+      var swS = candS[candS.length - 1], trigS = swS.level * (1 + 6.05 * BP);
+      if (b.l <= trigS && (i === 0 || bars[i - 1].l > trigS) && !swS.used) {
+        entries.push({ idx: eIdx, t: eT, dir: -1, entry: ePx });
+        var enS = ePx != null ? ePx : b.c;
+        openPos.B_1 = { eng: 'B', dir: -1, entry: enS, sl: enS + 15.01, tp: swS.level * (1 - 33.4 * BP), sw: swS, beHit: false };
+      }
+    }
+  }
+  entries.sort(function (a, b2) { return a.t - b2.t; });
+  return { ok: true, pos: dtsNeoReplay1510(entries, bars, live) };
+}
+
 /* Basket DXY sintetis ICE dari 6 pair M15 (sign-aware high/low). */
 var DTS_NEO_BASKET = [['EUR_USD', -0.576], ['USD_JPY', 0.136], ['GBP_USD', -0.119], ['USD_CAD', 0.091], ['USD_SEK', 0.042], ['USD_CHF', 0.036]];
 function dtsNeoBasket(series) {
@@ -3495,7 +3750,9 @@ function dtsNeoMaybeFetch(force) {
     try {
       var res = await Promise.all([
         dtsNeoXauLong('M15', 3000), dtsNeoXauLong('H4', 400), dtsNeoXauLong('D', 1000),
-        (st.ins === 'BTC_USD' ? Promise.resolve({ dxy: null, src: 'basket khusus XAU' }) : dtsNeoBasketFetch().catch(function (e) { return { dxy: null, src: 'basket gagal: ' + e.message }; }))
+        (st.ins === 'BTC_USD' ? Promise.resolve({ dxy: null, src: 'basket khusus XAU' }) : dtsNeoBasketFetch().catch(function (e) { return { dxy: null, src: 'basket gagal: ' + e.message }; })),
+        (st.ins === 'XAU_USD' ? dtsNeoXauLong('M5', 6000).catch(function () { return null; }) : Promise.resolve(null)),
+        (st.ins === 'XAU_USD' ? dtsNeoXauLong('H1', 1000).catch(function () { return null; }) : Promise.resolve(null))
       ]);
       var live = (typeof S !== 'undefined') ? S.live : null;
       st.src = 'XAU M15 ' + res[0].src + ' · H4 ' + res[1].src + ' · D1 ' + res[2].src + ' · basket ' + res[3].src;
@@ -3503,6 +3760,8 @@ function dtsNeoMaybeFetch(force) {
       st.mom = st.ins === 'XAU_USD' ? dtsNeoMomentum(res[2].bars, live) : null; /* momentum teruji XAU saja */
       st.et = dtsNeoET(res[0].bars, res[2].bars, live);
       st.m15 = st.ins === 'XAU_USD' ? res[0].bars : null; /* News Second-Move teruji XAU saja */
+      st.h4 = res[1].bars; st.d1 = res[2].bars; st.live = live;
+      st.m5 = res[4] ? res[4].bars : null; st.h1 = res[5] ? res[5].bars : null; /* Goto/Lynx/Quantum XAU saja */
       var h1 = (typeof S !== 'undefined' && S.candles && S.candles.H1) ? S.candles.H1.asc : null;
       st.dxy = res[3].dxy ? dtsNeoDxy(res[0].bars, res[3].dxy, h1, live) : { ok: false, why: res[3].src };
     } catch (e) { st.err = e.message || String(e); }
@@ -3545,6 +3804,9 @@ function dtsNeoRender(A) {
   if (typeof INS !== 'undefined' && INS !== 'XAU_USD') {
     tgt.innerHTML = h + line('<b>2 Momentum D1</b> · WAIT · khusus XAU')
       + line('<b>4 News Second-Move</b> · WAIT · khusus XAU')
+      + line('<b>5 Goto-Nakane</b> · WAIT · khusus XAU')
+      + line('<b>6 Lynx</b> · WAIT · khusus XAU')
+      + line('<b>7 Quantum Titan</b> · WAIT · khusus XAU')
       + line('<span class="mut">Mesin Neo khusus XAUUSD.</span>');
     return;
   }
@@ -3582,6 +3844,23 @@ function dtsNeoRender(A) {
   }
   else if (ns.state === 'no-event') h += line('<b>4 News Second-Move</b> · WAIT · tak ada NFP/CPI/FOMC di kalender');
   else h += line('<b>4 News Second-Move</b> · WAIT · ' + ns.kind + ' lewat, tak ada event berikut');
+  function glqLine(name, r, waitTxt) {
+    if (!r || !r.ok) return line('<b>' + name + '</b> · WAIT · data belum terhubung');
+    if (r.pos) return line('<b>' + name + '</b> · <b class="' + (r.pos.dir > 0 ? 'g' : 'r') + '">' + (r.pos.dir > 0 ? 'BUY' : 'SELL') + '</b> ' + f2(r.pos.entry) + ' · TP ' + f2(r.pos.tp) + ' · SL ' + f2(r.pos.sl));
+    return line('<b>' + name + '</b> · WAIT' + (waitTxt ? ' · ' + waitTxt : ''));
+  }
+  var gt = null, lx = null, qt = null;
+  try { gt = dtsNeoGoto(st.m5, Date.now(), st.live); } catch (e) {}
+  try { lx = dtsNeoLynx(st.m15, st.m5, st.h4, Date.now(), st.live); } catch (e) {}
+  try { qt = dtsNeoQuantum(st.m5, st.h1, st.d1, Date.now(), st.live); } catch (e) {}
+  var gtWait = '';
+  if (gt && gt.ok && gt.nextHol) {
+    var gd = new Date(gt.nextHol), MON2 = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    gtWait = 'libur Jepang berikut ' + gd.getUTCDate() + ' ' + MON2[gd.getUTCMonth()] + ' · BUY 06:30 WIB';
+  }
+  h += glqLine('5 Goto-Nakane', gt, gtWait);
+  h += glqLine('6 Lynx', lx, '');
+  h += glqLine('7 Quantum Titan', qt, '');
   h += line('<span class="mut">Master: Donchian 3 · DXY 2 · ET 1 · Momentum 0</span>');
   var key = h;
   if (box._neoKey !== key) { tgt.innerHTML = h; box._neoKey = key; }
