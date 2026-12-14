@@ -3401,6 +3401,89 @@ function dtsNeoQuantum(m5, h1, d1, nowMs, live) {
 
 /* Basket DXY sintetis ICE dari 6 pair M15 (sign-aware high/low). */
 var DTS_NEO_BASKET = [['EUR_USD', -0.576], ['USD_JPY', 0.136], ['GBP_USD', -0.119], ['USD_CAD', 0.091], ['USD_SEK', 0.042], ['USD_CHF', 0.036]];
+
+/* ── NR7/Inside-Day bracket + Momentum Silver — PERINGKAT 8-9, PANTAU
+   (Dody 15 Des 2026 05:29 WIB "yang bagus bagus kumpulin di dts.html dulu").
+   Hasil hunt-2026-12-15: NR7 PF 1,141/1,224 DD 7,7/5,3% n227/110;
+   Silver overnight PF 1,141/1,246 DD 13,9/6,6% n394/314.
+   Profitabel di bawah bar 1,2 train. Bobot Master 0, tidak voting. */
+/* NR7/ID bracket (Crabel, persis A2 hunt-akademik): setup = hari D1
+   lengkap terakhir yang range-nya tersempit 7 hari (NR7) ATAU inside
+   day (h< h kemarin & l> l kemarin). Hari berikut bracket stop di
+   high/low setup, kena duluan = entry, SL sisi lawan, TP 2R,
+   keluar akhir hari bracket. */
+function dtsNeoNR7(d1, m15, live, nowMs) {
+  var now = nowMs != null ? nowMs : Date.now();
+  var bars = (d1 || []).filter(function (b) { return b && isFinite(b.t) && b.h >= b.l && b.c > 0; });
+  if (bars.length < 8) return { ok: false };
+  var k = bars.length - 1, s = bars[k], rng = s.h - s.l;
+  var nr7 = true;
+  for (var j = 1; j <= 6; j++) if (!(rng < bars[k - j].h - bars[k - j].l)) { nr7 = false; break; }
+  var inside = s.h < bars[k - 1].h && s.l > bars[k - 1].l;
+  if (!nr7 && !inside) return { ok: true, setup: false, rng: rng, hi: s.h, lo: s.l };
+  var dayStart = s.t + 86400000; /* awal hari bracket (batas D1 halaman) */
+  if (now >= dayStart + 86400000) return { ok: true, setup: true, expired: true, hi: s.h, lo: s.l, kind: nr7 ? 'NR7' : 'Inside' };
+  var pos = null;
+  var day = (m15 || []).filter(function (b) { return b && b.t >= dayStart && b.t < dayStart + 86400000; });
+  for (var i = 0; i < day.length && !pos; i++) {
+    var b = day[i], dir = 0;
+    if (b.h >= s.h && b.l <= s.l) dir = b.c >= b.o ? 1 : -1; /* dua sisi kena satu bar: ikut arah close (aproksimasi M15) */
+    else if (b.h >= s.h) dir = 1;
+    else if (b.l <= s.l) dir = -1;
+    if (dir) {
+      var entry = dir > 0 ? s.h : s.l, sl = dir > 0 ? s.l : s.h;
+      pos = { dir: dir, entry: entry, sl: sl, tp: entry + dir * 2 * Math.abs(entry - sl), idx: i };
+    }
+  }
+  if (!pos && live != null && now >= dayStart) {
+    if (live >= s.h) pos = { dir: 1, entry: s.h, sl: s.l, tp: s.h + 2 * rng, idx: day.length };
+    else if (live <= s.l) pos = { dir: -1, entry: s.l, sl: s.h, tp: s.l - 2 * rng, idx: day.length };
+  }
+  if (pos) { /* SL/TP sudah kena sesudah trigger? SL dulu per bar */
+    for (var m = pos.idx; m < day.length; m++) {
+      var bb = day[m];
+      if (pos.dir > 0) { if (bb.l <= pos.sl) return { ok: true, setup: true, done: 'SL', hi: s.h, lo: s.l, kind: nr7 ? 'NR7' : 'Inside' }; if (bb.h >= pos.tp) return { ok: true, setup: true, done: 'TP', hi: s.h, lo: s.l, kind: nr7 ? 'NR7' : 'Inside' }; }
+      else { if (bb.h >= pos.sl) return { ok: true, setup: true, done: 'SL', hi: s.h, lo: s.l, kind: nr7 ? 'NR7' : 'Inside' }; if (bb.l <= pos.tp) return { ok: true, setup: true, done: 'TP', hi: s.h, lo: s.l, kind: nr7 ? 'NR7' : 'Inside' }; }
+    }
+    return { ok: true, setup: true, pos: pos, hi: s.h, lo: s.l, kind: nr7 ? 'NR7' : 'Inside' };
+  }
+  return { ok: true, setup: true, hi: s.h, lo: s.l, kind: nr7 ? 'NR7' : 'Inside', armed: now >= dayStart };
+}
+/* Momentum silver -> emas (persis XAG_ON_MOM hunt-crossasset): silver
+   overnight 10 jam (close <=06:55 UTC vs 10 jam sebelumnya) >+0,5%
+   BUY XAU, <-0,5% SELL, entry 07:00 UTC (14:00 WIB), SL 0,75xATR14
+   harian, TP 1,5R, keluar 21:00 UTC (04:00 WIB). Sinyal silver,
+   yang ditradingkan emas. */
+function dtsNeoSilver(xag, m15, d1, live, nowMs) {
+  var now = nowMs != null ? nowMs : Date.now();
+  var bars = (xag || []).filter(function (b) { return b && isFinite(b.t) && b.c > 0; });
+  if (bars.length < 50) return { ok: false };
+  function asof(T) { var v = null; for (var i = 0; i < bars.length; i++) { if (bars[i].t + 900000 <= T) v = bars[i].c; else break; } return v; }
+  var d = new Date(now), entryT = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 7, 0);
+  if (now >= entryT + 14 * 3600e3) entryT += 86400000; /* lewat 21:00 UTC: jendela berikut */
+  var cut = entryT - 300000, cur = asof(cut), ref = asof(cut - 10 * 3600e3);
+  if (cur == null || ref == null || !(ref > 0)) return { ok: false };
+  var chg = cur / ref - 1, dir = chg > 0.005 ? 1 : chg < -0.005 ? -1 : 0;
+  var out = { ok: true, chg: chg, dir: dir, entryT: entryT, active: now >= entryT && now < entryT + 14 * 3600e3 };
+  if (!dir || !out.active) return out;
+  /* entry XAU open bar M15 pertama >=07:00 UTC; ATR14 D1 hari-hari sebelum */
+  var xb = (m15 || []).filter(function (b) { return b && b.t >= entryT && b.t < entryT + 3600e3; });
+  var entry = xb.length ? xb[0].o : live;
+  var db = (d1 || []).filter(function (b) { return b && b.t < entryT - 86400000; });
+  if (!(entry > 0) || db.length < 15) return out;
+  var atr = dtsNeoAtrWilder(db, 14)[db.length - 1];
+  if (!(atr > 0)) return out;
+  var risk = 0.75 * atr;
+  out.pos = { dir: dir, entry: entry, sl: entry - dir * risk, tp: entry + dir * 1.5 * risk };
+  var day = (m15 || []).filter(function (b) { return b && b.t >= entryT && b.t < entryT + 14 * 3600e3; });
+  for (var i = 0; i < day.length; i++) {
+    var b = day[i];
+    if (dir > 0) { if (b.l <= out.pos.sl) { out.done = 'SL'; break; } if (b.h >= out.pos.tp) { out.done = 'TP'; break; } }
+    else { if (b.h >= out.pos.sl) { out.done = 'SL'; break; } if (b.l <= out.pos.tp) { out.done = 'TP'; break; } }
+  }
+  if (out.done) out.pos = null;
+  return out;
+}
 function dtsNeoBasket(series) {
   var maps = DTS_NEO_BASKET.map(function (p) {
     var m = {}; (series[p[0]] || []).forEach(function (b) { m[b.t] = b; }); return m;
@@ -3798,7 +3881,8 @@ function dtsNeoMaybeFetch(force) {
         dtsNeoXauLong('M15', 3000), dtsNeoXauLong('H4', 400), dtsNeoXauLong('D', 1000),
         (st.ins === 'BTC_USD' ? Promise.resolve({ dxy: null, src: 'basket khusus XAU' }) : dtsNeoBasketFetch().catch(function (e) { return { dxy: null, src: 'basket gagal: ' + e.message }; })),
         (st.ins === 'XAU_USD' ? dtsNeoXauLong('M5', 6000).catch(function () { return null; }) : Promise.resolve(null)),
-        (st.ins === 'XAU_USD' ? dtsNeoXauLong('H1', 1000).catch(function () { return null; }) : Promise.resolve(null))
+        (st.ins === 'XAU_USD' ? dtsNeoXauLong('H1', 1000).catch(function () { return null; }) : Promise.resolve(null)),
+        (st.ins === 'XAU_USD' ? dtsNeoWorkerCandles('XAG_USD', 'M15', 600).then(function (b) { return { bars: b, src: 'Worker OANDA' }; }).catch(function () { return dtsNeoYahooSeries('SI=F').then(function (b) { return { bars: b, src: 'Yahoo SI=F' }; }).catch(function () { return null; }); }) : Promise.resolve(null))
       ]);
       var live = (typeof S !== 'undefined') ? S.live : null;
       st.src = 'XAU M15 ' + res[0].src + ' · H4 ' + res[1].src + ' · D1 ' + res[2].src + ' · basket ' + res[3].src;
@@ -3808,6 +3892,7 @@ function dtsNeoMaybeFetch(force) {
       st.m15 = st.ins === 'XAU_USD' ? res[0].bars : null; /* News Second-Move teruji XAU saja */
       st.h4 = res[1].bars; st.d1 = res[2].bars; st.live = live;
       st.m5 = res[4] ? res[4].bars : null; st.h1 = res[5] ? res[5].bars : null; /* Goto/Lynx/Quantum XAU saja */
+      st.xag = res[6] ? res[6].bars : null; st.xagSrc = res[6] ? res[6].src : ''; /* Silver Momentum XAU saja */
       var h1 = (typeof S !== 'undefined' && S.candles && S.candles.H1) ? S.candles.H1.asc : null;
       st.dxy = res[3].dxy ? dtsNeoDxy(res[0].bars, res[3].dxy, h1, live) : { ok: false, why: res[3].src };
     } catch (e) { st.err = e.message || String(e); }
@@ -3853,6 +3938,8 @@ function dtsNeoRender(A) {
       + line('<b>5 Goto-Nakane</b> · WAIT · khusus XAU')
       + line('<b>6 Lynx</b> · WAIT · khusus XAU')
       + line('<b>7 Quantum Titan</b> · WAIT · khusus XAU')
+      + line('<b>8 NR7 Bracket</b> · WAIT · khusus XAU')
+      + line('<b>9 Silver Momentum</b> · WAIT · khusus XAU')
       + line('<span class="mut">Mesin Neo khusus XAUUSD.</span>');
     return;
   }
@@ -3907,6 +3994,18 @@ function dtsNeoRender(A) {
   h += glqLine('5 Goto-Nakane', gt, gtWait);
   h += glqLine('6 Lynx', lx, '');
   h += glqLine('7 Quantum Titan', qt, '');
+  var nr = null, sv = null;
+  try { nr = dtsNeoNR7(st.d1, st.m15, st.live, Date.now()); } catch (e) {}
+  try { sv = dtsNeoSilver(st.xag, st.m15, st.d1, st.live, Date.now()); } catch (e) {}
+  if (!nr || !nr.ok) h += line('<b>8 NR7 Bracket</b> · WAIT · data belum terhubung');
+  else if (nr.pos) h += line('<b>8 NR7 Bracket</b> · <b class="' + (nr.pos.dir > 0 ? 'g' : 'r') + '">' + (nr.pos.dir > 0 ? 'BUY' : 'SELL') + '</b> ' + f2(nr.pos.entry) + ' · TP ' + f2(nr.pos.tp) + ' · SL ' + f2(nr.pos.sl));
+  else if (nr.setup && nr.done) h += line('<b>8 NR7 Bracket</b> · WAIT · ' + nr.kind + ' hari ini ' + nr.done + ' kena · bracket ' + f2(nr.lo) + '–' + f2(nr.hi));
+  else if (nr.setup && !nr.expired) h += line('<b>8 NR7 Bracket</b> · WAIT · ' + nr.kind + ' · BUY &gt;' + f2(nr.hi) + ' · SELL &lt;' + f2(nr.lo));
+  else h += line('<b>8 NR7 Bracket</b> · WAIT · belum ada setup NR7/inside');
+  if (!sv || !sv.ok) h += line('<b>9 Silver Momentum</b> · WAIT · menunggu data silver');
+  else if (sv.pos) h += line('<b>9 Silver Momentum</b> · <b class="' + (sv.pos.dir > 0 ? 'g' : 'r') + '">' + (sv.pos.dir > 0 ? 'BUY' : 'SELL') + '</b> ' + f2(sv.pos.entry) + ' · TP ' + f2(sv.pos.tp) + ' · SL ' + f2(sv.pos.sl));
+  else if (sv.done) h += line('<b>9 Silver Momentum</b> · WAIT · ' + sv.done + ' kena · silver overnight ' + (sv.chg >= 0 ? '+' : '') + (sv.chg * 100).toFixed(2) + '%');
+  else h += line('<b>9 Silver Momentum</b> · WAIT · silver overnight ' + (sv.chg >= 0 ? '+' : '') + (sv.chg * 100).toFixed(2) + '% · perlu ±0,50% · entry 14:00 WIB');
   h += line('<span class="mut">Master: Donchian 3 · DXY 2 · ET 1 · Momentum 0</span>');
   var key = h;
   if (box._neoKey !== key) { tgt.innerHTML = h; box._neoKey = key; }
