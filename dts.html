@@ -714,6 +714,23 @@ async function pollBinance(ins) {   /* harga live pair kripto langsung dari Bina
     S.bid = b; S.ask = a; S.live = (a + b) / 2; S.liveT = Date.now(); S.stale = false; S.priceHost = 'Binance ' + (BIN_SYM || '');
   } catch (e) { S.conn.binance = { st: 'bad', msg: 'Binance harga: ' + e.message }; }
 }
+function startPaxgWs(){ /* tick websocket beneran: gerak PAXG, level dijangkar spot XAU */
+  if (S._paxgWs) return;
+  try {
+    var ws = new WebSocket('wss://stream.binance.com:9443/ws/paxgusdt@bookTicker');
+    S._paxgWs = ws;
+    ws.onmessage = function(ev){
+      if (S.tier !== 'mt5' || S._paxgOff == null) return;
+      var j = JSON.parse(ev.data), b = +j.b, a = +j.a;
+      if (!(b > 0)) return;
+      S.bid = b + S._paxgOff; S.ask = a + S._paxgOff; S.live = (S.bid + S.ask) / 2;
+      S.liveT = Date.now(); S.stale = false; S.priceHost = 'MT5 Valetax live';
+      try { $('livePx').textContent = f2(S.live); $('liveBidAsk').textContent = 'bid ' + f2(S.bid) + ' / ask ' + f2(S.ask); updOlPx(S.live); } catch(e) {}
+    };
+    ws.onclose = function(){ S._paxgWs = null; setTimeout(startPaxgWs, 3000); };
+    ws.onerror = function(){ try { ws.close(); } catch(e) {} };
+  } catch(e) {}
+}
 async function pollMt5(ins) { /* feed MT5 Valetax (mt5-feed.json, diterbitkan dari terminal MT5) */
   try {
     var d = await (await fetch('mt5-feed.json?t=' + Date.now())).json();
@@ -724,6 +741,8 @@ async function pollMt5(ins) { /* feed MT5 Valetax (mt5-feed.json, diterbitkan da
     var spot = null;
     try { var g = await (await fetch('https://api.gold-api.com/price/XAU?t=' + Date.now())).json(); spot = +g.price; } catch (e2) {}
     if (spot > 0) {
+      startPaxgWs();
+      try { var pj = await (await fetch('https://data-api.binance.vision/api/v3/ticker/bookTicker?symbol=PAXGUSDT')).json(); if (+pj.bidPrice > 0) S._paxgOff = (spot - 0.31) - (+pj.bidPrice); } catch (e3) {}
       if (S._mt5OffKey !== d.updated) { S._mt5OffKey = d.updated; S._mt5Off = -0.31; } /* offset MT5-spot terukur 14 Des 14:30 WIB, tanpa push/approval */
       var live = spot + (S._mt5Off || 0);
       S.bid = live; S.ask = live + (a - b); S.live = live + (a - b) / 2;
