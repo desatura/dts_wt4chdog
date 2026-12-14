@@ -3021,6 +3021,83 @@ function dtsNeoMomentum(d1, live, nowMs) {
     whyWait: buy ? '' : (R <= 1.5 && close <= sma ? 'R belum >1,5 dan close di bawah SMA100' : R <= 1.5 ? 'R belum >1,5' : 'close di bawah SMA100') };
 }
 
+/* News Second-Move — PERINGKAT 4, PANTAU (Dody 14 Des 2026 07:26 WIB).
+   Definisi yang lolos uji TP100pip/SL50pip (round49, PF 3,545/1,639):
+   XAUUSD M15, event NFP/CPI/FOMC (keputusan Fed) saja; tandai high/low
+   candle M15 berisi rilis; bila salah satu 4 candle M15 berikutnya CLOSE
+   di atas high rilis = BUY, di bawah low rilis = SELL (trigger pertama);
+   entry = close candle pemicu, TP entry ±$10, SL entry ∓$5.
+   Event dari kalender halaman (DX.NEWS), candle M15 feed halaman.
+   Bobot Master 0 (belum ikut voting). */
+function dtsNeoNewsSecond(m15, news, nowMs) {
+  var now = nowMs != null ? nowMs : Date.now();
+  if (!news || !news.length) return { ok: false, state: 'no-cal' };
+  var byT = {};
+  news.forEach(function (n) {
+    if (!n || String(n.country || '').toUpperCase() !== 'USD') return;
+    var t = n.date instanceof Date ? n.date.getTime() : Date.parse(n.date);
+    if (!isFinite(t)) return;
+    var u = String(n.title || '').toUpperCase(), kind = null, prio = 0;
+    if (/ADP|SPEAKS|MINUTES|PRESS CONFERENCE|MEMBER/.test(u)) return;
+    if (/NON-?FARM|NFP/.test(u)) { kind = 'NFP'; prio = 3; }
+    else if (/\bCPI\b/.test(u)) { kind = 'CPI'; prio = /CORE/.test(u) ? 1 : 3; }
+    else if (/FEDERAL FUNDS/.test(u)) { kind = 'FOMC'; prio = 3; }
+    else if (/FOMC STATEMENT/.test(u)) { kind = 'FOMC'; prio = 2; }
+    if (!kind) return;
+    if (!byT[t] || byT[t].prio < prio) byT[t] = { t: t, kind: kind, prio: prio };
+  });
+  var evs = Object.keys(byT).map(function (k) { return byT[k]; }).sort(function (a, b) { return a.t - b.t; });
+  if (!evs.length) return { ok: true, state: 'no-event' };
+  var bars = (m15 || []).filter(function (b) { return b && isFinite(b.t) && b.c > 0; });
+  var M15 = 900000, state = null, open = null;
+  function scanHit(pos, untilT) {
+    for (var i = pos.trigIdx + 1; i < bars.length; i++) {
+      var b = bars[i]; if (b.t > untilT) break;
+      if (pos.dir > 0) { if (b.l <= pos.sl) return 'SL'; if (b.h >= pos.tp) return 'TP'; }
+      else { if (b.h >= pos.sl) return 'SL'; if (b.l <= pos.tp) return 'TP'; }
+    }
+    return null;
+  }
+  for (var e = 0; e < evs.length; e++) {
+    var ev = evs[e];
+    if (ev.t > now) {
+      if (!open && (!state || state.state === 'expired' || state.state === 'closed'))
+        state = { ok: true, state: 'next', kind: ev.kind, evT: ev.t };
+      break;
+    }
+    if (open) {
+      var hit0 = scanHit(open, ev.t);
+      if (hit0) { state = { ok: true, state: 'closed', kind: open.kind, evT: open.evT, hit: hit0 }; open = null; }
+      else continue; /* posisi masih terbuka: event ini dilewat */
+    }
+    var ri = -1;
+    for (var i = bars.length - 1; i >= 0; i--) { if (bars[i].t <= ev.t && ev.t < bars[i].t + M15) { ri = i; break; } if (bars[i].t + M15 <= ev.t) break; }
+    if (ri < 0) { state = { ok: true, state: 'no-bars', kind: ev.kind, evT: ev.t }; continue; }
+    var rel = bars[ri];
+    if (rel.t + M15 > now) { state = { ok: true, state: 'release-running', kind: ev.kind, evT: ev.t }; continue; }
+    var trig = null, closedWin = 0;
+    for (var k = 1; k <= 4; k++) {
+      var b = bars[ri + k];
+      if (!b || b.t + M15 > now) break;
+      closedWin++;
+      if (b.c > rel.h) { trig = { dir: 1, idx: ri + k, entry: b.c }; break; }
+      if (b.c < rel.l) { trig = { dir: -1, idx: ri + k, entry: b.c }; break; }
+    }
+    if (!trig) {
+      state = closedWin >= 4
+        ? { ok: true, state: 'expired', kind: ev.kind, evT: ev.t }
+        : { ok: true, state: 'window', kind: ev.kind, evT: ev.t, hi: rel.h, lo: rel.l };
+      continue;
+    }
+    open = { kind: ev.kind, evT: ev.t, dir: trig.dir, trigIdx: trig.idx, entry: trig.entry,
+      tp: trig.entry + trig.dir * 10, sl: trig.entry - trig.dir * 5 };
+    var hit = scanHit(open, now);
+    if (hit) { state = { ok: true, state: 'closed', kind: ev.kind, evT: ev.t, hit: hit }; open = null; }
+    else state = { ok: true, state: 'active', kind: open.kind, evT: open.evT, dir: open.dir, entry: open.entry, tp: open.tp, sl: open.sl };
+  }
+  return state || { ok: true, state: 'no-event' };
+}
+
 /* Basket DXY sintetis ICE dari 6 pair M15 (sign-aware high/low). */
 var DTS_NEO_BASKET = [['EUR_USD', -0.576], ['USD_JPY', 0.136], ['GBP_USD', -0.119], ['USD_CAD', 0.091], ['USD_SEK', 0.042], ['USD_CHF', 0.036]];
 function dtsNeoBasket(series) {
@@ -3425,6 +3502,7 @@ function dtsNeoMaybeFetch(force) {
       st.don = dtsNeoDonchian(res[1].bars, res[2].bars, live);
       st.mom = st.ins === 'XAU_USD' ? dtsNeoMomentum(res[2].bars, live) : null; /* momentum teruji XAU saja */
       st.et = dtsNeoET(res[0].bars, res[2].bars, live);
+      st.m15 = st.ins === 'XAU_USD' ? res[0].bars : null; /* News Second-Move teruji XAU saja */
       var h1 = (typeof S !== 'undefined' && S.candles && S.candles.H1) ? S.candles.H1.asc : null;
       st.dxy = res[3].dxy ? dtsNeoDxy(res[0].bars, res[3].dxy, h1, live) : { ok: false, why: res[3].src };
     } catch (e) { st.err = e.message || String(e); }
@@ -3466,6 +3544,7 @@ function dtsNeoRender(A) {
   function line(txt) { return '<div class="sm-why">' + txt + '</div>'; }
   if (typeof INS !== 'undefined' && INS !== 'XAU_USD') {
     tgt.innerHTML = h + line('<b>2 Momentum D1</b> · WAIT · khusus XAU')
+      + line('<b>4 News Second-Move</b> · WAIT · khusus XAU')
       + line('<span class="mut">Mesin Neo khusus XAUUSD.</span>');
     return;
   }
@@ -3492,6 +3571,17 @@ function dtsNeoRender(A) {
   else if (et.pos) h += line('<b>3 EasyTrendline</b> · <b class="g">BUY</b> ' + f2(et.pos.entry) + ' · SL/trail ' + f2(et.pos.stop));
   else if (et.pending) h += line('<b>3 EasyTrendline</b> · <b class="g">BUY pending</b> ' + f2(et.pending.stopPx) + ' · SL ' + f2(et.pending.stopPx - 1.5 * et.pending.atrD));
   else h += line('<b>3 EasyTrendline</b> · WAIT · trigger ~' + f2(et.upperLive));
+  var ns = dtsNeoNewsSecond(st.m15, (typeof window !== 'undefined') ? window.dtsNewsCal : null, Date.now()); /* kalender diekspos fetchNews (DX di dalam IIFE) */
+  if (!ns || ns.state === 'no-cal') h += line('<b>4 News Second-Move</b> · WAIT · kalender belum terhubung');
+  else if (ns.state === 'active') h += line('<b>4 News Second-Move</b> · <b class="' + (ns.dir > 0 ? 'g' : 'r') + '">' + (ns.dir > 0 ? 'BUY' : 'SELL') + '</b> ' + f2(ns.entry) + ' · TP ' + f2(ns.tp) + ' · SL ' + f2(ns.sl));
+  else if (ns.state === 'window') h += line('<b>4 News Second-Move</b> · WAIT · ' + ns.kind + ' · BUY &gt;' + f2(ns.hi) + ' · SELL &lt;' + f2(ns.lo));
+  else if (ns.state === 'release-running') h += line('<b>4 News Second-Move</b> · WAIT · ' + ns.kind + ' rilis, candle berjalan');
+  else if (ns.state === 'next') {
+    var nd = new Date(ns.evT + 7 * 3600e3), MON = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    h += line('<b>4 News Second-Move</b> · WAIT · event berikut ' + ns.kind + ' ' + nd.getUTCDate() + ' ' + MON[nd.getUTCMonth()] + ' ' + wibHM(ns.evT) + ' WIB');
+  }
+  else if (ns.state === 'no-event') h += line('<b>4 News Second-Move</b> · WAIT · tak ada NFP/CPI/FOMC di kalender');
+  else h += line('<b>4 News Second-Move</b> · WAIT · ' + ns.kind + ' lewat, tak ada event berikut');
   h += line('<span class="mut">Master: Donchian 3 · DXY 2 · ET 1 · Momentum 0</span>');
   var key = h;
   if (box._neoKey !== key) { tgt.innerHTML = h; box._neoKey = key; }
@@ -8457,7 +8547,7 @@ async function fetchNews(){/* kartu news selalu tampil semua skin; toggle dxNews
 for(i=0;i<L.length;i++){try{r=await tFetch(L[i]+'?t='+Date.now(),6000);if(r.ok){d=await r.json();if(Array.isArray(d))all=all.concat(d)}}catch(e){}}
 if(!all.length){var W=['https://nfs.faireconomy.media/ff_calendar_thisweek.json','https://nfs.faireconomy.media/ff_calendar_nextweek.json'];for(i=0;i<W.length;i++){try{r=await workerFetch(W[i],8000);d=(r&&typeof r.json==='function')?await r.json():r;if(Array.isArray(d))all=all.concat(d)}catch(e){}}}
 if(!all.length){g('ticker').innerHTML='<span class="r small">⚠ kalender berita tidak terbaca (news.json / faireconomy)</span>';return}
-DX.NEWS=all.map(function(n){return{title:n.title||'-',country:n.country||'-',date:new Date(n.date),impact:String(n.impact||'Low').toUpperCase(),forecast:n.forecast||'',previous:n.previous||''}}).filter(function(n){return!isNaN(n.date.getTime())&&/^(HIGH|MEDIUM|LOW)$/.test(n.impact)}).sort(function(a,b){return a.date-b.date});checkNews()}
+DX.NEWS=all.map(function(n){return{title:n.title||'-',country:n.country||'-',date:new Date(n.date),impact:String(n.impact||'Low').toUpperCase(),forecast:n.forecast||'',previous:n.previous||''}}).filter(function(n){return!isNaN(n.date.getTime())&&/^(HIGH|MEDIUM|LOW)$/.test(n.impact)}).sort(function(a,b){return a.date-b.date});window.dtsNewsCal=DX.NEWS;checkNews();try{if(typeof dtsNeoRender==='function')dtsNeoRender(typeof S!=='undefined'?S.analysis:null)}catch(e){}}
 function renderTicker(){var el=g('ticker'),now=Date.now();var fut=DX.NEWS.filter(function(n){return n.date.getTime()>now-72e5}),up=fut.filter(function(n){return n.impact!=='LOW'}).concat(fut.filter(function(n){return n.impact==='LOW'})).slice(0,4).sort(function(a,b){return a.date-b.date});
 if(!up.length){DX.TICKUP=[];el.innerHTML='<span class="nw-line nw-empty mut">📰 Tidak ada berita dalam waktu dekat.</span>';return}var tx=el.scrollLeft;
 DX.TICKUP=up;el.innerHTML=up.map(function(n,ix){var m=(n.date.getTime()-now)/6e4,w=m<0?'LIVE':m<60?'T-'+Math.round(m)+'m':m<1440?'T-'+(m/60).toFixed(1)+'h':'T-'+(m/1440).toFixed(1)+'d',cls=n.impact==='HIGH'?' nh':n.impact==='MEDIUM'?' nm':'',cc=n.impact==='HIGH'?'r':n.impact==='MEDIUM'?'y':'mut';return'<div class="nw'+cls+'" title="'+impI(n.impact)+' — klik untuk analisa" onclick="showNewsDetail('+ix+')"><div class="t"><b>'+esc(n.country)+'</b> '+esc(n.title)+'</div><div class="s"><span>'+wibHM(n.date.getTime())+'</span><b class="'+cc+'">'+w+'</b></div></div>'}).join('');if(tx>0)el.scrollLeft=tx}
