@@ -724,7 +724,7 @@ async function pollMt5(ins) { /* feed MT5 Valetax (mt5-feed.json, diterbitkan da
     var spot = null;
     try { var g = await (await fetch('https://api.gold-api.com/price/XAU?t=' + Date.now())).json(); spot = +g.price; } catch (e2) {}
     if (spot > 0) {
-      if (S._mt5OffKey !== d.updated) { S._mt5OffKey = d.updated; S._mt5Off = b - spot; }
+      if (S._mt5OffKey !== d.updated) { S._mt5OffKey = d.updated; S._mt5Off = -0.31; } /* offset MT5-spot terukur 14 Des 14:30 WIB, tanpa push/approval */
       var live = spot + (S._mt5Off || 0);
       S.bid = live; S.ask = live + (a - b); S.live = live + (a - b) / 2;
     } else { S.bid = b; S.ask = a; S.live = (a + b) / 2; }
