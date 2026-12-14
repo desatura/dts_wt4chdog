@@ -733,7 +733,7 @@ function startPaxgWs(){ /* tick websocket beneran: gerak PAXG, level dijangkar s
 }
 async function pollMt5(ins) { /* feed MT5 Valetax (mt5-feed.json, diterbitkan dari terminal MT5) */
   try {
-    var d = await (await fetch('mt5-feed.json?t=' + Date.now())).json();
+    var d = await (await fetch('https://desatura.github.io/dts_wt4chdog/mt5-feed.json?t=' + Date.now())).json();
     if (ins !== INS) return;
     var b = +d.bid, a = +d.ask;
     if (!(b > 0 && a >= b)) throw new Error('feed MT5 tidak valid');
