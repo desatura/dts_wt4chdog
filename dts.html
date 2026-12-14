@@ -639,7 +639,7 @@ var TF_KEY = { M5: 'M5', M15: 'M15', M30: 'M30', H1: 'H1', H4: 'H4', D1: 'D' }; 
 /* ── STATE ──────────────────────────────────────────────── */
 var S = {
   running: true, gen: 0,
-  tier: localStorage.getItem('dts_tier') || 'mt5',
+  tier: (function(){ try{ if(!localStorage.getItem('dts_tier_mt5_v1')){ localStorage.setItem('dts_tier_mt5_v1','1'); localStorage.setItem('dts_tier','mt5'); } }catch(e){} return localStorage.getItem('dts_tier') || 'mt5'; })(),
   tfSel: localStorage.getItem('dts_tf') || 'M5',   /* pemilih TF (Dody 25 Nov 11:28): AUTO/M5/M15/M30/H1/H4/D1, default M5 */
   tfNote: '',
   env: localStorage.getItem('dts_env') || 'practice',
