@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#f59e0b">
 <meta name="mobile-web-app-capable" content="yes">
@@ -639,7 +641,7 @@ var TF_KEY = { M5: 'M5', M15: 'M15', M30: 'M30', H1: 'H1', H4: 'H4', D1: 'D' }; 
 /* ── STATE ──────────────────────────────────────────────── */
 var S = {
   running: true, gen: 0,
-  tier: (function(){ try{ if(!localStorage.getItem('dts_tier_mt5_v1')){ localStorage.setItem('dts_tier_mt5_v1','1'); localStorage.setItem('dts_tier','mt5'); } }catch(e){} return localStorage.getItem('dts_tier') || 'mt5'; })(),
+  tier: (function(){ try{ if(!localStorage.getItem('dts_tier_mt5_v2')){ localStorage.setItem('dts_tier_mt5_v2','1'); localStorage.setItem('dts_tier','mt5'); } }catch(e){} return localStorage.getItem('dts_tier') || 'mt5'; })(),
   tfSel: localStorage.getItem('dts_tf') || 'M5',   /* pemilih TF (Dody 25 Nov 11:28): AUTO/M5/M15/M30/H1/H4/D1, default M5 */
   tfNote: '',
   env: localStorage.getItem('dts_env') || 'practice',
@@ -720,12 +722,22 @@ function startPaxgWs(){ /* tick websocket beneran: gerak PAXG, level dijangkar s
     var ws = new WebSocket('wss://data-stream.binance.vision/ws/paxgusdt@bookTicker');
     S._paxgWs = ws;
     ws.onmessage = function(ev){
-      if (S.tier !== 'mt5' || S._paxgOff == null) return;
-      if (S._mt5Mqtt && Date.now() - S._mt5Mqtt.updated < 150000) return; /* MT5 segar menang */
+      if (S.tier !== 'mt5') return;
       var j = JSON.parse(ev.data), b = +j.b, a = +j.a;
       if (!(b > 0)) return;
-      S.bid = b + S._paxgOff; S.ask = a + S._paxgOff; S.live = (S.bid + S.ask) / 2;
-      S.liveT = Date.now(); S.stale = false; S.priceHost = 'Spot XAU live';
+      S._paxgBid = b; S._paxgAsk = a; S._paxgTickT = Date.now();
+      if (S._mt5Mqtt && Date.now() - S._mt5Mqtt.updated < 360000) {
+        /* MT5 segar = jangkar level; gerak antar-menit ikut PAXG sejak publish MT5 itu.
+           Tanpa ini harga diam 60 dtk lalu loncat (keluhan Dody 15 Des 12:06). */
+        if (S._mt5AnchorPaxg == null) S._mt5AnchorPaxg = b;
+        var dlt = Math.max(-5, Math.min(5, b - S._mt5AnchorPaxg));
+        S.bid = S._mt5Mqtt.bid + dlt; S.ask = S._mt5Mqtt.ask + dlt; S.live = (S.bid + S.ask) / 2;
+        S.liveT = Date.now(); S.stale = false; S.priceHost = 'MT5 Valetax · update per menit';
+      } else {
+        if (S._paxgOff == null) return;
+        S.bid = b + S._paxgOff; S.ask = a + S._paxgOff; S.live = (S.bid + S.ask) / 2;
+        S.liveT = Date.now(); S.stale = false; S.priceHost = 'Spot XAU live';
+      }
       try { $('livePx').textContent = f2(S.live); $('liveBidAsk').textContent = 'bid ' + f2(S.bid) + ' / ask ' + f2(S.ask); updOlPx(S.live); } catch(e) {}
     };
     ws.onclose = function(){ S._paxgWs = null; setTimeout(startPaxgWs, 3000); };
@@ -746,39 +758,61 @@ function startMt5Mqtt() {
       var o = new Uint8Array(1 + len.length + body.length); o[0] = type; o.set(len, 1); o.set(body, 1 + len.length); return o;
     }
     function cat() { var t = 0, i; for (i = 0; i < arguments.length; i++) t += arguments[i].length; var o = new Uint8Array(t), p = 0; for (i = 0; i < arguments.length; i++) { o.set(arguments[i], p); p += arguments[i].length; } return o; }
+    var pingT = null, dogT = null;
     ws.onopen = function() {
       var vh = cat(encStr('MQTT'), new Uint8Array([4, 2, 0, 60]));
       ws.send(packet(0x10, cat(vh, encStr('desatura-dts-' + Math.random().toString(36).slice(2, 10)))));
+      /* keepalive 60 dtk: tanpa PINGREQ broker memutus ~90 dtk */
+      pingT = setInterval(function(){ try { ws.send(new Uint8Array([0xc0, 0])); } catch(e) {} }, 30000);
+      /* watchdog: tidak ada payload MT5 25 dtk sesudah connect -> sambung ulang */
+      dogT = setTimeout(function(){ if (!S._mt5Mqtt || Date.now() - S._mt5Mqtt.updated > 150000) { try { ws.close(); } catch(e) {} } }, 25000);
     };
     ws.onmessage = function(ev) {
-      var b = new Uint8Array(ev.data), type = b[0] >> 4;
-      if (type === 2) { /* CONNACK -> SUBSCRIBE QoS0 */
-        ws.send(packet(0x82, cat(new Uint8Array([0, 1]), encStr(MT5_MQTT_TOPIC), new Uint8Array([0]))));
-        return;
+      var b = new Uint8Array(ev.data), off = 0;
+      while (off < b.length) { /* satu frame WS bisa memuat >1 paket MQTT */
+        var type = b[off] >> 4, flags = b[off] & 15, i = off + 1, mult = 1, len = 0;
+        do { len += (b[i] & 127) * mult; mult *= 128; } while (b[i++] & 128);
+        var end = i + len;
+        if (type === 2) { /* CONNACK -> SUBSCRIBE QoS1 (publish QoS1, jangan turun QoS0) */
+          ws.send(packet(0x82, cat(new Uint8Array([0, 1]), encStr(MT5_MQTT_TOPIC), new Uint8Array([1]))));
+        } else if (type === 3) {
+          var tlen = (b[i] << 8) | b[i + 1], po = i + 2 + tlen;
+          if (((flags >> 1) & 3) > 0) { /* QoS1: packet id 2 byte sebelum payload + PUBACK */
+            var pid = (b[po] << 8) | b[po + 1]; po += 2;
+            try { ws.send(new Uint8Array([0x40, 2, pid >> 8, pid & 255])); } catch(e) {}
+          }
+          try {
+            var j = JSON.parse(new TextDecoder().decode(b.slice(po, end)));
+            if (+j.bid > 0 && +j.ask >= +j.bid) {
+              var upd = (+j.updated > 1e12 ? +j.updated : +j.updated * 1000);
+              if (!S._mt5Mqtt || upd > S._mt5Mqtt.updated) {
+                S._mt5Mqtt = { bid: +j.bid, ask: +j.ask, updated: upd };
+                S._mt5AnchorPaxg = (S._paxgBid > 0 ? S._paxgBid : null);
+                if (S._paxgBid > 0) { /* kalibrasi offset fallback dari MT5 asli, bukan seed basi */
+                  S._paxgOff = +j.bid - S._paxgBid;
+                  try { localStorage.setItem('dts_paxg_off', String(S._paxgOff)); } catch(e) {}
+                }
+              }
+            }
+          } catch (e) {}
+        }
+        off = end;
       }
-      if (type !== 3) return;
-      var i = 1, mult = 1, len = 0;
-      do { len += (b[i] & 127) * mult; mult *= 128; } while (b[i++] & 128);
-      var tlen = (b[i] << 8) | b[i + 1];
-      var payload = new TextDecoder().decode(b.slice(i + 2 + tlen, i + len));
-      try {
-        var j = JSON.parse(payload);
-        if (+j.bid > 0 && +j.ask >= +j.bid) S._mt5Mqtt = { bid: +j.bid, ask: +j.ask, updated: (+j.updated > 1e12 ? +j.updated : +j.updated * 1000) };
-      } catch (e) {}
     };
-    ws.onclose = function() { S._mt5Ws = null; setTimeout(startMt5Mqtt, 5000); };
+    ws.onclose = function() { if (pingT) clearInterval(pingT); if (dogT) clearTimeout(dogT); S._mt5Ws = null; setTimeout(startMt5Mqtt, 3000); };
     ws.onerror = function() { try { ws.close(); } catch (e) {} };
   } catch (e) {}
 }
-async function pollMt5(ins) { /* MT5 Valetax per menit via MQTT retained bila segar <2,5 mnt; selain itu PAXG + offset spot.
+async function pollMt5(ins) { /* MT5 Valetax per menit via MQTT retained bila jangkar <6 mnt, gerak PAXG; selain itu PAXG + offset spot.
    Perbaikan 15 Des 2026: feed basi tidak memaku harga; sampel spot loncat >$3 ditolak; OANDA 401 tidak dipakai. */
   try {
-    startMt5Mqtt();
-    if (S._mt5Mqtt && Date.now() - S._mt5Mqtt.updated < 150000) { /* MT5 Valetax per menit, segar <2,5 mnt */
-      S.bid = S._mt5Mqtt.bid; S.ask = S._mt5Mqtt.ask; S.live = (S.bid + S.ask) / 2;
-      S.liveT = S._mt5Mqtt.updated; S.stale = false;
+    startMt5Mqtt(); startPaxgWs();
+    if (S._mt5Mqtt && Date.now() - S._mt5Mqtt.updated < 360000) { /* MT5 Valetax per menit, jangkar <6 mnt, gerak PAXG */
+      var dlt2 = (S._paxgBid > 0 && S._mt5AnchorPaxg != null) ? Math.max(-5, Math.min(5, S._paxgBid - S._mt5AnchorPaxg)) : 0;
+      S.bid = S._mt5Mqtt.bid + dlt2; S.ask = S._mt5Mqtt.ask + dlt2; S.live = (S.bid + S.ask) / 2;
+      S.liveT = Date.now(); S.stale = false;
       S.priceHost = 'MT5 Valetax · update per menit';
-      S.conn.worker = { st: 'ok', msg: 'harga MT5 Valetax XAUUSD.vxc, update per menit' };
+      S.conn.worker = { st: 'ok', msg: 'MT5 Valetax XAUUSD.vxc umur ' + Math.round((Date.now() - S._mt5Mqtt.updated) / 1000) + ' dtk + gerak PAXG' };
       return;
     }
     if (MT5_RELAY) { /* MT5 asli dulu */
@@ -802,9 +836,20 @@ async function pollMt5(ins) { /* MT5 Valetax per menit via MQTT retained bila se
       try {
         var g = await (await tFetch('https://api.gold-api.com/price/XAU', 4000)).json(), spot = +g.price;
         if (spot > 0 && Math.abs(spot - (pb + S._paxgOff)) < 3) {
-          S._paxgOff = S._paxgOff * 0.8 + (spot - pb) * 0.2;
+          S._paxgOff = S._paxgOff * 0.8 + (spot - pb) * 0.2; S._spotCand = [];
           try { localStorage.setItem('dts_paxg_off', String(S._paxgOff)); } catch (e) {}
           S._spotOk = Date.now();
+        } else if (spot > 0) {
+          /* offset seed basi (6,6) vs selisih nyata ~17: penolakan >$3 mengunci harga
+             jauh selamanya. Sampel loncat sesaat ditolak, tapi 3 sampel konsisten
+             (kandidat offset berdekatan <1) = offset memang berubah -> adopsi. */
+          var cand = spot - pb;
+          S._spotCand = (S._spotCand || []).filter(function(c){ return Math.abs(c - cand) < 1; });
+          S._spotCand.push(cand);
+          if (S._spotCand.length >= 3) {
+            S._paxgOff = cand; S._spotCand = []; S._spotOk = Date.now();
+            try { localStorage.setItem('dts_paxg_off', String(S._paxgOff)); } catch (e) {}
+          }
         }
       } catch (e2) {}
     }
@@ -7557,7 +7602,7 @@ function setTierHint() {
   $('tierHint').innerHTML = S.tier === 'binance' ? '<b>BINANCE · PAXG</b> — harga &amp; candle emas langsung dari PAXGUSDT Binance, tanpa OANDA dan tanpa offset. Harga PAXG bisa beda tipis dari spot XAUUSD broker.' :
     t === 'api' ? '<b>ELITE · OANDA API</b> — harga &amp; candle langsung dari API OANDA. Wajib isi <b>Account ID + API token</b> (token hanya disimpan di localStorage, tidak di file).' :
     t === 'worker' ? '<b>PREMIUM · OANDA Worker</b> — tanpa token. Harga &amp; candle dari Worker OANDA.' :
-    S.tier === 'mt5' ? '<b>MT5 · Valetax langsung</b> — harga live spot XAU (gerak PAXG + offset spot, tanpa token, tanpa push). Candle PAXG digeser offset yang sama.' :
+    S.tier === 'mt5' ? '<b>MT5 · Valetax langsung</b> — harga MT5 Valetax per menit via MQTT + gerak PAXG antar-menit, fallback PAXG+offset terkalibrasi MT5. Candle PAXG digeser offset yang sama.' :
     '<b>REGULER · OANDA + Binance</b> — API bila ada kredensial, kalau tidak Worker; bila Worker gagal → ' + ((typeof BIN_SYM !== 'undefined' && BIN_SYM) ? 'Binance ' + BIN_SYM + ' digeser offset OANDA' : 'tanpa cadangan Binance') + '.';
 }
 function init() {
