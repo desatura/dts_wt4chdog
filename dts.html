@@ -3630,13 +3630,18 @@ function dtsNeoKeltner(h4, live, nowMs) {
   if (bars.length < 60) return { ok: false };
   var ema = dtsNeoEmaEwm(bars.map(function (b) { return b.c; }), 20);
   var atr = dtsNeoAtrWilder(bars, 14);
-  var pos = null;
+  var pos = null, slCount = 0, tpCount = 0, lastDone = null;
   for (var k = 40; k < bars.length; k++) {
     if (pos) {
       var b = bars[k];
       var hitSL = pos.dir > 0 ? b.l <= pos.sl : b.h >= pos.sl;
       var hitTP = pos.dir > 0 ? b.h >= pos.tp : b.l <= pos.tp;
-      if (hitSL || hitTP || k - pos.entryBar >= 20) { pos = null; continue; }
+      if (hitSL || hitTP || k - pos.entryBar >= 20) {
+        if (hitSL) { slCount++; lastDone = 'SL'; }
+        else if (hitTP) { tpCount++; lastDone = 'TP'; }
+        else lastDone = 'TIMEOUT';
+        pos = null; continue;
+      }
       continue;
     }
     if (ema[k] == null || atr[k] == null) continue;
@@ -3650,8 +3655,18 @@ function dtsNeoKeltner(h4, live, nowMs) {
     if (pos.fresh) break;
     k = entryBar - 1;
   }
+  /* SL/TP kena di harga live (bar H4 berjalan) = posisi CLOSE saat itu
+     juga, jangan tunggu bar tutup (Dody 17 Des 2026). SL dulu. */
+  var done = null;
+  if (pos && live != null && isFinite(live)) {
+    var liveSL = pos.dir > 0 ? live <= pos.sl : live >= pos.sl;
+    var liveTP = pos.dir > 0 ? live >= pos.tp : live <= pos.tp;
+    if (liveSL) { slCount++; done = 'SL'; lastDone = 'SL'; pos = null; }
+    else if (liveTP) { tpCount++; done = 'TP'; lastDone = 'TP'; pos = null; }
+  }
   var n = bars.length - 1;
-  var out = { ok: true, up: ema[n] + 1.5 * atr[n], lo: ema[n] - 1.5 * atr[n], pos: pos };
+  var out = { ok: true, up: ema[n] + 1.5 * atr[n], lo: ema[n] - 1.5 * atr[n], pos: pos,
+              done: done, lastDone: lastDone, slCount: slCount, tpCount: tpCount };
   return out;
 }
 /* TOM-eve long (persis TOM-span-eve1630 hunt2-season): BUY 16:30 NY
@@ -4168,8 +4183,9 @@ function dtsNeoRender(A) {
        asli lama + label Prioritas; Pendukung DXY (prio>11) tanpa nomor. */
     var nm = m[1].replace(/^\d+\s+/, '');
     if (prio && prio <= 11) nm = prio + ' ' + nm;
+    var dispStatus = status === 'WAIT' ? 'ANALIZE' : status; /* Dody 17 Des: WAIT ditulis ANALIZE */
     return '<div class="neo-row"><div class="neo-top"><span class="neo-name">' + nm + '</span>'
-      + '<span class="neo-badge ' + cls + '">' + status + '</span></div>'
+      + '<span class="neo-badge ' + cls + '">' + dispStatus + '</span></div>'
       + exe
       + (detail ? '<div class="neo-det">' + detail + '</div>' : '') + '</div>';
   }
@@ -4260,8 +4276,9 @@ function dtsNeoRender(A) {
   try { ke = dtsNeoKeltner(st.h4, st.live, Date.now()); } catch (e) {}
   try { tm = dtsNeoTomEve(st.m15, st.live, Date.now()); } catch (e) {}
   if (!ke || !ke.ok) rows.push([5, line('<b>10 Keltner H4</b> · WAIT · data belum terhubung', 5)]);
-  else if (ke.pos) rows.push([5, line('<b>10 Keltner H4</b> · <b class="' + (ke.pos.dir > 0 ? 'g' : 'r') + '">' + (ke.pos.dir > 0 ? 'BUY' : 'SELL') + '</b> ' + f2(ke.pos.entry) + ' · TP ' + f2(ke.pos.tp) + ' · SL ' + f2(ke.pos.sl), 5)]);
-  else rows.push([5, line('<b>10 Keltner H4</b> · WAIT · BUY &gt;' + f2(ke.up) + ' · SELL &lt;' + f2(ke.lo), 5)]);
+  else if (ke.pos) rows.push([5, line('<b>10 Keltner H4</b> · <b class="' + (ke.pos.dir > 0 ? 'g' : 'r') + '">' + (ke.pos.dir > 0 ? 'BUY' : 'SELL') + '</b> ' + f2(ke.pos.entry) + ' · TP ' + f2(ke.pos.tp) + ' · SL ' + f2(ke.pos.sl) + ' · SL kena ×' + ke.slCount + ' · TP kena ×' + ke.tpCount, 5)]);
+  else if (ke.done) rows.push([5, line('<b>10 Keltner H4</b> · WAIT · ' + ke.done + ' kena, posisi close · SL kena ×' + ke.slCount + ' · TP kena ×' + ke.tpCount + ' · BUY &gt;' + f2(ke.up) + ' · SELL &lt;' + f2(ke.lo), 5)]);
+  else rows.push([5, line('<b>10 Keltner H4</b> · WAIT · BUY &gt;' + f2(ke.up) + ' · SELL &lt;' + f2(ke.lo) + ' · SL kena ×' + ke.slCount + ' · TP kena ×' + ke.tpCount, 5)]);
   var MON3 = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   function fmtDay(ms) { var dd = new Date(ms); return dd.getUTCDate() + ' ' + MON3[dd.getUTCMonth()]; }
   if (!tm || !tm.ok) rows.push([8, line('<b>11 TOM-eve</b> · WAIT', 8)]);
