@@ -93,6 +93,10 @@ html[data-skin="neo"] #mapCard .fl-row,html[data-skin="neo"] #mapCard .lg,html[d
 .hm-ind label.nodata{opacity:.45}
 .hm-ind input{accent-color:var(--acc);margin:0}
 .hm-ind .hm-ind-note{opacity:.65;font-size:10px}
+/* Master Entry dibuang (Dody 16 Des 2026 20:01): kartu #sigCard tidak
+   ditampilkan di skin mana pun. DOM dipertahankan sebagai jangkar kartu
+   lain; logika mesin individual tidak berubah. */
+#sigCard{display:none!important}
 html[data-skin="neo"] .sig-grid>#outLine{display:block!important}
 html[data-skin="neo"] #sigBox,html[data-skin="neo"] #smcBn{display:none!important}
 html[data-skin="neo"] #footPakem{display:none}
@@ -4194,8 +4198,8 @@ function dtsNeoRender(A) {
   else rows.push([1, line('<b>1 Donchian</b> · WAIT · bias ' + (don.bias > 0 ? '<b class="g">LONG</b>' : don.bias < 0 ? '<b class="r">SHORT</b>' : '—') + ' · BUY &gt;' + f2(don.trigHi) + ' · SELL &lt;' + f2(don.trigLo), 1)]);
   var mom = st.mom;
   if (!mom || !mom.ok) rows.push([6, line('<b>2 Momentum D1</b> · <span class="r">belum terhubung</span> · pantau', 6)]);
-  else if (mom.buy) rows.push([6, line('<b>2 Momentum D1</b> · <b class="g">BUY</b> · R ' + f2(mom.R) + '/1,5 · SL ' + f2(mom.slRef) + ' · trail ' + f2(mom.trail) + ' · pantau, blm ikut Master', 6)]);
-  else rows.push([6, line('<b>2 Momentum D1</b> · WAIT · R ' + f2(mom.R) + '/1,5 · trigger &gt;' + f2(mom.trig) + ' · pantau, blm ikut Master', 6)]);
+  else if (mom.buy) rows.push([6, line('<b>2 Momentum D1</b> · <b class="g">BUY</b> · R ' + f2(mom.R) + '/1,5 · SL ' + f2(mom.slRef) + ' · trail ' + f2(mom.trail) + ' · pantau saja', 6)]);
+  else rows.push([6, line('<b>2 Momentum D1</b> · WAIT · R ' + f2(mom.R) + '/1,5 · trigger &gt;' + f2(mom.trig) + ' · pantau saja', 6)]);
   function dxyLine(name, v, prio) {
     if (!st.dxy || !st.dxy.ok) return line('<b>' + name + '</b> · <span class="r">belum terhubung</span>', prio);
     if (v.pos) return line('<b>' + name + '</b> · <b class="g">BUY</b> ' + f2(v.pos.entry) + ' · SL ' + f2(v.pos.sl) + ' · TP1 ' + f2(v.pos.tp1), prio);
@@ -4264,7 +4268,6 @@ function dtsNeoRender(A) {
   else rows.push([8, line('<b>11 TOM-eve</b> · WAIT · entry ' + fmtDay(tm.entryDay) + ' 16:30 NY · exit ' + fmtDay(tm.exitDay), 8)]);
   rows.sort(function (a, b) { return a[0] - b[0]; });
   for (var ri = 0; ri < rows.length; ri++) h += rows[ri][1];
-  h += line('<span class="mut">Master: Donchian 3 · DXY 2 · ET 1 · Momentum 0</span>');
   var key = h;
   if (box._neoKey !== key) { tgt.innerHTML = h; box._neoKey = key; }
 }
@@ -6518,7 +6521,7 @@ function dtsV4BoxesHtml(d, A, fwdFor, lvCands) {
          entry ada di Master Entry. Baris ini: arah + skenario + status saja.
          Cabang menunggu di bawah tetap tampil (trigger, bukan entry).
          Baris batal (v4-sub) tetap tampil sebagai invalidasi. */
-      if (plan.trade && plan.state === 'ENTRY') h2 += '<div class="v4-line">SUARA LEVEL &amp; ZONA: ' + plan.side + ' · ' + plan.scenario + ' · level ' + f2(plan.px) + ' · ' + plan.stage + ' · entry hanya di Master Entry.</div>';
+      if (plan.trade && plan.state === 'ENTRY') h2 += '<div class="v4-line">SUARA LEVEL &amp; ZONA: ' + plan.side + ' · ' + plan.scenario + ' · level ' + f2(plan.px) + ' · ' + plan.stage + '.</div>';
       else if (plan.trade) h2 += '<div class="v4-line">⏳ MENUNGGU AYUNAN SELESAI · trigger ' + f2(plan.masukPx) + (plan.blocked ? ' · ' + esc(plan.blocked) : '') + '</div>';
       else h2 += '<div class="v4-line">⏳ MENUNGGU AYUNAN SELESAI · terdekat ' + f2(plan.px) + '</div>';
       h2 += '<div class="v4-sub">' + esc(plan.batalShort) + '</div>';
@@ -11816,7 +11819,6 @@ function srSameTfRange(b) {
 }
 
 var CARDS = [
-  { id: 'sigCard', title: 'MASTER ENTRY', en: 'MASTER ENTRY', kind: 'main', defOpen: true },
   { id: 'neoEnginesBox', title: 'MESIN NEO', en: 'NEO ENGINES', kind: 'neo', defOpen: true },
   { id: 'guardBox', title: 'PENGAMAN PF/DD', en: 'PF/DD GUARD', kind: 'guard', defOpen: true },
   { id: 'mapCard', title: 'PETA ENTRY', en: 'ENTRY MAP', kind: 'map' },
