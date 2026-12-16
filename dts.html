@@ -312,7 +312,6 @@ img,svg{-webkit-user-drag:none;user-drag:none}
 .neo-row:last-of-type{border-bottom:0}
 .neo-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .neo-name{font-size:13px;font-weight:700;color:var(--txt);min-width:0}
-.neo-prio{font-size:10px;font-weight:600;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:1px 7px;white-space:nowrap}
 .neo-badge{flex:0 0 auto;font-size:10.5px;font-weight:800;letter-spacing:.5px;padding:2px 9px;border-radius:999px;border:1px solid}
 .neo-badge.buy{color:#22c55e;border-color:rgba(34,197,94,.55);background:rgba(34,197,94,.12)}
 .neo-badge.sell{color:#ef4444;border-color:rgba(239,68,68,.55);background:rgba(239,68,68,.12)}
@@ -4165,14 +4164,18 @@ function dtsNeoRender(A) {
         : (A && A.price != null && isFinite(A.price)) ? A.price : null;
       exe = '<div><span class="neo-exe ' + cls + '">EXE NOW' + (px != null ? ' ' + f2(px) : '') + '</span></div>';
     }
-    return '<div class="neo-row"><div class="neo-top"><span class="neo-name">' + m[1] + (prio ? ' <span class="neo-prio">Prioritas ' + prio + '</span>' : '') + '</span>'
+    /* Nomor urut = nomor prioritas saja (Dody 16 Des 20:06): buang nomor
+       asli lama + label Prioritas; Pendukung DXY (prio>11) tanpa nomor. */
+    var nm = m[1].replace(/^\d+\s+/, '');
+    if (prio && prio <= 11) nm = prio + ' ' + nm;
+    return '<div class="neo-row"><div class="neo-top"><span class="neo-name">' + nm + '</span>'
       + '<span class="neo-badge ' + cls + '">' + status + '</span></div>'
       + exe
       + (detail ? '<div class="neo-det">' + detail + '</div>' : '') + '</div>';
   }
   if (typeof INS !== 'undefined' && INS !== 'XAU_USD') {
     /* Urutan tampil = prioritas kepercayaan entry (Dody 16 Des 19:56),
-       nomor asli mesin tetap. Tampilan saja. */
+       nomor urut = prioritas. Tampilan saja. */
     tgt.innerHTML = h + line('<b>4 News Second-Move</b> · WAIT · khusus XAU', 2)
       + line('<b>8 NR7 Bracket</b> · WAIT · khusus XAU', 3)
       + line('<b>9 Silver Momentum</b> · WAIT · khusus XAU', 4)
@@ -4190,7 +4193,7 @@ function dtsNeoRender(A) {
   /* Urutan tampil = prioritas kepercayaan entry (Dody 16 Des 19:56):
      1 Donchian, 2 News, 3 NR7, 4 Silver, 5 Keltner, 6 Momentum,
      7 EasyTrendline, 8 TOM-eve, 9 Goto, 10 Lynx, 11 Quantum, 12-13 DXY.
-     Nomor asli mesin tetap tampil. Tampilan saja, logika tak berubah. */
+     Nomor urut tampil = prioritas saja. Tampilan saja, logika tak berubah. */
   var rows = [];
   var don = st.don;
   if (!don || !don.ok) rows.push([1, line('<b>1 Donchian</b> · <span class="r">belum terhubung</span>', 1)]);
