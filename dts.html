@@ -428,7 +428,8 @@ img,svg{-webkit-user-drag:none;user-drag:none}
         <span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#f59e0b;margin-right:6px"></i><b>SW POC <span id="swPxPoc" style="color:#f59e0b;font-size:1.15em">—</span></b> (kuning) = harga paling ramai transaksi</span>
         <span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#38bdf8;margin-right:6px"></i><b>SW VWAP <span id="swPxVwap" style="color:#38bdf8;font-size:1.15em">—</span></b> (biru) = harga rata-rata tertimbang volume; di atasnya condong kuat, di bawahnya condong lemah</span>
       </div>
-      <div style="margin-top:4px">Update tiap menit, tembok bisa hilang/digeser — entry tetap dari candle pair ini (MT5 untuk XAU).</div>
+      <div id="swGauge" style="margin-top:8px"></div>
+      <div style="margin-top:4px">Jarum harga bergerak live tiap detik, tembok/POC/VWAP update tiap menit dan bisa hilang/digeser — entry tetap dari candle pair ini (MT5 untuk XAU).</div>
     </div>
     <div class="fl-row">
       <div class="fl" id="flObi"><div class="fl-h"><b>OBI</b><span class="fl-v" id="obiV">—</span></div><canvas id="obiCv" width="240" height="34"></canvas><i hidden id="obiR"></i><i hidden id="obiS"></i></div>
@@ -11222,8 +11223,46 @@ function dtsSwiftExplainUpdate() {
         + (s.poc == null ? ' · POC/VWAP tidak tersedia dari sumber' : (pvAge != null && pvAge >= 5 ? ' · POC/VWAP umur ' + pvAge + ' mnt (basi)' : ''));
     }
   }
+  /* Gauge live Swiftedge (Dody 18 Des 2026: indikator MT5 tidak bisa
+     dilihat, buat seperti dts.html tapi live): skala tembok beli-jual,
+     jarum harga live, penanda POC/VWAP, tebal tembok sebanding qty. */
+  var g = document.getElementById('swGauge');
+  if (g) {
+    var px = (typeof S !== 'undefined' && S.live > 0) ? S.live : (s && s.price);
+    if (!fresh || !(s.bidWall > 0) || !(s.askWall > 0) || !(px > 0)) { g.innerHTML = ''; }
+    else {
+      var vals = [s.bidWall, s.askWall, px];
+      if (s.poc > 0) vals.push(s.poc);
+      if (s.vwap > 0) vals.push(s.vwap);
+      var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+      var pad = Math.max((hi - lo) * 0.12, hi * 0.0005); lo -= pad; hi += pad;
+      var X = function (v) { return Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100)); };
+      var f2 = function (v) { return (+v).toFixed(dec).replace('.', ','); };
+      var qmax = Math.max(s.bidWallQty || 0, s.askWallQty || 0, 1);
+      var bw = Math.round((s.bidWallQty || 0) / qmax * 100), aw = Math.round((s.askWallQty || 0) / qmax * 100);
+      var mark = function (v, c, lbl, top) {
+        return v > 0 ? '<div style="position:absolute;left:' + X(v).toFixed(1) + '%;top:' + top + 'px;transform:translateX(-50%);text-align:center;white-space:nowrap"><div style="width:3px;height:26px;background:' + c + ';margin:0 auto;border-radius:2px"></div><div style="color:' + c + ';font-weight:700;font-size:11px">' + lbl + ' ' + f2(v) + '</div></div>' : '';
+      };
+      g.innerHTML =
+        '<div style="display:flex;justify-content:space-between;font-weight:700"><span style="color:#22c55e">tembok beli ' + f2(s.bidWall) + dtsSwiftQty(s.bidWallQty, s.unit) + '</span>' +
+        '<span>harga <span style="font-size:1.25em">' + f2(px) + '</span></span>' +
+        '<span style="color:#ef4444">tembok jual ' + f2(s.askWall) + dtsSwiftQty(s.askWallQty, s.unit) + '</span></div>' +
+        '<div style="position:relative;height:64px;margin-top:2px">' +
+          '<div style="position:absolute;left:0;right:0;top:12px;height:10px;border-radius:5px;background:linear-gradient(90deg,rgba(34,197,94,.55),rgba(148,163,184,.35),rgba(239,68,68,.55))"></div>' +
+          mark(s.bidWall, '#22c55e', 'BELI', 0) + mark(s.askWall, '#ef4444', 'JUAL', 0) +
+          mark(s.poc, '#f59e0b', 'POC', 30) + mark(s.vwap, '#38bdf8', 'VWAP', 30) +
+          '<div style="position:absolute;left:' + X(px).toFixed(1) + '%;top:-4px;transform:translateX(-50%);text-align:center"><div style="font-size:13px;line-height:1">▼</div><div style="width:3px;height:34px;background:currentColor;margin:0 auto"></div></div>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;margin-top:2px">' +
+          '<div>tebal beli<div style="height:8px;border-radius:4px;background:rgba(148,163,184,.25)"><div style="height:8px;border-radius:4px;background:#22c55e;width:' + bw + '%"></div></div></div>' +
+          '<div>tebal jual<div style="height:8px;border-radius:4px;background:rgba(148,163,184,.25)"><div style="height:8px;border-radius:4px;background:#ef4444;width:' + aw + '%"></div></div></div>' +
+        '</div>' +
+        '<div style="margin-top:3px">jarak ke tembok beli <b>' + f2(px - s.bidWall) + '</b> · ke tembok jual <b>' + f2(s.askWall - px) + '</b>' +
+        (s.vwap > 0 ? ' · harga ' + (px >= s.vwap ? '<b style="color:#22c55e">di atas VWAP</b>' : '<b style="color:#ef4444">di bawah VWAP</b>') : '') + '</div>';
+    }
+  }
 }
-try { window.dtsSwiftExplainUpdate = dtsSwiftExplainUpdate; setInterval(dtsSwiftExplainUpdate, 15000); } catch (e) {}
+try { window.dtsSwiftExplainUpdate = dtsSwiftExplainUpdate; setInterval(dtsSwiftExplainUpdate, 1000); } catch (e) {}
 function dtsSwiftLines() {
   var s = dtsSwiftCurrent();
   if (!s || Date.now() - s.updated > 300000) return [];
