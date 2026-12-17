@@ -870,7 +870,8 @@ function startMt5Mqtt() {
           ws.send(packet(0x82, cat(new Uint8Array([0, 1]), encStr(MT5_MQTT_TOPIC), new Uint8Array([1]),
               encStr('desatura/swiftedge/xau/v1'), new Uint8Array([1]), encStr('desatura/swiftedge/btc/v1'), new Uint8Array([1]),
               encStr('desatura/swiftedge/gbpusd/v1'), new Uint8Array([1]), encStr('desatura/swiftedge/eurusd/v1'), new Uint8Array([1]),
-              encStr('desatura/swiftedge/usdjpy/v1'), new Uint8Array([1]), encStr('desatura/swiftedge/wti/v1'), new Uint8Array([1])))); /* Swiftedge semua pair, semua tier (Dody 17 Des 2026) */
+              encStr('desatura/swiftedge/usdjpy/v1'), new Uint8Array([1]), encStr('desatura/swiftedge/wti/v1'), new Uint8Array([1]),
+              encStr('desatura/mt5/xauusd-vxc/candles/v1'), new Uint8Array([1])))); /* Swiftedge semua pair, semua tier (Dody 17 Des 2026) */
         } else if (type === 3) {
           var tlen = (b[i] << 8) | b[i + 1], po = i + 2 + tlen;
           if (((flags >> 1) & 3) > 0) { /* QoS1: packet id 2 byte sebelum payload + PUBACK */
@@ -909,6 +910,21 @@ function startMt5Mqtt() {
               try { if (typeof dtsSwiftExplainUpdate === 'function') dtsSwiftExplainUpdate(); } catch (e) {}
               try { dtsPaintLive(); } catch (e) {}
               try { if (typeof mapDraw === 'function') mapDraw(); } catch (e) {}
+            }
+            if (topic === 'desatura/mt5/xauusd-vxc/candles/v1' && j.candles) {
+              /* Candle MT5 Valetax 300 bar/TF (Dody 17 Des 2026: sumber utama).
+                 Baris [tDetikEpoch,o,h,l,c,v,complete]; t sudah epoch asli. */
+              var _upd = (+j.updated > 1e12 ? +j.updated : +j.updated * 1000), _cs = {};
+              for (var _tf in j.candles) _cs[_tf] = (j.candles[_tf] || []).map(function (r) {
+                return { t: +r[0] * 1000, o: +r[1], h: +r[2], l: +r[3], c: +r[4], v: +(r[5] || 0), complete: !!r[6] };
+              });
+              var _first = !S._mt5Feed || !S._mt5Feed.candles;
+              S._mt5Feed = { updated: _upd, bid: +j.bid, ask: +j.ask, candles: _cs };
+              if (_first && INS === 'XAU_USD') { /* candle MT5 baru tiba: ganti seri fallback yang terlanjur dimuat */
+                S.cacheT = {};
+                try { refreshCandles(true); } catch (e) {}
+                try { if (typeof dtsNeoMaybeFetch === 'function') dtsNeoMaybeFetch(true); } catch (e) {}
+              }
             }
             if (+j.bid > 0 && +j.ask >= +j.bid) {
               var upd = (+j.updated > 1e12 ? +j.updated : +j.updated * 1000);
@@ -1109,17 +1125,58 @@ function normCandles(desc) {
   arr.sort(function (a, b) { return a.t - b.t; });
   return arr;
 }
-/* fetch satu TF mengikuti tier; Binance digeser offset OANDA (persis Watchdog tfLoadOne) */
-async function loadTF(gran, force) {
-  var limit = TFCFG[gran];
-  var now = Date.now();
-  if (!force && S.cacheT[gran] && now - S.cacheT[gran] < 60000 && S.candles[gran]) return S.candles[gran];
-  var out = null, src = '—', pk = INS;
-  if ((S.tier === 'mt5' || S.tier === 'swiftedge') && INS === 'XAU_USD') {
-    if (!S._mt5Feed) await pollMt5(INS);
-    var mc = S._mt5Feed && S._mt5Feed.candles && S._mt5Feed.candles[gran];
-    if (mc && mc.length >= 12) { out = normCandles(mc.slice()); src = 'MT5 Valetax'; }
-  }
+/* ── MT5 Valetax sumber utama candle XAU (Dody 17 Des 2026) ──
+   Bridge kirim 300 bar/TF M5/M15/M30/H1/H4/D1 via MQTT retained.
+   Fallback hanya bila MT5 basi (>3 mnt) / bar kurang untuk mesin itu;
+   bar kurang digabung histori fallback lama (digeser offset selaras
+   MT5) + 300 bar MT5 terbaru, tidak putus. */
+function mt5Bars(gran) {
+  if (typeof INS === 'undefined' || INS !== 'XAU_USD') return null;
+  var f = S._mt5Feed;
+  if (!f || !f.candles) return null;
+  var upd = (+f.updated > 1e12 ? +f.updated : +f.updated * 1000);
+  var age = Date.now() - upd;
+  var mc = null;
+  if (gran === 'W') { /* mingguan diagregasi dari D1 MT5 (300 hari ≈ 60 minggu) */
+    var d1 = f.candles.D1;
+    if (d1 && d1.length >= 60) {
+      var wk = {}, order = [];
+      d1.forEach(function (b) {
+        var t = +b.t; if (t < 1e12) t *= 1000; if (t > Date.now() + 3600000) t -= 7200000;
+        var d = new Date(t), dow = (d.getUTCDay() + 6) % 7;
+        var mon = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dow);
+        if (!wk[mon]) { wk[mon] = { t: mon, o: +b.o, h: +b.h, l: +b.l, c: +b.c, v: +(b.v || 0), complete: b.complete }; order.push(mon); }
+        else { var w = wk[mon]; w.h = Math.max(w.h, +b.h); w.l = Math.min(w.l, +b.l); w.c = +b.c; w.v += +(b.v || 0); w.complete = b.complete; }
+      });
+      mc = order.sort(function (a, b) { return a - b; }).map(function (k) { return wk[k]; });
+    }
+  } else mc = f.candles[gran === 'D' ? 'D1' : gran];
+  if (!mc || mc.length < 12) return null;
+  var bars = normCandles(mc.map(function (b) {
+    var t = +b.t; if (t < 1e12) t *= 1000;
+    if (t > Date.now() + 3600000) t -= 7200000; /* feed lama: jam dinding server UTC+2 */
+    return { t: t, o: +b.o, h: +b.h, l: +b.l, c: +b.c, v: +(b.v || 0), complete: b.complete };
+  }).filter(function (b) { return isFinite(b.t) && b.c > 0 && b.h >= b.l; }));
+  if (bars.length < 12) return null;
+  return { bars: bars, age: age, stale: !(age < 180000) };
+}
+function mergeHistMt5(mtBars, hist, need) {
+  if (!hist || !hist.length) return mtBars.slice(-need);
+  var byT = {}, diffs = [];
+  mtBars.forEach(function (b) { byT[b.t] = b.c; });
+  hist.forEach(function (b) { if (byT[b.t] != null) diffs.push(byT[b.t] - b.c); });
+  var off = 0;
+  if (diffs.length >= 3) { diffs.sort(function (a, b) { return a - b; }); off = diffs[Math.floor(diffs.length / 2)]; }
+  else { var d0 = mtBars[mtBars.length - 1].c - hist[hist.length - 1].c; if (Math.abs(d0) < mtBars[mtBars.length - 1].c * 0.05) off = d0; }
+  var first = mtBars[0].t;
+  var old = hist.filter(function (b) { return b.t < first; })
+    .map(function (b) { return { t: b.t, o: b.o + off, h: b.h + off, l: b.l + off, c: b.c + off, v: b.v, complete: true }; });
+  return old.concat(mtBars).slice(-need);
+}
+/* fetch satu TF: MT5 Valetax utama (XAU), fallback hanya basi/kurang bar */
+async function fallbackCandles(gran, limit) {
+  /* rantai lama: OANDA API -> Worker -> Binance(offset); hanya cadangan MT5 */
+  var out = null, src = '—', off = 0;
   if (!binDirect() && S.tok && S.acc && oandaTier() !== 'worker') {
     try { out = normCandles(await oandaApiCandles(gran, limit)); src = 'OANDA API'; S.conn.api = { st: 'ok', msg: 'candle OK' }; }
     catch (e) { S.conn.api = { st: 'bad', msg: 'OANDA API candle: ' + e.message }; }
@@ -1129,26 +1186,50 @@ async function loadTF(gran, force) {
     if (wc) { out = normCandles(wc); src = 'Worker'; }
   }
   if (!out) {
-    if (oandaTier() === 'api' && !binDirect()) throw new Error('ELITE · OANDA API butuh Account ID + API token.');
-    if (!BIN_SYM) throw new Error(PC.label + ' tanpa cadangan Binance — butuh Worker V2 atau OANDA API');
-    var kb = await binanceKlines(gran, limit);   /* PAXG → geser ke harga OANDA */
-    out = normCandles(kb.filter(function (q) { return q.t + TF_MS[gran] <= Date.now(); }));   /* buang bar yang masih berjalan */
+    if (oandaTier() === 'api' && !binDirect()) throw new Error('ELITE \u00b7 OANDA API butuh Account ID + API token.');
+    if (!BIN_SYM) throw new Error(PC.label + ' tanpa cadangan Binance \u2014 butuh Worker V2 atau OANDA API');
+    var kb = await binanceKlines(gran, limit);
+    out = normCandles(kb.filter(function (q) { return q.t + TF_MS[gran] <= Date.now(); }));
     var ref = out.length ? last(out) : null;
-    var off = binDirect() ? 0 : (oaDelta(ref ? ref.c : null, ref ? ref.t : null) || 0);
+    off = binDirect() ? 0 : (oaDelta(ref ? ref.c : null, ref ? ref.t : null) || 0);
     if (off) out = out.map(function (q) { return { t: q.t, o: q.o + off, h: q.h + off, l: q.l + off, c: q.c + off, v: q.v, complete: true }; });
     src = 'Binance ' + BIN_SYM + (binDirect() ? '' : ' (offset ' + sgn(off) + ')');
   }
+  return { out: out, src: src, off: off };
+}
+async function loadTF(gran, force) {
+  var limit = TFCFG[gran];
+  var now = Date.now();
+  if (!force && S.cacheT[gran] && now - S.cacheT[gran] < 60000 && S.candles[gran]) return S.candles[gran];
+  var out = null, src = '\u2014', pk = INS, off = 0;
+  var mt = mt5Bars(gran); /* XAU saja; pair lain null */
+  if (mt && !mt.stale && (mt.bars.length >= limit || mt.bars.length >= 280)) {
+    out = mt.bars; src = 'MT5 Valetax'; /* 299 bar cukup chart/analisa; seri >300 digabung di jalur Neo/long/E6 */
+  } else if (mt && !mt.stale) {
+    /* MT5 segar tapi bar kurang (mis. H1 300<400): gabung histori fallback */
+    try {
+      var fb = await fallbackCandles(gran, limit);
+      if (pk !== INS) return null;
+      out = mergeHistMt5(mt.bars, fb.out, Math.max(limit, mt.bars.length));
+      src = 'MT5 Valetax + histori ' + fb.src;
+    } catch (e) { out = mt.bars; src = 'MT5 Valetax'; }
+  } else {
+    try {
+      var fb2 = await fallbackCandles(gran, limit);
+      out = fb2.out; off = fb2.off;
+      src = fb2.src + (INS === 'XAU_USD' ? (mt ? ' (MT5 BASI ' + Math.round(mt.age / 60000) + 'mnt)' : ' (MT5 belum tiba)') : '');
+    } catch (e) {
+      if (mt) { out = mt.bars; src = 'MT5 Valetax BASI ' + Math.round(mt.age / 60000) + 'mnt'; }
+      else throw e;
+    }
+  }
   if (pk !== INS) return null;
-  /* Pagar anti-sisa-XAU: candle yang jauh dari harga Swiftedge pair ini
-     (>5%) pasti candle pair lain — buang, tampil tidak tersedia. */
   try {
     var _swc = (typeof dtsSwiftCurrent === 'function') ? dtsSwiftCurrent() : null;
     if (_swc && _swc.price > 0 && out && out.length && Math.abs(last(out).c - _swc.price) / _swc.price > 0.05)
-      throw new Error('candle tidak cocok dengan harga ' + PC.label + ' — dibuang');
+      throw new Error('candle tidak cocok dengan harga ' + PC.label + ' \u2014 dibuang');
   } catch (e) { if (String(e.message).indexOf('dibuang') >= 0) throw e; }
-  /* Offset yang dipakai untuk menggeser bar (khusus Binance) dicatat per TF — dipakai dtsPivotDay
-     untuk mengembalikan bar D ke nilai mentah PAXG sebelum dijangkar ulang (level harian harus diam). */
-  (S._offByGran = S._offByGran || {})[gran] = (src.indexOf('Binance') === 0 && typeof off !== 'undefined') ? off : 0;
+  (S._offByGran = S._offByGran || {})[gran] = (src.indexOf('Binance') === 0) ? off : 0;
   S.candles[gran] = { asc: out, src: src, fetchedAt: Date.now() };
   S.cacheT[gran] = Date.now();
   return S.candles[gran];
@@ -4187,16 +4268,22 @@ async function dtsNeoBinanceLong(gran, count, sym, pure) {
 async function dtsNeoXauLong(gran, count) {
   var ins = (typeof INS !== 'undefined') ? INS : 'XAU_USD';
   if (ins === 'BTC_USD') return { bars: await dtsNeoBinanceLong(gran, count, 'BTCUSDT'), src: 'Binance BTCUSDT' };
-  if (typeof S !== 'undefined' && S.tier === 'binance') return { bars: await dtsNeoBinanceLong(gran, count, 'PAXGUSDT', true), src: 'Binance PAXGUSDT' };
-  try { return { bars: await dtsNeoWorkerCandles('XAU_USD', gran, count), src: 'Worker OANDA' }; }
+  /* MT5 Valetax utama (Dody 17 Des 2026): 300 bar terbaru MT5, histori
+     lebih lama dari fallback digabung selaras offset, tidak putus. */
+  var mt = (typeof mt5Bars === 'function') ? mt5Bars(gran) : null;
+  if (mt && !mt.stale && mt.bars.length >= count) return { bars: mt.bars.slice(-count), src: 'MT5 Valetax' };
+  var hist = null, hsrc = '';
+  try { hist = await dtsNeoWorkerCandles('XAU_USD', gran, count); hsrc = 'Worker OANDA'; }
   catch (e) {
-    try { return { bars: await dtsNeoBinanceLong(gran, count), src: 'PAXG+offset (Worker gagal)' }; }
-    catch (e2) {
-      var mc = (typeof S !== 'undefined' && S._mt5Feed && S._mt5Feed.candles) ? S._mt5Feed.candles[gran === 'D' ? 'D1' : gran] : null;
-      if (mc && mc.length >= 12) return { bars: mc.map(function (x) { return { t: +x.t, o: +x.o, h: +x.h, l: +x.l, c: +x.c, v: +(x.v || 0), complete: x.complete }; }).filter(function (b) { return b.complete !== false && b.c > 0; }), src: 'MT5 Valetax bridge' };
-      throw e2;
-    }
+    try { hist = await dtsNeoBinanceLong(gran, count); hsrc = 'PAXG+offset'; } catch (e2) { hist = null; }
   }
+  if (mt && !mt.stale) {
+    if (hist && hist.length) return { bars: mergeHistMt5(mt.bars, hist, count), src: 'MT5 Valetax ' + mt.bars.length + ' + histori ' + hsrc };
+    return { bars: mt.bars, src: 'MT5 Valetax (histori gagal)' };
+  }
+  if (hist && hist.length) return { bars: hist, src: hsrc + (mt ? ' (MT5 BASI ' + Math.round(mt.age / 60000) + 'mnt)' : ' (MT5 belum tiba)') };
+  if (mt) return { bars: mt.bars, src: 'MT5 Valetax BASI ' + Math.round(mt.age / 60000) + 'mnt' };
+  throw new Error('candle XAU ' + gran + ' tidak tersedia');
 }
 async function dtsNeoYahooSeries(sym) {
   var u = 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(sym) + '?range=60d&interval=15m';
@@ -6245,6 +6332,9 @@ async function dtsE6Load() {
   }
   var m15 = (S.candles && S.candles.M15 && S.candles.M15.asc) || [];
   var h1 = (S.candles && S.candles.H1 && S.candles.H1.asc) || [];
+  if (m15.length < E6Z.WIN + 8 && INS === 'XAU_USD' && typeof dtsNeoXauLong === 'function') {
+    try { var _ml = await dtsNeoXauLong('M15', E6Z.M15_NEED); if (pk !== INS) return; if (_ml && _ml.bars && _ml.bars.length >= E6Z.WIN + 8) m15 = _ml.bars; } catch (e) {}
+  }
   if (m15.length < E6Z.WIN + 8) {
     var w = (typeof binDirect === 'function' && binDirect()) ? null : await workerCandles(INS, 'M15', E6Z.M15_NEED);
     if (pk !== INS) return;
@@ -6258,6 +6348,9 @@ async function dtsE6Load() {
      (TFCFG M15 = 140). Zona dari jendela pendek tetap valid untuk kartu
      display; footer kartu menyebut jumlah barnya. Minimal 60 bar. */
   if (!m15.length || m15.length < 60) throw new Error('butuh ≥60 bar M15 (dapat ' + m15.length + ')');
+  if (h1.length < 400 && INS === 'XAU_USD' && typeof dtsNeoXauLong === 'function') {
+    try { var _hl = await dtsNeoXauLong('H1', 400); if (pk !== INS) return; if (_hl && _hl.bars && _hl.bars.length > h1.length) h1 = _hl.bars; } catch (e) {}
+  }
   if (!h1.length) { var wh = (typeof binDirect === 'function' && binDirect()) ? null : await workerCandles(INS, 'H1', 400); if (pk !== INS) return; if (wh && wh.length) h1 = normCandles(wh); if (!h1.length) { var hb = await binLong('H1', 400); if (pk !== INS) return; if (hb && hb.length) h1 = hb; } }
   if (!h1.length) throw new Error('butuh candle H1');
   var a15 = dtsE6Atr(m15, 14), a1 = dtsE6Atr(h1, 14);
@@ -8671,7 +8764,7 @@ function setTierHint() {
     S.tier === 'binance' ? '<b>BINANCE · PAXG</b> — harga &amp; candle emas langsung dari PAXGUSDT Binance, tanpa OANDA dan tanpa offset. Harga PAXG bisa beda tipis dari spot XAUUSD broker.' :
     t === 'api' ? '<b>ELITE · OANDA API</b> — harga &amp; candle langsung dari API OANDA. Wajib isi <b>Account ID + API token</b> (token hanya disimpan di localStorage, tidak di file).' :
     t === 'worker' ? '<b>PREMIUM · OANDA Worker</b> — tanpa token. Harga &amp; candle dari Worker OANDA.' :
-    S.tier === 'mt5' ? '<b>MT5 · Valetax langsung</b> — harga MT5 Valetax per menit via MQTT + gerak PAXG antar-menit, fallback PAXG+offset terkalibrasi MT5. Candle PAXG digeser offset yang sama.' :
+    S.tier === 'mt5' ? '<b>MT5 · Valetax langsung</b> — harga MT5 Valetax per menit via MQTT + gerak PAXG antar-menit, fallback PAXG+offset terkalibrasi MT5. Candle semua TF utama MT5 Valetax (300 bar/TF), histori lebih lama digabung fallback selaras offset.' :
     '<b>REGULER · OANDA + Binance</b> — API bila ada kredensial, kalau tidak Worker; bila Worker gagal → ' + ((typeof BIN_SYM !== 'undefined' && BIN_SYM) ? 'Binance ' + BIN_SYM + ' digeser offset OANDA' : 'tanpa cadangan Binance') + '.';
 }
 function init() {
@@ -11222,24 +11315,18 @@ function dtsEmaLegendUpdate() {
   el.innerHTML = dtsEmaLegendHtml(last);
 }
 async function dtsLoadLongTF(gran) {   /* 700 bar TF dasar — rantai fetch sama dengan loadTF */
-  var limit = 700, out = null, src = '—', pk = (typeof INS !== 'undefined') ? INS : '';   /* kunci pair: fetch yang selesai setelah ganti pair jangan menimpa seri pair baru */
+  var limit = 700, out = null, src = '—', pk = (typeof INS !== 'undefined') ? INS : '';   /* kunci pair */
   try {
-    if (!binDirect() && S.tok && S.acc && oandaTier() !== 'worker') {
-      try { out = normCandles(await oandaApiCandles(gran, limit)); src = 'OANDA API'; } catch (e) { out = null; }
-    }
-    if (!out && !binDirect() && oandaTier() !== 'api') {
-      var wc = await workerCandles(INS, gran, limit);
-      if (wc) { out = normCandles(wc); src = 'Worker'; }
-    }
-    if (!out) {
-      if (oandaTier() === 'api' && !binDirect()) throw new Error('OANDA API butuh token');
-      if (!BIN_SYM) throw new Error('tanpa cadangan Binance');
-      var kb = await binanceKlines(gran, limit);
-      out = normCandles(kb.filter(function (q) { return q.t + TF_MS[gran] <= Date.now(); }));
-      var ref = out.length ? last(out) : null;
-      var off = binDirect() ? 0 : (oaDelta(ref ? ref.c : null, ref ? ref.t : null) || 0);
-      if (off) out = out.map(function (q) { return { t: q.t, o: q.o + off, h: q.h + off, l: q.l + off, c: q.c + off, v: q.v, complete: true }; });
-      src = 'Binance ' + BIN_SYM;
+    var mt = (typeof mt5Bars === 'function') ? mt5Bars(gran) : null;
+    if (mt && !mt.stale && mt.bars.length >= limit) { out = mt.bars.slice(-limit); src = 'MT5 Valetax'; }
+    else {
+      var fb = null;
+      try { fb = await fallbackCandles(gran, limit); } catch (e) { fb = null; }
+      if (mt && !mt.stale && fb && fb.out && fb.out.length) {
+        out = mergeHistMt5(mt.bars, fb.out, limit); src = 'MT5 Valetax + histori ' + fb.src;
+      } else if (mt && !mt.stale) { out = mt.bars; src = 'MT5 Valetax'; }
+      else if (fb && fb.out && fb.out.length) { out = fb.out; src = fb.src + (pk === 'XAU_USD' ? (mt ? ' (MT5 BASI)' : ' (MT5 belum tiba)') : ''); }
+      else if (mt) { out = mt.bars; src = 'MT5 Valetax BASI ' + Math.round(mt.age / 60000) + 'mnt'; }
     }
     if (pk !== (typeof INS !== 'undefined' ? INS : '')) return;   /* pair sudah ganti saat fetch berjalan — buang hasil pair lama */
     if (out && out.length >= 30) {
