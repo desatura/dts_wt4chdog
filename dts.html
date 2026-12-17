@@ -546,6 +546,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
           <option value="oanda_api">ELITE · OANDA API</option>
           <option value="oanda">REGULER · OANDA + Binance</option>
           <option value="binance">BINANCE · PAXG</option>
+          <option value="swiftedge">SWIFTEDGE · gold perpetual (proxy)</option>
         </select></div>
   <div id="tierHint" class="small mut">PREMIUM · OANDA Worker — tanpa token. Harga &amp; candle dari Worker OANDA.</div>
   <div id="credRow" class="cred">
@@ -747,11 +748,14 @@ function livePx() { return S.live; }
    MT5 segar lagi -> otomatis balik MT5, label hilang. */
 function dtsSwiftDisp() {
   try {
-    if (S.tier !== 'mt5' || INS !== 'XAU_USD') return null;
-    var mt5Age = (S._mt5Mqtt && S._mt5Mqtt.updated) ? Date.now() - S._mt5Mqtt.updated : Infinity;
+    if (INS !== 'XAU_USD') return null;
     var sw = S._swift;
-    if (mt5Age <= 150000 || !sw || !(sw.price > 0) || Date.now() - sw.updated > 300000) return null;
+    if (!sw || !(sw.price > 0) || Date.now() - sw.updated > 300000) return null;
     if (S.live > 0 && Math.abs(sw.price - S.live) / S.live > 0.02) return null; /* glitch perp jauh dari harga halaman: jangan tampil */
+    if (S.tier === 'swiftedge') return sw.price; /* pilihan SWIFTEDGE (Dody 17 Des 2026): harga tampil = perp Swiftedge live */
+    if (S.tier !== 'mt5') return null;
+    var mt5Age = (S._mt5Mqtt && S._mt5Mqtt.updated) ? Date.now() - S._mt5Mqtt.updated : Infinity;
+    if (mt5Age <= 150000) return null;
     return sw.price;
   } catch (e) { return null; }
 }
@@ -759,9 +763,13 @@ function dtsPaintLive(fallbackPx) {
   var sw = dtsSwiftDisp();
   var px = (sw != null) ? sw : (S.live != null ? S.live : fallbackPx);
   if (px == null || !isFinite(px)) return false;
+  var dipilih = (S.tier === 'swiftedge' && INS === 'XAU_USD');
+  var basi = dipilih && sw == null;
+  var lbl = dipilih ? (basi ? 'SWIFTEDGE basi/tidak tersedia (>5 mnt) — harga tampil cadangan, bukan perp live' : 'harga Swiftedge gold perpetual proxy (bukan MT5/spot) · sinyal tetap candle MT5')
+                    : (sw != null ? 'harga cadangan Swiftedge perp (MT5 basi)' : null);
   try { $('livePx').textContent = f2(px); } catch (e) {}
-  try { updOlPx(px, sw != null ? 'harga cadangan Swiftedge perp (MT5 basi)' : null, sw != null ? PC.label + ' · HARGA CADANGAN SWIFTEDGE' : null); } catch (e) {}
-  try { $('liveBidAsk').textContent = (sw != null) ? 'harga cadangan Swiftedge perp (MT5 basi)' : (S.bid != null ? 'bid ' + f2(S.bid) + ' / ask ' + f2(S.ask) + (S.stale ? ' · STALE' : '') : '· ' + S.priceHost); } catch (e) {}
+  try { updOlPx(px, lbl, dipilih ? PC.label + (basi ? ' · SWIFTEDGE BASI' : ' · SWIFTEDGE PERP (PROXY)') : (sw != null ? PC.label + ' · HARGA CADANGAN SWIFTEDGE' : null)); } catch (e) {}
+  try { $('liveBidAsk').textContent = lbl ? lbl : (S.bid != null ? 'bid ' + f2(S.bid) + ' / ask ' + f2(S.ask) + (S.stale ? ' · STALE' : '') : '· ' + S.priceHost); } catch (e) {}
   try { $('pipOpen').textContent = pipTxt(px); } catch (e) {}
   return sw != null;
 }
@@ -789,7 +797,7 @@ function startPaxgWs(){ /* tick websocket beneran: gerak PAXG, level dijangkar s
     var ws = new WebSocket('wss://data-stream.binance.vision/ws/paxgusdt@bookTicker');
     S._paxgWs = ws;
     ws.onmessage = function(ev){
-      if (S.tier !== 'mt5') return;
+      if (S.tier !== 'mt5' && S.tier !== 'swiftedge') return;
       var j = JSON.parse(ev.data), b = +j.b, a = +j.a;
       if (!(b > 0)) return;
       S._paxgBid = b; S._paxgAsk = a; S._paxgTickT = Date.now();
@@ -852,7 +860,7 @@ function startMt5Mqtt() {
             var topic = new TextDecoder().decode(b.slice(i + 2, i + 2 + tlen));
             var j = JSON.parse(new TextDecoder().decode(b.slice(po, end)));
             if (topic === 'desatura/swiftedge/xau/v1' && +j.ask_wall > 0) {
-              S._swift = { price: +j.price, bidWall: +j.bid_wall, askWall: +j.ask_wall, poc: +j.poc, vwap: +j.vwap,
+              S._swift = { price: +j.price, bidWall: +j.bid_wall, askWall: +j.ask_wall, bidWallOz: +(j.bid_wall_oz || 0), askWallOz: +(j.ask_wall_oz || 0), poc: +j.poc, vwap: +j.vwap,
                 updated: (+j.updated > 1e12 ? +j.updated : +j.updated * 1000) };
               try { if (typeof dtsSwiftExplainUpdate === 'function') dtsSwiftExplainUpdate(); } catch (e) {}
               try { dtsPaintLive(); } catch (e) {}
@@ -945,7 +953,7 @@ async function pollMt5(ins) { /* MT5 Valetax per menit via MQTT retained bila ja
 }
 async function pollOanda() {
   var ins = INS;
-  if (S.tier === 'mt5') return pollMt5(ins);
+  if (S.tier === 'mt5' || S.tier === 'swiftedge') return pollMt5(ins); /* SWIFTEDGE: hanya harga tampil dari perp; S.live/sinyal tetap MT5 */
   if (binDirect()) return pollBinance(ins);
   if (oandaTier() === 'api' && !(S.tok && S.acc)) { S.conn.api = { st: 'bad', msg: 'ELITE · OANDA API butuh Account ID + API token.' }; return; }
   if (S.tok && S.acc) {
@@ -1054,7 +1062,7 @@ async function loadTF(gran, force) {
   var now = Date.now();
   if (!force && S.cacheT[gran] && now - S.cacheT[gran] < 60000 && S.candles[gran]) return S.candles[gran];
   var out = null, src = '—', pk = INS;
-  if (S.tier === 'mt5') {
+  if (S.tier === 'mt5' || S.tier === 'swiftedge') {
     if (!S._mt5Feed) await pollMt5(INS);
     var mc = S._mt5Feed && S._mt5Feed.candles && S._mt5Feed.candles[gran];
     if (mc && mc.length >= 12) { out = normCandles(mc.slice()); src = 'MT5 Valetax'; }
@@ -8489,7 +8497,7 @@ function renderConn() {
     dot(S.conn.worker) + 'Worker ' + esc(S.conn.worker.msg || '—') +
     ' · ' + dot(S.conn.api) + 'API ' + esc(S.conn.api.msg || '—') +
     ' · ' + dot(S.conn.binance) + 'Binance ' + esc(S.conn.binance.msg || '—') +
-    ' · harga: ' + esc((typeof dtsSwiftDisp === 'function' && dtsSwiftDisp() != null) ? 'harga cadangan Swiftedge perp (MT5 basi)' : S.priceHost) + ' (' + ageStr(S.liveT) + ')';
+    ' · harga: ' + esc((typeof dtsSwiftDisp === 'function' && dtsSwiftDisp() != null) ? (S.tier === 'swiftedge' ? 'Swiftedge gold perpetual proxy (sinyal tetap MT5)' : 'harga cadangan Swiftedge perp (MT5 basi)') : (S.tier === 'swiftedge' ? 'Swiftedge BASI/tidak tersedia' : S.priceHost)) + ' (' + ageStr(S.liveT) + ')';
   var abt = S.analysis ? S.analysis.bt : null;   /* TF yang benar-benar dipakai (bisa fallback dari pilihan) */
   var lbl = abt ? (abt.label || abt.base) : (S.tfSel || 'M5');
   var brec = abt ? S.candles[abt.base] : null;
@@ -8585,7 +8593,8 @@ async function refreshCandles(force) {
 function setTierHint() {
   var t = oandaTier();
   var cr = $('credRow'); if (cr) cr.style.display = t === 'api' ? '' : 'none';
-  $('tierHint').innerHTML = S.tier === 'binance' ? '<b>BINANCE · PAXG</b> — harga &amp; candle emas langsung dari PAXGUSDT Binance, tanpa OANDA dan tanpa offset. Harga PAXG bisa beda tipis dari spot XAUUSD broker.' :
+  $('tierHint').innerHTML = S.tier === 'swiftedge' ? '<b>SWIFTEDGE · gold perpetual (proxy)</b> — harga tampil dari order book gold perpetual Swiftedge (bukan MT5, bukan spot/COMEX), tembok beli/jual + POC/VWAP ikut tampil. Candle, sinyal, entry/SL/TP tetap dari MT5 Valetax. Data basi &gt;5 menit ditandai basi.' :
+    S.tier === 'binance' ? '<b>BINANCE · PAXG</b> — harga &amp; candle emas langsung dari PAXGUSDT Binance, tanpa OANDA dan tanpa offset. Harga PAXG bisa beda tipis dari spot XAUUSD broker.' :
     t === 'api' ? '<b>ELITE · OANDA API</b> — harga &amp; candle langsung dari API OANDA. Wajib isi <b>Account ID + API token</b> (token hanya disimpan di localStorage, tidak di file).' :
     t === 'worker' ? '<b>PREMIUM · OANDA Worker</b> — tanpa token. Harga &amp; candle dari Worker OANDA.' :
     S.tier === 'mt5' ? '<b>MT5 · Valetax langsung</b> — harga MT5 Valetax per menit via MQTT + gerak PAXG antar-menit, fallback PAXG+offset terkalibrasi MT5. Candle PAXG digeser offset yang sama.' :
