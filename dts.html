@@ -41,18 +41,18 @@ html[data-skin="futuristik"]{
   --grnbg:rgba(52,211,153,.14); --redbg:rgba(248,113,113,.12); --yelbg:rgba(245,158,11,.18); /* Dody 3 Des: highlight inzone/Mantul Disini tetap KUNING di Cyber, seperti Default — sebelumnya ketimpa cyan .10 jadi tidak kelihatan */
 }
 /* ── NEO (Dody 8 Des 2026): layar cyan penuh. ── */
-html[data-skin="neo"]{
+html[data-skin="neo"],html[data-skin="smart"]{
   --bg:#0e7490; --panel:#155e75; --panel2:#164e63; --ink:#ecfeff; --mut:#a5f3fc;
   --line:#22d3ee; --acc:#67e8f9; --acc2:#cffafe; --grn:#34d399; --red:#f87171;
   --glow:103 232 249;
   --grnbg:rgba(52,211,153,.14); --redbg:rgba(248,113,113,.12); --yelbg:rgba(245,158,11,.18);
 }
-html[data-skin="futuristik"] body,html[data-skin="neo"] body{background-image:linear-gradient(rgba(var(--glow),.045) 1px,transparent 1px),linear-gradient(90deg,rgba(var(--glow),.045) 1px,transparent 1px);background-size:28px 28px}
-html[data-skin="futuristik"] header h1,html[data-skin="neo"] header h1{color:var(--acc);text-shadow:0 0 14px rgba(var(--glow),.45)}
-html[data-skin="futuristik"] .mapcard,html[data-skin="futuristik"] .sigcard,html[data-skin="neo"] .mapcard,html[data-skin="neo"] .sigcard{border-color:rgba(var(--glow),.35);box-shadow:0 0 18px rgba(var(--glow),.10),inset 0 0 24px rgba(var(--glow),.04)}
-html[data-skin="futuristik"] .outline,html[data-skin="neo"] .outline{border-color:rgba(var(--glow),.5);box-shadow:0 0 22px rgba(var(--glow),.14)}
-html[data-skin="futuristik"] .pn-tag,html[data-skin="neo"] .pn-tag{color:var(--acc)}
-html[data-skin="futuristik"] button,html[data-skin="neo"] button{background:var(--acc);color:#04070a}
+html[data-skin="futuristik"] body,html[data-skin="neo"],html[data-skin="smart"] body{background-image:linear-gradient(rgba(var(--glow),.045) 1px,transparent 1px),linear-gradient(90deg,rgba(var(--glow),.045) 1px,transparent 1px);background-size:28px 28px}
+html[data-skin="futuristik"] header h1,html[data-skin="neo"],html[data-skin="smart"] header h1{color:var(--acc);text-shadow:0 0 14px rgba(var(--glow),.45)}
+html[data-skin="futuristik"] .mapcard,html[data-skin="futuristik"] .sigcard,html[data-skin="neo"],html[data-skin="smart"] .mapcard,html[data-skin="neo"],html[data-skin="smart"] .sigcard{border-color:rgba(var(--glow),.35);box-shadow:0 0 18px rgba(var(--glow),.10),inset 0 0 24px rgba(var(--glow),.04)}
+html[data-skin="futuristik"] .outline,html[data-skin="neo"],html[data-skin="smart"] .outline{border-color:rgba(var(--glow),.5);box-shadow:0 0 22px rgba(var(--glow),.14)}
+html[data-skin="futuristik"] .pn-tag,html[data-skin="neo"],html[data-skin="smart"] .pn-tag{color:var(--acc)}
+html[data-skin="futuristik"] button,html[data-skin="neo"],html[data-skin="smart"] button{background:var(--acc);color:#04070a}
 /* NEO (Dody 13 Des 2026): hanya empat mesin lolos/edge-kecil. Pakem, E6,
    Candle Anjing dibuang dari tampilan Neo; Konsensus/Donchian H1/DXY V9/
    Live Entry juga tidak tampil. Urutan (revisi 07:37 WIB): sbar, ticker
@@ -67,24 +67,24 @@ html[data-skin="futuristik"] button,html[data-skin="neo"] button{background:var(
    Di Neo dibalik: #outLine (Master) tampil, #sigBox/#smcBn disembunyikan
    dan comb() mengosongkannya. Footer Pakem + statistik jurnal/AI Pakem
    (#dxStat/#dxAi) juga tidak tampil di Neo. */
-html[data-skin="neo"] main{display:flex;flex-direction:column}
-html[data-skin="neo"] #sbar{order:1} html[data-skin="neo"] #ticker{order:2}
-html[data-skin="neo"] #globeCard{order:3} html[data-skin="neo"] #dtsV4Top{order:4}
-html[data-skin="neo"] #sigCard{order:5} html[data-skin="neo"] #neoEnginesBox{order:6}
-html[data-skin="neo"] #srBox{order:7;display:block!important} html[data-skin="neo"] #mapCard{order:8}
-html[data-skin="neo"] #dxAlerts{order:9} html[data-skin="neo"] #dtsFoldAll{order:10}
-html[data-skin="neo"] #dtsV4Top:empty{display:none}
+html[data-skin="neo"],html[data-skin="smart"] main{display:flex;flex-direction:column}
+html[data-skin="neo"],html[data-skin="smart"] #sbar{order:1} html[data-skin="neo"],html[data-skin="smart"] #ticker{order:2}
+html[data-skin="neo"],html[data-skin="smart"] #globeCard{order:3} html[data-skin="neo"],html[data-skin="smart"] #dtsV4Top{order:4}
+html[data-skin="neo"],html[data-skin="smart"] #sigCard{order:5} html[data-skin="neo"],html[data-skin="smart"] #neoEnginesBox{order:6}
+html[data-skin="neo"],html[data-skin="smart"] #srBox{order:7;display:block!important} html[data-skin="neo"],html[data-skin="smart"] #mapCard{order:8}
+html[data-skin="neo"],html[data-skin="smart"] #dxAlerts{order:9} html[data-skin="neo"],html[data-skin="smart"] #dtsFoldAll{order:10}
+html[data-skin="neo"],html[data-skin="smart"] #dtsV4Top:empty{display:none}
 /* Heatmap Neo BUKAN kartu lipat (Dody 13 Des 2026, dikembalikan
    14 Des 2026): peta visual penuh seperti globe — header lipat
    disembunyikan, badan selalu terbuka, tidak kena Buka/Tutup Semua.
    Di Cyber/Default tetap kartu lipat seperti dulu. */
-html[data-skin="neo"] #mapCard{border-color:rgba(var(--glow),.35);box-shadow:0 0 18px rgba(var(--glow),.10),inset 0 0 24px rgba(var(--glow),.04)}
-html[data-skin="neo"] #mapCard>.dts-fold-h{display:none}
-html[data-skin="neo"] #mapCard>.dts-fold-b{display:block!important}
-html[data-skin="neo"] #mapCard .pn-h{flex-wrap:nowrap;margin-bottom:6px}
-html[data-skin="neo"] #mapCard #smcHm2{width:100%;height:clamp(218px,42vw,320px);display:block}
-html[data-skin="neo"] #mapCard.fs #smcHm2{height:auto}
-html[data-skin="neo"] #mapCard .fl-row,html[data-skin="neo"] #mapCard .lg,html[data-skin="neo"] #mapCard .small{font-size:10px;opacity:.85}
+html[data-skin="neo"],html[data-skin="smart"] #mapCard{border-color:rgba(var(--glow),.35);box-shadow:0 0 18px rgba(var(--glow),.10),inset 0 0 24px rgba(var(--glow),.04)}
+html[data-skin="neo"],html[data-skin="smart"] #mapCard>.dts-fold-h{display:none}
+html[data-skin="neo"],html[data-skin="smart"] #mapCard>.dts-fold-b{display:block!important}
+html[data-skin="neo"],html[data-skin="smart"] #mapCard .pn-h{flex-wrap:nowrap;margin-bottom:6px}
+html[data-skin="neo"],html[data-skin="smart"] #mapCard #smcHm2{width:100%;height:clamp(218px,42vw,320px);display:block}
+html[data-skin="neo"],html[data-skin="smart"] #mapCard.fs #smcHm2{height:auto}
+html[data-skin="neo"],html[data-skin="smart"] #mapCard .fl-row,html[data-skin="neo"],html[data-skin="smart"] #mapCard .lg,html[data-skin="neo"],html[data-skin="smart"] #mapCard .small{font-size:10px;opacity:.85}
 /* Pilihan indikator heatmap (Dody 13 Des 2026): chip toggle EMA/Donchian/ET */
 .hm-ind{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 6px;font-size:11px}
 .hm-ind .hm-ind-lbl{opacity:.7;font-weight:700;letter-spacing:.4px}
@@ -97,14 +97,14 @@ html[data-skin="neo"] #mapCard .fl-row,html[data-skin="neo"] #mapCard .lg,html[d
    ditampilkan di skin mana pun. DOM dipertahankan sebagai jangkar kartu
    lain; logika mesin individual tidak berubah. */
 #sigCard{display:none!important}
-html[data-skin="neo"] .sig-grid>#outLine{display:block!important}
-html[data-skin="neo"] #sigBox,html[data-skin="neo"] #smcBn{display:none!important}
-html[data-skin="neo"] #footPakem{display:none}
-html[data-skin="neo"] .wm{display:none} /* watermark fixed menimpa baris BUY globe di HP; watermark kartu tetap ada */
-html[data-skin="neo"] #guardBox,html[data-skin="neo"] #e6Box,html[data-skin="neo"] #anjingBox,html[data-skin="neo"] #knBox,html[data-skin="neo"] #donD1Box,html[data-skin="neo"] #donH1Box,html[data-skin="neo"] #dxyBox,html[data-skin="neo"] #leBox,html[data-skin="neo"] #dxAi,html[data-skin="neo"] #dxStat{display:none!important}
-#neoEnginesBox{display:none} html[data-skin="neo"] #neoEnginesBox{display:block}
+html[data-skin="neo"],html[data-skin="smart"] .sig-grid>#outLine{display:block!important}
+html[data-skin="neo"],html[data-skin="smart"] #sigBox,html[data-skin="neo"],html[data-skin="smart"] #smcBn{display:none!important}
+html[data-skin="neo"],html[data-skin="smart"] #footPakem{display:none}
+html[data-skin="neo"],html[data-skin="smart"] .wm{display:none} /* watermark fixed menimpa baris BUY globe di HP; watermark kartu tetap ada */
+html[data-skin="neo"],html[data-skin="smart"] #guardBox,html[data-skin="neo"],html[data-skin="smart"] #e6Box,html[data-skin="neo"],html[data-skin="smart"] #anjingBox,html[data-skin="neo"],html[data-skin="smart"] #knBox,html[data-skin="neo"],html[data-skin="smart"] #donD1Box,html[data-skin="neo"],html[data-skin="smart"] #donH1Box,html[data-skin="neo"],html[data-skin="smart"] #dxyBox,html[data-skin="neo"],html[data-skin="smart"] #leBox,html[data-skin="neo"],html[data-skin="smart"] #dxAi,html[data-skin="neo"],html[data-skin="smart"] #dxStat{display:none!important}
+#neoEnginesBox{display:none} html[data-skin="neo"],html[data-skin="smart"] #neoEnginesBox{display:block}
 #globeCard{display:none}
-html[data-skin="futuristik"] #globeCard,html[data-skin="neo"] #globeCard{display:block;border-color:rgba(var(--glow),.35);box-shadow:0 0 18px rgba(var(--glow),.10),inset 0 0 24px rgba(var(--glow),.04)}
+html[data-skin="futuristik"] #globeCard,html[data-skin="neo"],html[data-skin="smart"] #globeCard{display:block;border-color:rgba(var(--glow),.35);box-shadow:0 0 18px rgba(var(--glow),.10),inset 0 0 24px rgba(var(--glow),.04)}
 #dtsGlobe{display:block;width:100%;height:218px}
 .globe-foot{padding:9px 14px 12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;font-size:10.5px;color:var(--mut);letter-spacing:.1em}
 .globe-foot b{color:var(--acc);font-weight:600}
@@ -355,7 +355,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
   
   <span id="stAi" class="st off" title="AI"></span><span id="stBc" class="st off" title="Broadcast"></span>
   <button id="btnHelp" class="hbtn help" type="button" title="Bantuan: cara pakai aplikasi ini">❓<span class="tx"> Bantuan</span></button>
-  <label class="skinpick" for="skinSel" title="Skin tampilan"><select id="skinSel"><option value="default">Default</option><option value="neo">Neo</option><option value="futuristik">Cyber</option></select></label>
+  <label class="skinpick" for="skinSel" title="Skin tampilan"><select id="skinSel"><option value="default">Default</option><option value="neo">Neo</option><option value="futuristik">Cyber</option><option value="smart">Smart</option></select></label>
   <button id="btnTheme" class="ghost hbtn" type="button" title="Ganti tema terang / gelap">🌓<span class="tx"> Tema</span></button>
   <button id="btnLang" class="ghost hbtn" type="button" title="Bahasa / Language">🌐<span class="tx"> <b id="langId">ID</b> | <span id="langEn">EN</span></span></button>
   <button id="dxGear" class="ghost hbtn" type="button" title="Menu: broadcast, jurnal, AI, berita, adzan">⚙<span class="tx"> Menu</span></button>
@@ -3081,7 +3081,7 @@ try { dtsGuardRender(null); } catch (e) {}   /* PENGAMAN PF/DD: kartu langsung a
    (Worker OANDA bila hidup, fallback PAXG+offset / Yahoo basket), fill
    berbasis bar bukan tick, seed indikator jendela terbatas, swap-free. */
 function dtsNeoIs() {
-  return typeof document !== 'undefined' && document.documentElement && document.documentElement.dataset && document.documentElement.dataset.skin === 'neo';
+  return typeof document !== 'undefined' && document.documentElement && document.documentElement.dataset && (document.documentElement.dataset.skin === 'neo' || document.documentElement.dataset.skin === 'smart');
 }
 function dtsNeoAtrWilder(bars, n) {
   var out = new Array(bars.length).fill(null), trs = [], i;
@@ -4142,6 +4142,227 @@ function dtsNeoMaybeFetch(force) {
 function dtsNeoRow(name, badge, pf, state, note) {
   return '<div class="sm-why"><b>' + esc(name) + '</b> <span class="mut">' + esc(badge) + ' · PF ' + esc(pf) + '</span><br>' + state + (note ? '<br><span class="mut">' + esc(note) + '</span>' : '') + '</div>';
 }
+/* ═══ SMART (preview 17 Des 2026) — tampilan persis Neo, mesin tim:
+   Lapis 1 regime D1 (close D1 tutup terakhir vs EMA50 D1; sideways bila
+   jarak <0,3% dari EMA50 — ambang preview), Lapis 2 suara per mode,
+   Lapis 3 Keputusan satu arah. BUY: Donchian/EasyTrendline/Silver/NR7/
+   Keltner memakai mesin Neo yang sama; TOTT M15 = OTT VAR length40
+   percent1 twin0,001, BUY crossover(MAvg,OTTup[2]) di close M15
+   (definisi e6-scalp-tott-test.py / paper-tott-m15.js), exit SL1R/TP2R
+   R=1% harga entry. SELL: Black Crows H1 + SELL M15 sapuan, format
+   3 candle fibo wick ekstrem, limit Mid 0,5 + Sniper 0,618, SL 1,25,
+   TP1 -0,5, expiry 96 bar (backtest-anjing-fibo-sl125-20261217).
+   Suara mode lawan diredam ANALIZE. Data = window.dtsNeoState yang sama. */
+function dtsSmartIs() {
+  return typeof document !== 'undefined' && document.documentElement && document.documentElement.dataset && document.documentElement.dataset.skin === 'smart';
+}
+function dtsSmartClosed(bars, spanMs, nowMs) {
+  var now = nowMs != null ? nowMs : Date.now();
+  return (bars || []).filter(function (b) { return b && isFinite(b.t) && b.c > 0 && b.t + spanMs <= now; });
+}
+function dtsSmartRegime(d1, nowMs) {
+  var bars = dtsSmartClosed(d1, 86400000, nowMs);
+  if (bars.length < 60) return { ok: false, why: 'data D1 tutup kurang: ' + bars.length + '/60' };
+  var ema = dtsNeoEmaEwm(bars.map(function (b) { return b.c; }), 50);
+  var i = bars.length - 1, e = ema[i], c = bars[i].c;
+  if (!(e > 0)) return { ok: false, why: 'EMA50 D1 tidak valid' };
+  var dist = (c - e) / e;
+  var mode = Math.abs(dist) < 0.003 ? 0 : (dist > 0 ? 1 : -1);
+  return { ok: true, mode: mode, close: c, ema50: e, distPct: dist * 100, bars: bars.length };
+}
+function dtsSmartTott(m15, live, nowMs) {
+  var bars = dtsSmartClosed(m15, 900000, nowMs);
+  if (bars.length < 120) return { ok: false, why: 'data M15 tutup kurang: ' + bars.length + '/120' };
+  var close = bars.map(function (b) { return b.c; }), n = close.length;
+  var valpha = 2 / 41, mavg = new Array(n), v = close[0], i;
+  var up = new Array(n).fill(0), dn = new Array(n).fill(0);
+  for (i = 1; i < n; i++) { var d = close[i] - close[i - 1]; if (d > 0) up[i] = d; else if (d < 0) dn[i] = -d; }
+  var cu = [0], cd = [0];
+  for (i = 0; i < n; i++) { cu.push(cu[i] + up[i]); cd.push(cd[i] + dn[i]); }
+  for (i = 0; i < n; i++) {
+    var lo = Math.max(0, i - 8), vud = cu[i + 1] - cu[lo], vdd = cd[i + 1] - cd[lo];
+    var cmo = (vud + vdd) > 0 ? (vud - vdd) / (vud + vdd) : 0, k = valpha * Math.abs(cmo);
+    v = k * close[i] + (1 - k) * v; mavg[i] = v;
+  }
+  var ottUp = new Array(n), lsPrev = null, ssPrev = null, dir = 1;
+  for (i = 0; i < n; i++) {
+    var ma = mavg[i], fark = ma * 0.01, lsRaw = ma - fark, ssRaw = ma + fark;
+    if (lsPrev === null) { lsPrev = lsRaw; ssPrev = ssRaw; }
+    var ls = ma > lsPrev ? Math.max(lsRaw, lsPrev) : lsRaw;
+    var ss = ma < ssPrev ? Math.min(ssRaw, ssPrev) : ssRaw;
+    if (dir === -1 && ma > ssPrev) dir = 1; else if (dir === 1 && ma < lsPrev) dir = -1;
+    var mt = dir === 1 ? ls : ss;
+    var o = ma > mt ? mt * 1.005 : mt * 0.995;
+    ottUp[i] = o * 1.001; lsPrev = ls; ssPrev = ss;
+  }
+  function buyAt(j) { return j >= 100 && mavg[j - 1] <= ottUp[j - 3] && mavg[j] > ottUp[j - 2]; }
+  /* Replay posisi SL1R/TP2R (R=1% entry), SL-dulu, satu posisi. */
+  var pos = null, lastSig = -1;
+  for (i = 100; i < n; i++) {
+    if (pos && i > pos.entryBar) {
+      if (bars[i].l <= pos.sl) { pos = null; }
+      else if (bars[i].h >= pos.tp) { pos = null; }
+    }
+    if (!pos && buyAt(i)) {
+      lastSig = i;
+      var entryBar = i + 1;
+      var entry = entryBar < n ? bars[entryBar].o : (live != null && isFinite(live) ? live : bars[i].c);
+      var R = 0.01 * entry;
+      pos = { dir: 1, entry: entry, sl: entry - R, tp: entry + 2 * R, sigBar: i, entryBar: entryBar, fresh: entryBar >= n };
+      if (pos.fresh) break;
+    }
+  }
+  return { ok: true, pos: pos, mavg: mavg[n - 1], ottUp: ottUp[n - 2], lastSigAge: lastSig >= 0 ? (n - 1 - lastSig) : null };
+}
+/* Setup SELL 3 candle fibo: cari setup terakhir <=96 bar tutup, replay
+   fill limit Mid/Sniper + SL/TP1 (SL-dulu). kind: 'crows' | 'sapuan'. */
+function dtsSmartSell3(barsAll, spanMs, kind, nowMs) {
+  var bars = dtsSmartClosed(barsAll, spanMs, nowMs), n = bars.length;
+  if (n < 30) return { ok: false, why: 'data kurang: ' + n + '/30 bar tutup' };
+  function isSetup(i) { /* C3 = bars[i], C1 = bars[i-2] */
+    var c1 = bars[i - 2], c2 = bars[i - 1], c3 = bars[i];
+    if (kind === 'crows') {
+      return c1.c < c1.o && c2.c < c2.o && c3.c < c3.o && c2.c < c1.c && c3.c < c2.c
+        && c2.o <= c1.o && c2.o >= c1.c && c3.o <= c2.o && c3.o >= c2.c;
+    }
+    /* sapuan: engulfing turun C2 menelan body C1, C3 menelan gabungan,
+       wick tembus high prior 20 bar sebelum C1, C3 close balik ke dalam */
+    if (i - 22 < 0) return false;
+    var eng = c2.c < c2.o && c3.c < c3.o
+      && Math.min(c2.o, c2.c) <= Math.min(c1.o, c1.c) && Math.max(c2.o, c2.c) >= Math.max(c1.o, c1.c)
+      && c3.c <= Math.min(c1.c, c2.c) && c3.o >= Math.max(c1.o, c2.o);
+    if (!eng) return false;
+    var priorHi = dtsNeoMaxH(bars, i - 22, i - 3);
+    var wickHi = Math.max(c1.h, c2.h, c3.h);
+    return wickHi > priorHi && c3.c < priorHi;
+  }
+  for (var i = n - 1; i >= Math.max(2, n - 96); i--) {
+    if (!isSetup(i)) continue;
+    var hi = Math.max(bars[i - 2].h, bars[i - 1].h, bars[i].h);
+    var lo = Math.min(bars[i - 2].l, bars[i - 1].l, bars[i].l);
+    var R = hi - lo;
+    if (!(R > 0)) continue;
+    var mid = lo + 0.5 * R, sniper = lo + 0.618 * R, sl = lo + 1.25 * R, tp1 = lo - 0.5 * R;
+    var filled = null, done = null;
+    for (var j = i + 1; j < n; j++) {
+      if (!filled && bars[j].h >= mid) filled = { bar: j, level: bars[j].h >= sniper ? sniper : mid };
+      if (filled) {
+        if (bars[j].h >= sl) { done = 'SL'; break; }
+        if (bars[j].l <= tp1) { done = 'TP1'; break; }
+      }
+    }
+    return { ok: true, setupAge: n - 1 - i, hi: hi, lo: lo, mid: mid, sniper: sniper, sl: sl, tp1: tp1,
+      filled: filled, done: done, active: !!filled && !done, pending: !filled && !done };
+  }
+  return { ok: true, setupAge: null };
+}
+function dtsSmartRender(A, box, tgt, st) {
+  var h = '<div class="pn-h"><span class="pn-tag">MESIN SMART</span><span class="pn-time">' + (st ? ageStr(st.at) + ' lalu' : 'memuat…') + '</span></div>';
+  var live = (typeof S !== 'undefined' && S.live != null && isFinite(S.live)) ? S.live
+    : (A && A.price != null && isFinite(A.price)) ? A.price : (st ? st.live : null);
+  function row(name, status, detail, dim, noExe) {
+    var cls = status === 'BUY' ? 'buy' : status === 'SELL' ? 'sell' : 'wait';
+    var exe = '';
+    if ((status === 'BUY' || status === 'SELL') && !dim && !noExe)
+      exe = '<div><span class="neo-exe ' + cls + '">EXE NOW' + (live != null ? ' ' + f2(live) : '') + '</span></div>';
+    return '<div class="neo-row"' + (dim ? ' style="opacity:.45"' : '') + '><div class="neo-top"><span class="neo-name">' + esc(name) + '</span>'
+      + '<span class="neo-badge ' + cls + '">' + (dim ? 'ANALIZE' : status) + '</span></div>' + exe
+      + (detail ? '<div class="neo-det">' + detail + '</div>' : '') + '</div>';
+  }
+  if (typeof INS !== 'undefined' && INS !== 'XAU_USD') {
+    tgt.innerHTML = h + row('Keputusan tim', 'ANALIZE', 'Mesin Smart khusus XAUUSD.');
+    box._neoKey = tgt.innerHTML; return;
+  }
+  if (!st || (st.ins && typeof INS !== 'undefined' && st.ins !== INS)) {
+    tgt.innerHTML = h + row('Keputusan tim', 'ANALIZE', 'Memuat data candle…');
+    box._neoKey = tgt.innerHTML; return;
+  }
+  var now = Date.now(), reg = null;
+  try { reg = dtsSmartRegime(st.d1, now); } catch (e) {}
+  var mode = reg && reg.ok ? reg.mode : 0;
+  var modeTxt = !reg || !reg.ok ? 'regime belum terbaca' : mode > 0 ? 'MODE BUY' : mode < 0 ? 'MODE SELL' : 'SIDEWAYS — hati-hati, Silver saja';
+  var regDet = reg && reg.ok
+    ? 'close D1 ' + f2(reg.close) + ' vs EMA50 ' + f2(reg.ema50) + ' (' + (reg.distPct >= 0 ? '+' : '') + reg.distPct.toFixed(2) + '%)'
+    : esc(reg ? reg.why : 'data D1 belum terhubung');
+  /* Suara BUY (mesin Neo yang sama + TOTT) */
+  var buyVoices = [], sellVoices = [], decision = null;
+  function voice(list, name, dir, detail, entry, sl, tp) {
+    var v = { name: name, dir: dir, detail: detail, entry: entry, sl: sl, tp: tp };
+    list.push(v); return v;
+  }
+  var don = st.don;
+  if (!don || !don.ok) voice(buyVoices, '1 Donchian D1-40', 0, 'belum terhubung');
+  else if (don.pos && don.pos.dir > 0) voice(buyVoices, '1 Donchian D1-40', 1, f2(don.pos.entry) + ' · SL/trail ' + f2(don.pos.stop), don.pos.entry, don.pos.stop, null);
+  else if (don.pos) voice(sellVoices, 'Donchian D1-40 (posisi SELL)', -1, f2(don.pos.entry) + ' · SL/trail ' + f2(don.pos.stop), don.pos.entry, don.pos.stop, null),
+    voice(buyVoices, '1 Donchian D1-40', 0, 'bias SHORT · BUY &gt;' + f2(don.trigHi));
+  else voice(buyVoices, '1 Donchian D1-40', 0, 'bias ' + (don.bias > 0 ? 'LONG' : don.bias < 0 ? 'SHORT' : '—') + ' · BUY &gt;' + f2(don.trigHi) + ' · SELL &lt;' + f2(don.trigLo));
+  var et = st.et;
+  if (!et || !et.ok) voice(buyVoices, '2 EasyTrendline M15', 0, 'belum terhubung');
+  else if (et.pos) voice(buyVoices, '2 EasyTrendline M15', 1, f2(et.pos.entry) + ' · SL/trail ' + f2(et.pos.stop), et.pos.entry, et.pos.stop, null);
+  else if (et.pending) voice(buyVoices, '2 EasyTrendline M15', 0, 'BUY pending ' + f2(et.pending.stopPx) + ' · SL ' + f2(et.pending.stopPx - 1.5 * et.pending.atrD));
+  else voice(buyVoices, '2 EasyTrendline M15', 0, 'trigger ~' + f2(et.upperLive));
+  var tt = null; try { tt = dtsSmartTott(st.m15, live, now); } catch (e) {}
+  if (!tt || !tt.ok) voice(buyVoices, '3 TOTT M15', 0, esc(tt ? tt.why : 'data M15 belum terhubung'));
+  else if (tt.pos) voice(buyVoices, '3 TOTT M15', 1, f2(tt.pos.entry) + ' · SL ' + f2(tt.pos.sl) + ' · TP ' + f2(tt.pos.tp) + (tt.pos.fresh ? ' · sinyal bar tutup terakhir' : ''), tt.pos.entry, tt.pos.sl, tt.pos.tp);
+  else voice(buyVoices, '3 TOTT M15', 0, 'MAvg ' + f2(tt.mavg) + ' · OTTup ' + f2(tt.ottUp) + ' · BUY bila crossover naik');
+  var sv = null; try { sv = dtsNeoSilver(st.xag, st.m15, st.d1, st.live, now); } catch (e) {}
+  if (!sv || !sv.ok) voice(buyVoices, '4 Silver Momentum', 0, 'menunggu data silver');
+  else if (sv.pos) voice(sv.pos.dir > 0 ? buyVoices : sellVoices, '4 Silver Momentum', sv.pos.dir, f2(sv.pos.entry) + ' · TP ' + f2(sv.pos.tp) + ' · SL ' + f2(sv.pos.sl), sv.pos.entry, sv.pos.sl, sv.pos.tp),
+    (sv.pos.dir < 0 ? voice(buyVoices, '4 Silver Momentum', 0, 'posisi SELL silver jalan') : null);
+  else voice(buyVoices, '4 Silver Momentum', 0, (sv.done ? sv.done + ' kena · ' : '') + 'silver overnight ' + (sv.chg >= 0 ? '+' : '') + (sv.chg * 100).toFixed(2) + '% · perlu ±0,50% · entry 14:00 WIB');
+  var nr = null; try { nr = dtsNeoNR7(st.d1, st.m15, st.live, now); } catch (e) {}
+  if (!nr || !nr.ok) voice(buyVoices, '5 NR7 Bracket (pendukung)', 0, 'data belum terhubung');
+  else if (nr.pos) voice(nr.pos.dir > 0 ? buyVoices : sellVoices, '5 NR7 Bracket (pendukung)', nr.pos.dir, f2(nr.pos.entry) + ' · TP ' + f2(nr.pos.tp) + ' · SL ' + f2(nr.pos.sl), nr.pos.entry, nr.pos.sl, nr.pos.tp),
+    (nr.pos.dir < 0 ? voice(buyVoices, '5 NR7 Bracket (pendukung)', 0, 'posisi SELL NR7 jalan') : null);
+  else voice(buyVoices, '5 NR7 Bracket (pendukung)', 0, nr.setup ? nr.kind + ' · BUY &gt;' + f2(nr.hi) + ' · SELL &lt;' + f2(nr.lo) : 'belum ada setup NR7/inside');
+  var ke = null; try { ke = dtsNeoKeltner(st.h4, st.live, now); } catch (e) {}
+  if (!ke || !ke.ok) voice(buyVoices, '6 Keltner H4 (pendukung)', 0, 'data belum terhubung');
+  else if (ke.pos) voice(ke.pos.dir > 0 ? buyVoices : sellVoices, '6 Keltner H4 (pendukung)', ke.pos.dir, f2(ke.pos.entry) + ' · TP ' + f2(ke.pos.tp) + ' · SL ' + f2(ke.pos.sl), ke.pos.entry, ke.pos.sl, ke.pos.tp),
+    (ke.pos.dir < 0 ? voice(buyVoices, '6 Keltner H4 (pendukung)', 0, 'posisi SELL Keltner jalan') : null);
+  else voice(buyVoices, '6 Keltner H4 (pendukung)', 0, 'BUY &gt;' + f2(ke.up) + ' · SELL &lt;' + f2(ke.lo));
+  /* Suara SELL 3 candle */
+  function sell3Voice(name, r) {
+    if (!r || !r.ok) return voice(sellVoices, name, 0, esc(r ? r.why : 'data belum terhubung'));
+    if (r.setupAge == null) return voice(sellVoices, name, 0, 'belum ada setup 96 bar terakhir');
+    var det = 'setup ' + r.setupAge + ' bar lalu · limit Mid ' + f2(r.mid) + ' / Sniper ' + f2(r.sniper)
+      + ' · SL ' + f2(r.sl) + ' · TP1 ' + f2(r.tp1);
+    if (r.done) return voice(sellVoices, name, 0, det + ' · ' + r.done + ' kena, setup selesai');
+    if (r.active) return voice(sellVoices, name, -1, det + ' · limit terisi ' + f2(r.filled.level), r.filled.level, r.sl, r.tp1);
+    return voice(sellVoices, name, 0, det + ' · pending, tunggu harga naik ke limit');
+  }
+  var bc = null, sp = null;
+  try { bc = dtsSmartSell3(st.h1, 3600000, 'crows', now); } catch (e) {}
+  try { sp = dtsSmartSell3(st.m15, 900000, 'sapuan', now); } catch (e) {}
+  sell3Voice('1 Black Crows H1', bc);
+  sell3Voice('2 SELL M15 sapuan', sp);
+  /* Keputusan tim: satu arah, suara aktif searah mode; sideways Silver saja */
+  var pool = mode > 0 ? buyVoices : mode < 0 ? sellVoices
+    : buyVoices.concat(sellVoices).filter(function (v) { return /Silver/.test(v.name); });
+  for (var vi = 0; vi < pool.length && !decision; vi++)
+    if (pool[vi].dir !== 0 && (mode === 0 || pool[vi].dir === mode)) decision = pool[vi];
+  var lean = mode > 0 ? 'lean BUY' : mode < 0 ? 'lean SELL' : 'sideways, lot kecil';
+  var trig = mode > 0 ? 'trigger: suara BUY aktif (Donchian/EasyTrendline/TOTT/Silver)'
+    : mode < 0 ? 'trigger: limit Mid/Sniper SELL terisi'
+    : 'trigger: Silver Momentum aktif saja';
+  if (decision) {
+    h += row('Keputusan tim — ' + decision.name.replace(/^\d+ /, ''),
+      decision.dir > 0 ? 'BUY' : 'SELL',
+      'entry ' + f2(live != null ? live : decision.entry)
+      + (decision.sl != null ? ' · SL ' + f2(decision.sl) : '')
+      + (decision.tp != null ? ' · TP ' + f2(decision.tp) : ' · TP ikut trail mesin')
+      + ' · ' + modeTxt, false);
+  } else {
+    h += row('Keputusan tim', 'ANALIZE', lean + ' · ' + trig + ' · ' + modeTxt, false);
+  }
+  h += row('Regime D1', mode > 0 ? 'BUY' : mode < 0 ? 'SELL' : 'ANALIZE', modeTxt + ' · ' + regDet, false, true);
+  var i2;
+  for (i2 = 0; i2 < buyVoices.length; i2++)
+    h += row(buyVoices[i2].name, buyVoices[i2].dir > 0 ? 'BUY' : 'ANALIZE', buyVoices[i2].detail, mode < 0);
+  for (i2 = 0; i2 < sellVoices.length; i2++)
+    h += row(sellVoices[i2].name, sellVoices[i2].dir < 0 ? 'SELL' : 'ANALIZE', sellVoices[i2].detail, mode > 0);
+  if (box._neoKey !== h) { tgt.innerHTML = h; box._neoKey = h; }
+}
+
 function dtsNeoRender(A) {
   if (typeof document === 'undefined') return;
   var box = document.getElementById('neoEnginesBox');
@@ -4158,6 +4379,7 @@ function dtsNeoRender(A) {
      lipat, render ke badannya supaya header lipat tidak terhapus. */
   var tgt = box._dtsFoldBody || box;
   var st = (typeof window !== 'undefined') ? window.dtsNeoState : null;
+  if (dtsSmartIs()) { dtsSmartRender(A, box, tgt, st); return; } /* SMART preview: kotak mesin tim */
   /* Ringkas saja (Dody 14 Des 2026): peringkat + status + angka tindak.
      Tanpa PF/penjelasan/sejarah di UI. */
   var h = '<div class="pn-h"><span class="pn-tag">MESIN NEO</span><span class="pn-time">' + (st ? ageStr(st.at) + ' lalu' : 'memuat…') + '</span></div>';
@@ -9769,20 +9991,20 @@ var DTS_EMA_COLORS = ['#22d3ee', '#34d399', '#fbbf24', '#fb923c', '#f87171'];
 function dtsSkinGet() {
   /* 'neo' dan 'futuristik' sama-sama skin futuristik (globe + peta heatmap); 'default' sisanya. */
   var sk = (typeof document !== 'undefined' && document.documentElement && document.documentElement.dataset && document.documentElement.dataset.skin) || 'default';
-  return (sk === 'futuristik' || sk === 'neo') ? 'futuristik' : 'default';
+  return (sk === 'futuristik' || sk === 'neo' || sk === 'smart') ? 'futuristik' : 'default';
 }
 function dtsGlowRGB(){ /* triplet RGB aksen skin aktif, dipakai kanvas globe/peta (Dody 8 Des 2026) */
   var sk=(typeof document!=='undefined'&&document.documentElement&&document.documentElement.dataset&&document.documentElement.dataset.skin)||'default';
-  return sk==='neo'?'103,232,249':'34,211,238';
+  return (sk==='neo'||sk==='smart')?'103,232,249':'34,211,238';
 }
 function dtsSkinSet(name) {
   /* name: 'default' | 'neo' | 'futuristik'. 'futuristik' = Cyber hitam (asli);
      'neo' = layar cyan penuh. Nilai varian ronde 11 ('futuristik-ungu' dst, cuma ada di staging)
      dinormalisasi ke 'neo'. */
   if (name && name.indexOf('futuristik-')===0) name='neo';
-  if (name!=='neo' && name!=='futuristik') name='default';
+  if (name!=='neo' && name!=='futuristik' && name!=='smart') name='default';
   document.documentElement.dataset.skin = name;
-  if (name === 'neo') { try { var da = $('dxAlerts'); if (da) da.querySelectorAll('.al').forEach(function (el) { if (/pakem/i.test(el.textContent || '')) el.remove(); }); } catch (e) {} }
+  if (name === 'neo' || name === 'smart') { try { var da = $('dxAlerts'); if (da) da.querySelectorAll('.al').forEach(function (el) { if (/pakem/i.test(el.textContent || '')) el.remove(); }); } catch (e) {} }
   try { localStorage.setItem('dts_skin', name); } catch (e) {}
   var s = $('skinSel'); if (s) s.value = name;
   try { mapDraw(); } catch (e) {}
@@ -10456,7 +10678,7 @@ function mapDraw(){flowDraw();var cv=g('smcHm2'),card=g('mapCard');if(!cv||!card
   try{dtsEnsureLongTF(baseTFKey())}catch(e){}
   try{dtsEmaLegendUpdate()}catch(e){}
   try{dtsHmIndSync();if(dtsHmIndNeedNeo()&&typeof dtsNeoMaybeFetch==='function')dtsNeoMaybeFetch()}catch(e){}
-  var tag=document.querySelector('#mapCard .pn-tag');if(tag){var _tf='';try{_tf=tfLbl(baseTFKey())}catch(e){_tf=''}tag.textContent=((skin==='futuristik'||skin==='neo')?'PETA ENTRY · HEATMAP':'PETA ENTRY · LIKUIDITAS')+(_tf?' · '+_tf:'');}
+  var tag=document.querySelector('#mapCard .pn-tag');if(tag){var _tf='';try{_tf=tfLbl(baseTFKey())}catch(e){_tf=''}tag.textContent=((skin==='futuristik'||skin==='neo'||skin==='smart')?'PETA ENTRY · HEATMAP':'PETA ENTRY · LIKUIDITAS')+(_tf?' · '+_tf:'');}
   var nt0=g('flNote');if(nt0&&!hasBin){nt0.className='sig-agree idle';nt0.textContent='Orderflow Binance tidak tersedia untuk pair ini (tanpa proksi)';}
   if(!hasBin){
     /* Tanpa proksi Binance: kartu tetap tampil; hanya bagian orderflow/heatmap
@@ -11376,15 +11598,15 @@ else dtsTidyHelp();
 .dts-fold-all:active{transform:scale(.97)}
 .dts-fold-all:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 /* Perbaikan 8 Des 18:53 — di skin Neo/Cyber ada aturan global
-   `html[data-skin="neo"] button, html[data-skin="futuristik"] button
+   `html[data-skin="neo"],html[data-skin="smart"] button, html[data-skin="futuristik"] button
    {background:var(--acc);color:#04070a}` (spesifisitas 0,1,2) yang menang
    atas .dts-fold-all (0,1,0). Akibatnya saat tombol ditepuk di HP, :hover
    menempel (mobile) dan color:var(--acc) jatuh tepat di atas
    background:var(--acc) — teks "Tutup Semua" jadi tak terlihat. Override
    di bawah (0,2,2) mengembalikan tombol ke transparan + teks --mut di
    kedua skin itu, hover tetap kelihatan. */
-html[data-skin="neo"] button.dts-fold-all,html[data-skin="futuristik"] button.dts-fold-all{background:transparent;color:var(--mut);border-color:var(--line)}
-html[data-skin="neo"] button.dts-fold-all:hover,html[data-skin="futuristik"] button.dts-fold-all:hover{background:transparent;color:var(--acc);border-color:var(--acc)}
+html[data-skin="neo"],html[data-skin="smart"] button.dts-fold-all,html[data-skin="futuristik"] button.dts-fold-all{background:transparent;color:var(--mut);border-color:var(--line)}
+html[data-skin="neo"],html[data-skin="smart"] button.dts-fold-all:hover,html[data-skin="futuristik"] button.dts-fold-all:hover{background:transparent;color:var(--acc);border-color:var(--acc)}
 /* ── LIVE ENTRY KE PENGATURAN ASLI (Dody 8 Des 09:24 — ronde 4): TIDAK ADA
    lagi tombol/panel pengaturan buatan lapisan (gerigi ronde 2–3 DIHAPUS).
    Live Entry tinggal di tab "🎛 Dasar" (#dx-ds) panel dxPanel asli — panel
@@ -11839,7 +12061,7 @@ function srSameTfRange(b) {
 }
 
 var CARDS = [
-  { id: 'neoEnginesBox', title: 'MESIN NEO', en: 'NEO ENGINES', kind: 'neo', defOpen: true },
+  { id: 'neoEnginesBox', title: 'MESIN NEO / SMART', en: 'NEO ENGINES', kind: 'neo', defOpen: true },
   { id: 'guardBox', title: 'PENGAMAN PF/DD', en: 'PF/DD GUARD', kind: 'guard', defOpen: true },
   { id: 'mapCard', title: 'PETA ENTRY', en: 'ENTRY MAP', kind: 'map' },
   { id: 'anjingBox', title: 'CANDLE ANJING · M5', en: 'CANDLE ANJING · M5', kind: 'anjing' },
