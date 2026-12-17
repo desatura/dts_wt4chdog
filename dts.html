@@ -4659,7 +4659,7 @@ function dtsSmartZonePlan(dir, zones, refClose, machineBornT, nowMs) {
   return { ok: false, zone: nearest, why: 'zona searah ada tapi RR ke zona seberang ≤1' };
 }
 function dtsSmartRender(A, box, tgt, st) {
-  var h = '<div class="pn-h"><span class="pn-tag">MESIN SMART · TITIK ZONA</span><span class="pn-time">' + (st ? ageStr(st.at) + ' lalu' : 'memuat…') + '</span></div>';
+  var h = '<div class="pn-h"><span class="pn-tag">MESIN SMART · TITIK TETAP</span><span class="pn-time">' + (st ? ageStr(st.at) + ' lalu' : 'memuat…') + '</span></div>';
   var live = (typeof S !== 'undefined' && S.live != null && isFinite(S.live)) ? S.live
     : (A && A.price != null && isFinite(A.price)) ? A.price : (st ? st.live : null);
   function row(name, status, detail, dim) {
@@ -4684,12 +4684,28 @@ function dtsSmartRender(A, box, tgt, st) {
     ? 'close D1 tutup ' + f2(reg.close) + ' vs EMA50 ' + f2(reg.ema50) + ' (' + (reg.distPct >= 0 ? '+' : '') + reg.distPct.toFixed(2) + '%)'
       + ' · lahir ' + dtsSmartWib(reg.bornT) + ' · expiry ' + dtsSmartWib(reg.expiryT)
     : esc(reg ? reg.why : 'data D1 belum terhubung');
-  /* Zona dari candle tutup; pilihan zona dari close M15 tutup terakhir. */
-  var m15Closed = dtsSmartClosed(st.m15, 900000, now);
-  var refClose = m15Closed.length ? m15Closed[m15Closed.length - 1].c : null;
+  /* Level & Zona hanya label konfluensi (keputusan 17 Des 09:33): titik
+     entry/SL/TP tetap dari definisi mesin teruji, zona tidak mengganti
+     titik. Zona dihitung dari candle tutup untuk label berimpit/tidak. */
   var zones = [];
   try { zones = dtsSmartZones(st, now); } catch (e) {}
+  function confluence(setup) {
+    var best = null;
+    for (var zi = 0; zi < zones.length; zi++) {
+      var z = zones[zi];
+      if (z.dir !== setup.dir) continue;
+      if (setup.entry >= z.lo && setup.entry <= z.hi) { best = z; break; }
+    }
+    if (best) return 'berimpit zona ' + best.label + ' ' + f2(best.lo) + '–' + f2(best.hi);
+    return 'tidak ada zona pendukung di titik entry';
+  }
+  /* Suara = setup titik tetap + status. dir = arah setup, active = TERPICU. */
   var buyVoices = [], sellVoices = [];
+  function voice(list, name, setup, status, detail) {
+    var v = { name: name, setup: setup || null, status: status || 'ANALIZE', detail: detail || '',
+      dir: setup ? setup.dir : 0, active: status === 'TERPICU' };
+    list.push(v); return v;
+  }
   function setupDetail(setup, status, extra) {
     var det = 'entry tetap ' + f2(setup.entry) + ' · SL ' + f2(setup.sl)
       + (setup.tp != null ? ' · TP ' + f2(setup.tp) : '')
@@ -4699,128 +4715,127 @@ function dtsSmartRender(A, box, tgt, st) {
     if (live != null) det += ' · harga jalan ' + f2(live) + ' · jarak ' + f2(Math.abs(live - setup.entry)) + ' ke titik';
     return det;
   }
-  /* Suara mesin = ARAH saja; titik dari zona searah. dir 0 = tanpa arah. */
-  function machineVoice(name, dir, machineBornT, dirNote) {
-    var list = dir < 0 ? sellVoices : buyVoices;
-    if (!dir) {
-      var v0 = { name: name, setup: null, status: 'ANALIZE', dir: 0, active: false, detail: dirNote };
-      list.push(v0); return v0;
-    }
-    var plan = refClose != null ? dtsSmartZonePlan(dir, zones, refClose, machineBornT, now) : { ok: false, why: 'close M15 tutup belum ada' };
-    if (!plan.ok) {
-      var det = 'arah ' + (dir > 0 ? 'BUY' : 'SELL') + ' dari mesin · ' + dirNote + ' · ANALIZE menunggu harga ke zona: ' + plan.why
-        + (plan.zone ? ' · zona tujuan ' + plan.zone.label + ' ' + f2(plan.zone.lo) + '–' + f2(plan.zone.hi)
-          + ' · lahir ' + dtsSmartWib(plan.zone.bornT) + ' · expiry ' + dtsSmartWib(plan.zone.expiryT) : '')
-        + (live != null ? ' · harga jalan ' + f2(live) : '');
-      var v1 = { name: name, setup: null, status: 'ANALIZE', dir: dir, active: false, detail: det, zone: plan.zone || null };
-      list.push(v1); return v1;
-    }
-    var status = dtsSmartStatus(plan.setup, m15Closed, 900000, live, now);
-    var v = { name: name, setup: plan.setup, status: status, dir: dir, active: status === 'TERPICU',
-      detail: 'arah ' + (dir > 0 ? 'BUY' : 'SELL') + ' dari mesin · ' + dirNote
-        + ' · zona ' + plan.zone.label + ' ' + f2(plan.zone.lo) + '–' + f2(plan.zone.hi)
-        + (plan.tpCapped ? ' · TP1 2R tetap · zona seberang terdekat ' : ' · TP zona ') + plan.tpZone.label + ' ' + f2(plan.tpZone.lo) + '–' + f2(plan.tpZone.hi)
-        + ' · RR ' + plan.rr.toFixed(2)
-        + ' · ' + setupDetail(plan.setup, status) };
-    list.push(v); return v;
+  function addSetup(name, setup, barsClosed, spanMs, extra) {
+    var status = dtsSmartStatus(setup, barsClosed, spanMs, live, now);
+    var list = setup.dir > 0 ? buyVoices : sellVoices;
+    var ex = (extra ? extra + ' · ' : '') + confluence(setup);
+    return voice(list, name, setup, status, setupDetail(setup, status, ex));
   }
-  /* 1 Donchian: arah dari posisi/bias tutup */
+  function addAnalyze(list, name, detail, setup, status) {
+    if (setup) detail += ' · ' + confluence(setup);
+    return voice(list, name, setup || null, status || 'ANALIZE', detail);
+  }
+  /* 1 Donchian */
   var don = null; try { don = dtsSmartDonchian(st.h4, st.d1, now); } catch (e) {}
-  if (!don || !don.ok) machineVoice('1 Donchian D1-40', 0, null, esc(don ? don.why : 'belum terhubung'));
+  if (!don || !don.ok) addAnalyze(buyVoices, '1 Donchian D1-40', esc(don ? don.why : 'belum terhubung'));
   else if (don.pos) {
-    machineVoice('1 Donchian D1-40', don.pos.dir, don.pos.bornT, 'breakout channel ' + f2(don.pos.trigger));
-    if (don.pos.dir < 0) machineVoice('1 Donchian D1-40', 0, null, 'bias SHORT, lihat suara SELL');
-  } else machineVoice('1 Donchian D1-40', don.bias, don.bornT,
-    'bias ' + (don.bias > 0 ? 'LONG' : don.bias < 0 ? 'SHORT' : 'belum ada') + ' · channel tutup BUY &gt;' + f2(don.trigHi) + ' / SELL &lt;' + f2(don.trigLo));
-  /* 2 EasyTrendline: arah BUY dari posisi/pending/garis tutup */
+    addSetup('1 Donchian D1-40', don.pos, don.bars, 14400000, 'channel ' + f2(don.pos.trigger));
+    if (don.pos.dir < 0) addAnalyze(buyVoices, '1 Donchian D1-40', 'bias SHORT · trigger BUY tetap &gt;' + f2(don.trigHi) + ' · lahir ' + dtsSmartWib(don.bornT) + ' · expiry ' + dtsSmartWib(don.expiryT));
+  } else {
+    var dTrig = mode < 0 ? { dir: -1, entry: don.trigLo, sl: don.trigLo + 2.5 * don.atr, tp: don.trigLo - 5 * don.atr, kind: 'stop', bornT: don.bornT, entryT: null, expiryT: don.expiryT }
+      : { dir: 1, entry: don.trigHi, sl: don.trigHi - 2.5 * don.atr, tp: don.trigHi + 5 * don.atr, kind: 'stop', bornT: don.bornT, entryT: null, expiryT: don.expiryT };
+    addAnalyze(mode < 0 ? sellVoices : buyVoices, '1 Donchian D1-40',
+      'bias ' + (don.bias > 0 ? 'LONG' : don.bias < 0 ? 'SHORT' : '—') + ' · trigger tetap BUY &gt;' + f2(don.trigHi) + ' / SELL &lt;' + f2(don.trigLo)
+      + ' · ' + setupDetail(dTrig, 'MENUNGGU SENTUH'), dTrig, 'MENUNGGU SENTUH');
+  }
+  /* 2 EasyTrendline */
   var et = null; try { et = dtsSmartET(st.m15, st.d1, now); } catch (e) {}
-  if (!et || !et.ok) machineVoice('2 EasyTrendline M15', 0, null, esc(et ? et.why : 'belum terhubung'));
-  else if (et.pos) machineVoice('2 EasyTrendline M15', 1, et.pos.bornT, 'posisi garis tutup jalan');
-  else if (et.pending) machineVoice('2 EasyTrendline M15', 1, et.pending.bornT, 'stop garis tutup ' + f2(et.pending.entry));
-  else machineVoice('2 EasyTrendline M15', 1, et.bornT, 'garis tutup ' + f2(et.trigger));
+  if (!et || !et.ok) addAnalyze(buyVoices, '2 EasyTrendline M15', esc(et ? et.why : 'belum terhubung'));
+  else if (et.pos) addSetup('2 EasyTrendline M15', et.pos, et.bars, 900000);
+  else if (et.pending) addSetup('2 EasyTrendline M15', et.pending, et.bars, 900000, 'stop garis tutup');
+  else if (et.trigger != null && et.atrD > 0) {
+    var eTrig = { dir: 1, entry: et.trigger + 0.10 * et.atrD, sl: et.trigger + 0.10 * et.atrD - 1.5 * et.atrD,
+      tp: et.trigger + 0.10 * et.atrD + 3 * et.atrD, kind: 'stop', bornT: et.bornT, entryT: null, expiryT: et.expiryT };
+    addAnalyze(buyVoices, '2 EasyTrendline M15', 'garis tutup ' + f2(et.trigger) + ' · ' + setupDetail(eTrig, 'MENUNGGU SENTUH'), eTrig, 'MENUNGGU SENTUH');
+  } else addAnalyze(buyVoices, '2 EasyTrendline M15', 'garis belum terbentuk dari candle tutup');
   /* 3 TOTT */
   var tt = null; try { tt = dtsSmartTott(st.m15, now); } catch (e) {}
-  if (!tt || !tt.ok) machineVoice('3 TOTT M15', 0, null, esc(tt ? tt.why : 'data M15 belum terhubung'));
-  else if (tt.pos) machineVoice('3 TOTT M15', 1, tt.pos.bornT, 'crossover tutup');
-  else machineVoice('3 TOTT M15', 1, tt.bornT, 'MAvg tutup ' + f2(tt.mavg) + ' · OTTup tutup ' + f2(tt.ottUp));
-  /* 4 Silver: arah dari silver tutup, entry zona (jadwal hanya info) */
-  var sv = null; try { sv = dtsSmartSilver(st.xag, st.m15, st.d1, now); } catch (e) {}
-  if (!sv || !sv.ok) machineVoice('4 Silver Momentum', 0, null, esc(sv ? sv.why : 'menunggu data silver'));
-  else if (!sv.dir) machineVoice('4 Silver Momentum', 0, null,
-    'silver overnight tutup ' + (sv.chg >= 0 ? '+' : '') + (sv.chg * 100).toFixed(2) + '% · perlu ±0,50% · entry terjadwal ' + dtsSmartWib(sv.entryT));
+  if (!tt || !tt.ok) addAnalyze(buyVoices, '3 TOTT M15', esc(tt ? tt.why : 'data M15 belum terhubung'));
+  else if (tt.pos) addSetup('3 TOTT M15', tt.pos, tt.bars, 900000);
   else {
-    machineVoice('4 Silver Momentum', sv.dir, sv.entryT - 300000,
-      'silver overnight tutup ' + (sv.chg >= 0 ? '+' : '') + (sv.chg * 100).toFixed(2) + '% · jadwal ' + dtsSmartWib(sv.entryT));
-    if (sv.dir < 0) machineVoice('4 Silver Momentum', 0, null, 'arah SELL silver, lihat suara SELL');
+    var tTrig = { dir: 1, entry: tt.ottUp, sl: tt.ottUp * 0.99, tp: tt.ottUp * 1.02, kind: 'stop', bornT: tt.bornT, entryT: null, expiryT: tt.expiryT };
+    addAnalyze(buyVoices, '3 TOTT M15', 'MAvg tutup ' + f2(tt.mavg) + ' · OTTup tutup ' + f2(tt.ottUp) + ' · ' + setupDetail(tTrig, 'MENUNGGU SENTUH'), tTrig, 'MENUNGGU SENTUH');
   }
-  /* 5 NR7: arah dari bracket terpicu, atau mode regime bila belum */
+  /* 4 Silver */
+  var sv = null; try { sv = dtsSmartSilver(st.xag, st.m15, st.d1, now); } catch (e) {}
+  if (!sv || !sv.ok) addAnalyze(buyVoices, '4 Silver Momentum', esc(sv ? sv.why : 'menunggu data silver'));
+  else if (sv.pos) {
+    addSetup('4 Silver Momentum', sv.pos, sv.bars, 900000, 'entry terjadwal 14:00 WIB');
+    if (sv.pos.dir < 0) addAnalyze(buyVoices, '4 Silver Momentum', 'setup SELL silver, lihat suara SELL');
+  } else addAnalyze(buyVoices, '4 Silver Momentum',
+    'silver overnight tutup ' + (sv.chg >= 0 ? '+' : '') + (sv.chg * 100).toFixed(2) + '% · perlu ±0,50%'
+    + ' · entry terjadwal ' + dtsSmartWib(sv.entryT) + ' · expiry ' + dtsSmartWib(sv.expiryT)
+    + (sv.dir ? ' · arah ' + (sv.dir > 0 ? 'BUY' : 'SELL') + ', titik lahir saat bar entry ada' : ''));
+  /* 5 NR7 */
   var nr = null; try { nr = dtsSmartNR7(st.d1, st.m15, now); } catch (e) {}
-  if (!nr || !nr.ok) machineVoice('5 NR7 Bracket (pendukung)', 0, null, esc(nr ? nr.why : 'data belum terhubung'));
+  if (!nr || !nr.ok) addAnalyze(buyVoices, '5 NR7 Bracket (pendukung)', esc(nr ? nr.why : 'data belum terhubung'));
   else if (nr.pos) {
-    machineVoice('5 NR7 Bracket (pendukung)', nr.pos.dir, nr.bornT, nr.kind + ' bracket D1 tutup ' + f2(nr.lo) + '–' + f2(nr.hi) + ' terpicu');
-    if (nr.pos.dir < 0) machineVoice('5 NR7 Bracket (pendukung)', 0, null, 'arah SELL NR7, lihat suara SELL');
-  } else if (nr.setup && now < nr.expiryT) machineVoice('5 NR7 Bracket (pendukung)', mode, nr.bornT,
-    nr.kind + ' bracket D1 tutup ' + f2(nr.lo) + '–' + f2(nr.hi) + (mode ? '' : ' · arah ikut regime, sideways diam'));
-  else machineVoice('5 NR7 Bracket (pendukung)', 0, null,
-    (nr.setup ? nr.kind + ' kedaluwarsa' : 'belum ada setup NR7/inside dari D1 tutup') + ' · hi/lo D1 tutup ' + f2(nr.hi) + '/' + f2(nr.lo));
+    addSetup('5 NR7 Bracket (pendukung)', nr.pos, nr.bars, 900000, nr.kind + ' bracket D1 tutup');
+    if (nr.pos.dir < 0) addAnalyze(buyVoices, '5 NR7 Bracket (pendukung)', 'setup SELL NR7, lihat suara SELL');
+  } else if (nr.setup && now < nr.expiryT) {
+    var rng = nr.hi - nr.lo;
+    var nTrig = mode < 0 ? { dir: -1, entry: nr.lo, sl: nr.hi, tp: nr.lo - 2 * rng, kind: 'stop', bornT: nr.bornT, entryT: null, expiryT: nr.expiryT }
+      : { dir: 1, entry: nr.hi, sl: nr.lo, tp: nr.hi + 2 * rng, kind: 'stop', bornT: nr.bornT, entryT: null, expiryT: nr.expiryT };
+    /* Status bracket dua sisi dari harga jalan saja; titik dua-duanya tetap. */
+    var nStatus = live != null && (live >= nr.hi || live <= nr.lo) ? 'TERPICU' : 'MENUNGGU SENTUH';
+    if (nStatus === 'TERPICU') {
+      nTrig = live >= nr.hi ? { dir: 1, entry: nr.hi, sl: nr.lo, tp: nr.hi + 2 * rng, kind: 'stop', bornT: nr.bornT, entryT: null, expiryT: nr.expiryT }
+        : { dir: -1, entry: nr.lo, sl: nr.hi, tp: nr.lo - 2 * rng, kind: 'stop', bornT: nr.bornT, entryT: null, expiryT: nr.expiryT };
+      voice(nTrig.dir > 0 ? buyVoices : sellVoices, '5 NR7 Bracket (pendukung)', nTrig, nStatus,
+        nr.kind + ' bracket D1 tutup · ' + setupDetail(nTrig, nStatus));
+      if (nTrig.dir < 0) addAnalyze(buyVoices, '5 NR7 Bracket (pendukung)', 'setup SELL NR7, lihat suara SELL');
+    } else addAnalyze(mode < 0 ? sellVoices : buyVoices, '5 NR7 Bracket (pendukung)',
+      nr.kind + ' bracket D1 tutup · BUY tetap &gt;' + f2(nr.hi) + ' (SL ' + f2(nr.lo) + ' TP ' + f2(nr.hi + 2 * rng) + ')'
+      + ' / SELL tetap &lt;' + f2(nr.lo) + ' (SL ' + f2(nr.hi) + ' TP ' + f2(nr.lo - 2 * rng) + ')'
+      + ' · MENUNGGU SENTUH · lahir ' + dtsSmartWib(nr.bornT) + ' · expiry ' + dtsSmartWib(nr.expiryT)
+      + (live != null ? ' · harga jalan ' + f2(live) : ''), nTrig, nStatus);
+  } else addAnalyze(buyVoices, '5 NR7 Bracket (pendukung)',
+    (nr.setup ? nr.kind + ' kedaluwarsa' : 'belum ada setup NR7/inside dari D1 tutup')
+    + ' · hi/lo D1 tutup ' + f2(nr.hi) + '/' + f2(nr.lo) + ' · lahir ' + dtsSmartWib(nr.bornT) + ' · expiry ' + dtsSmartWib(nr.expiryT));
   /* 6 Keltner */
   var ke = null; try { ke = dtsSmartKeltner(st.h4, now); } catch (e) {}
-  if (!ke || !ke.ok) machineVoice('6 Keltner H4 (pendukung)', 0, null, esc(ke ? ke.why : 'data belum terhubung'));
+  if (!ke || !ke.ok) addAnalyze(buyVoices, '6 Keltner H4 (pendukung)', esc(ke ? ke.why : 'data belum terhubung'));
   else if (ke.pos) {
-    machineVoice('6 Keltner H4 (pendukung)', ke.pos.dir, ke.pos.bornT, 'breakout band H4 tutup');
-    if (ke.pos.dir < 0) machineVoice('6 Keltner H4 (pendukung)', 0, null, 'arah SELL Keltner, lihat suara SELL');
-  } else machineVoice('6 Keltner H4 (pendukung)', mode, ke.bornT,
-    'band H4 tutup BUY &gt;' + f2(ke.up) + ' / SELL &lt;' + f2(ke.lo) + (mode ? '' : ' · arah ikut regime, sideways diam'));
-  /* SELL 3 candle: titik fibo sendiri (zona retracement), sebut bila
-     berimpit zona supply Level & Zona. */
+    addSetup('6 Keltner H4 (pendukung)', ke.pos, ke.bars, 14400000, 'band H4 tutup');
+    if (ke.pos.dir < 0) addAnalyze(buyVoices, '6 Keltner H4 (pendukung)', 'setup SELL Keltner, lihat suara SELL');
+  } else {
+    var kTrig = mode < 0 ? { dir: -1, entry: ke.lo, sl: ke.lo + ke.atr, tp: ke.lo - 2 * ke.atr, kind: 'stop', bornT: ke.bornT, entryT: null, expiryT: ke.expiryT }
+      : { dir: 1, entry: ke.up, sl: ke.up - ke.atr, tp: ke.up + 2 * ke.atr, kind: 'stop', bornT: ke.bornT, entryT: null, expiryT: ke.expiryT };
+    addAnalyze(mode < 0 ? sellVoices : buyVoices, '6 Keltner H4 (pendukung)',
+      'band H4 tutup BUY &gt;' + f2(ke.up) + ' / SELL &lt;' + f2(ke.lo) + ' · ' + setupDetail(kTrig, 'MENUNGGU SENTUH'), kTrig, 'MENUNGGU SENTUH');
+  }
+  /* Suara SELL 3 candle */
   function sell3Voice(name, r, spanMs) {
-    if (!r || !r.ok || r.setupAge == null) {
-      var v = { name: name, setup: null, status: 'ANALIZE', dir: 0, active: false,
-        detail: !r || !r.ok ? esc(r ? r.why : 'data belum terhubung') : 'belum ada setup 96 bar tutup terakhir' };
-      sellVoices.push(v); return v;
-    }
-    var status = dtsSmartStatus(r.pos, r.bars, spanMs, live, now);
-    var overlap = null;
-    for (var zi = 0; zi < zones.length; zi++) {
-      var z = zones[zi];
-      if (z.dir < 0 && r.mid >= z.lo && r.mid <= z.hi) { overlap = z; break; }
-      if (z.dir < 0 && z.lo >= r.lo && z.hi <= r.hi && !overlap) overlap = z;
-    }
-    var v2 = { name: name, setup: r.pos, status: status, dir: -1, active: status === 'TERPICU',
-      detail: 'zona retracement fibo 3 candle · limit Mid ' + f2(r.mid) + ' / Sniper ' + f2(r.sniper)
-        + (overlap ? ' · berimpit zona ' + overlap.label + ' ' + f2(overlap.lo) + '–' + f2(overlap.hi) : ' · tidak berimpit zona supply')
-        + ' · setup ' + r.setupAge + ' bar tutup lalu · ' + setupDetail(r.pos, status) };
-    sellVoices.push(v2); return v2;
+    if (!r || !r.ok) return addAnalyze(sellVoices, name, esc(r ? r.why : 'data belum terhubung'));
+    if (r.setupAge == null) return addAnalyze(sellVoices, name, 'belum ada setup 96 bar tutup terakhir');
+    return addSetup(name, r.pos, r.bars, spanMs,
+      'limit Mid ' + f2(r.mid) + ' / Sniper ' + f2(r.sniper) + ' · setup ' + r.setupAge + ' bar tutup lalu');
   }
   var bc = null, sp = null;
   try { bc = dtsSmartSell3(st.h1, 3600000, 'crows', now); } catch (e) {}
   try { sp = dtsSmartSell3(st.m15, 900000, 'sapuan', now); } catch (e) {}
   sell3Voice('1 Black Crows H1', bc, 3600000);
   sell3Voice('2 SELL M15 sapuan', sp, 900000);
-  /* Keputusan tim: suara TERPICU di zona teratas searah regime; bila
-     belum, rencana zona teratas MENUNGGU SENTUH; bila tidak ada zona
-     valid, ANALIZE sebut zona tujuan. Sideways: Silver saja. */
+  /* Keputusan tim: suara TERPICU teratas searah regime; bila belum ada,
+     rencana titik tetap teratas yang MENUNGGU SENTUH (ANALIZE, bukan entry
+     harga running). Sideways: Silver saja. */
   var pool = mode > 0 ? buyVoices : mode < 0 ? sellVoices
     : buyVoices.concat(sellVoices).filter(function (v) { return /Silver/.test(v.name); });
-  var decision = null, plan = null, waiting = null, vi;
+  var decision = null, plan = null, vi;
   for (vi = 0; vi < pool.length && !decision; vi++)
     if (pool[vi].active && (mode === 0 || pool[vi].dir === mode)) decision = pool[vi];
   for (vi = 0; vi < pool.length && !plan; vi++)
     if (pool[vi].setup && pool[vi].status === 'MENUNGGU SENTUH' && (mode === 0 || pool[vi].dir === mode)) plan = pool[vi];
-  for (vi = 0; vi < pool.length && !waiting; vi++)
-    if (pool[vi].zone && (mode === 0 || pool[vi].dir === mode)) waiting = pool[vi];
   var lean = mode > 0 ? 'lean BUY' : mode < 0 ? 'lean SELL' : 'sideways, lot kecil';
   if (decision) {
     h += row('Keputusan tim — ' + decision.name.replace(/^\d+ /, ''),
-      decision.dir > 0 ? 'BUY' : 'SELL', decision.detail + ' · ' + modeTxt, false);
+      decision.dir > 0 ? 'BUY' : 'SELL',
+      setupDetail(decision.setup, decision.status, confluence(decision.setup)) + ' · ' + modeTxt, false);
   } else if (plan) {
     h += row('Keputusan tim — ' + plan.name.replace(/^\d+ /, ''), 'ANALIZE',
-      lean + ' · menunggu harga ke zona, jangan entry di tengah · ' + plan.detail + ' · ' + modeTxt, false);
-  } else if (waiting) {
-    h += row('Keputusan tim — ' + waiting.name.replace(/^\d+ /, ''), 'ANALIZE',
-      lean + ' · menunggu harga ke zona, jangan entry di tengah · ' + waiting.detail + ' · ' + modeTxt, false);
+      lean + ' · rencana titik tetap: ' + setupDetail(plan.setup, plan.status, confluence(plan.setup)) + ' · ' + modeTxt, false);
   } else {
-    h += row('Keputusan tim', 'ANALIZE', lean + ' · belum ada zona searah regime yang valid · ' + modeTxt, false);
+    h += row('Keputusan tim', 'ANALIZE', lean + ' · belum ada titik tetap searah regime · ' + modeTxt, false);
   }
   h += row('Regime D1', mode > 0 ? 'BUY' : mode < 0 ? 'SELL' : 'ANALIZE', modeTxt + ' · ' + regDet, false);
   var i2;
