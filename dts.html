@@ -47,12 +47,12 @@ html[data-skin="neo"],html[data-skin="smart"]{
   --glow:103 232 249;
   --grnbg:rgba(52,211,153,.14); --redbg:rgba(248,113,113,.12); --yelbg:rgba(245,158,11,.18);
 }
-html[data-skin="futuristik"] body,html[data-skin="neo"],html[data-skin="smart"] body{background-image:linear-gradient(rgba(var(--glow),.045) 1px,transparent 1px),linear-gradient(90deg,rgba(var(--glow),.045) 1px,transparent 1px);background-size:28px 28px}
-html[data-skin="futuristik"] header h1,html[data-skin="neo"],html[data-skin="smart"] header h1{color:var(--acc);text-shadow:0 0 14px rgba(var(--glow),.45)}
-html[data-skin="futuristik"] .mapcard,html[data-skin="futuristik"] .sigcard,html[data-skin="neo"],html[data-skin="smart"] .mapcard,html[data-skin="neo"],html[data-skin="smart"] .sigcard{border-color:rgba(var(--glow),.35);box-shadow:0 0 18px rgba(var(--glow),.10),inset 0 0 24px rgba(var(--glow),.04)}
-html[data-skin="futuristik"] .outline,html[data-skin="neo"],html[data-skin="smart"] .outline{border-color:rgba(var(--glow),.5);box-shadow:0 0 22px rgba(var(--glow),.14)}
-html[data-skin="futuristik"] .pn-tag,html[data-skin="neo"],html[data-skin="smart"] .pn-tag{color:var(--acc)}
-html[data-skin="futuristik"] button,html[data-skin="neo"],html[data-skin="smart"] button{background:var(--acc);color:#04070a}
+html[data-skin="futuristik"] body,html[data-skin="neo"] body,html[data-skin="smart"] body{background-image:linear-gradient(rgba(var(--glow),.045) 1px,transparent 1px),linear-gradient(90deg,rgba(var(--glow),.045) 1px,transparent 1px);background-size:28px 28px}
+html[data-skin="futuristik"] header h1,html[data-skin="neo"] header h1,html[data-skin="smart"] header h1{color:var(--acc);text-shadow:0 0 14px rgba(var(--glow),.45)}
+html[data-skin="futuristik"] .mapcard,html[data-skin="futuristik"] .sigcard,html[data-skin="neo"] .mapcard,html[data-skin="smart"] .mapcard,html[data-skin="neo"] .sigcard,html[data-skin="smart"] .sigcard{border-color:rgba(var(--glow),.35);box-shadow:0 0 18px rgba(var(--glow),.10),inset 0 0 24px rgba(var(--glow),.04)}
+html[data-skin="futuristik"] .outline,html[data-skin="neo"] .outline,html[data-skin="smart"] .outline{border-color:rgba(var(--glow),.5);box-shadow:0 0 22px rgba(var(--glow),.14)}
+html[data-skin="futuristik"] .pn-tag,html[data-skin="neo"] .pn-tag,html[data-skin="smart"] .pn-tag{color:var(--acc)}
+html[data-skin="futuristik"] button,html[data-skin="neo"] button,html[data-skin="smart"] button{background:var(--acc);color:#04070a}
 /* NEO (Dody 13 Des 2026): hanya empat mesin lolos/edge-kecil. Pakem, E6,
    Candle Anjing dibuang dari tampilan Neo; Konsensus/Donchian H1/DXY V9/
    Live Entry juga tidak tampil. Urutan (revisi 07:37 WIB): sbar, ticker
@@ -67,24 +67,24 @@ html[data-skin="futuristik"] button,html[data-skin="neo"],html[data-skin="smart"
    Di Neo dibalik: #outLine (Master) tampil, #sigBox/#smcBn disembunyikan
    dan comb() mengosongkannya. Footer Pakem + statistik jurnal/AI Pakem
    (#dxStat/#dxAi) juga tidak tampil di Neo. */
-html[data-skin="neo"],html[data-skin="smart"] main{display:flex;flex-direction:column}
-html[data-skin="neo"],html[data-skin="smart"] #sbar{order:1} html[data-skin="neo"],html[data-skin="smart"] #ticker{order:2}
-html[data-skin="neo"],html[data-skin="smart"] #globeCard{order:3} html[data-skin="neo"],html[data-skin="smart"] #dtsV4Top{order:4}
-html[data-skin="neo"],html[data-skin="smart"] #sigCard{order:5} html[data-skin="neo"],html[data-skin="smart"] #neoEnginesBox{order:6}
-html[data-skin="neo"],html[data-skin="smart"] #srBox{order:7;display:block!important} html[data-skin="neo"],html[data-skin="smart"] #mapCard{order:8}
-html[data-skin="neo"],html[data-skin="smart"] #dxAlerts{order:9} html[data-skin="neo"],html[data-skin="smart"] #dtsFoldAll{order:10}
-html[data-skin="neo"],html[data-skin="smart"] #dtsV4Top:empty{display:none}
+html[data-skin="neo"] main,html[data-skin="smart"] main{display:flex;flex-direction:column}
+html[data-skin="neo"] #sbar,html[data-skin="smart"] #sbar{order:1} html[data-skin="neo"] #ticker,html[data-skin="smart"] #ticker{order:2}
+html[data-skin="neo"] #globeCard,html[data-skin="smart"] #globeCard{order:3} html[data-skin="neo"] #dtsV4Top,html[data-skin="smart"] #dtsV4Top{order:4}
+html[data-skin="neo"] #sigCard,html[data-skin="smart"] #sigCard{order:5} html[data-skin="neo"] #neoEnginesBox,html[data-skin="smart"] #neoEnginesBox{order:6}
+html[data-skin="neo"] #srBox,html[data-skin="smart"] #srBox{order:7;display:block!important} html[data-skin="neo"] #mapCard,html[data-skin="smart"] #mapCard{order:8}
+html[data-skin="neo"] #dxAlerts,html[data-skin="smart"] #dxAlerts{order:9} html[data-skin="neo"] #dtsFoldAll,html[data-skin="smart"] #dtsFoldAll{order:10}
+html[data-skin="neo"] #dtsV4Top:empty,html[data-skin="smart"] #dtsV4Top:empty{display:none}
 /* Heatmap Neo BUKAN kartu lipat (Dody 13 Des 2026, dikembalikan
    14 Des 2026): peta visual penuh seperti globe — header lipat
    disembunyikan, badan selalu terbuka, tidak kena Buka/Tutup Semua.
    Di Cyber/Default tetap kartu lipat seperti dulu. */
-html[data-skin="neo"],html[data-skin="smart"] #mapCard{border-color:rgba(var(--glow),.35);box-shadow:0 0 18px rgba(var(--glow),.10),inset 0 0 24px rgba(var(--glow),.04)}
-html[data-skin="neo"],html[data-skin="smart"] #mapCard>.dts-fold-h{display:none}
-html[data-skin="neo"],html[data-skin="smart"] #mapCard>.dts-fold-b{display:block!important}
-html[data-skin="neo"],html[data-skin="smart"] #mapCard .pn-h{flex-wrap:nowrap;margin-bottom:6px}
-html[data-skin="neo"],html[data-skin="smart"] #mapCard #smcHm2{width:100%;height:clamp(218px,42vw,320px);display:block}
-html[data-skin="neo"],html[data-skin="smart"] #mapCard.fs #smcHm2{height:auto}
-html[data-skin="neo"],html[data-skin="smart"] #mapCard .fl-row,html[data-skin="neo"],html[data-skin="smart"] #mapCard .lg,html[data-skin="neo"],html[data-skin="smart"] #mapCard .small{font-size:10px;opacity:.85}
+html[data-skin="neo"] #mapCard,html[data-skin="smart"] #mapCard{border-color:rgba(var(--glow),.35);box-shadow:0 0 18px rgba(var(--glow),.10),inset 0 0 24px rgba(var(--glow),.04)}
+html[data-skin="neo"] #mapCard>.dts-fold-h,html[data-skin="smart"] #mapCard>.dts-fold-h{display:none}
+html[data-skin="neo"] #mapCard>.dts-fold-b,html[data-skin="smart"] #mapCard>.dts-fold-b{display:block!important}
+html[data-skin="neo"] #mapCard .pn-h,html[data-skin="smart"] #mapCard .pn-h{flex-wrap:nowrap;margin-bottom:6px}
+html[data-skin="neo"] #mapCard #smcHm2,html[data-skin="smart"] #mapCard #smcHm2{width:100%;height:clamp(218px,42vw,320px);display:block}
+html[data-skin="neo"] #mapCard.fs #smcHm2,html[data-skin="smart"] #mapCard.fs #smcHm2{height:auto}
+html[data-skin="neo"] #mapCard .fl-row,html[data-skin="smart"] #mapCard .fl-row,html[data-skin="neo"] #mapCard .lg,html[data-skin="smart"] #mapCard .lg,html[data-skin="neo"] #mapCard .small,html[data-skin="smart"] #mapCard .small{font-size:10px;opacity:.85}
 /* Pilihan indikator heatmap (Dody 13 Des 2026): chip toggle EMA/Donchian/ET */
 .hm-ind{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 6px;font-size:11px}
 .hm-ind .hm-ind-lbl{opacity:.7;font-weight:700;letter-spacing:.4px}
@@ -97,14 +97,14 @@ html[data-skin="neo"],html[data-skin="smart"] #mapCard .fl-row,html[data-skin="n
    ditampilkan di skin mana pun. DOM dipertahankan sebagai jangkar kartu
    lain; logika mesin individual tidak berubah. */
 #sigCard{display:none!important}
-html[data-skin="neo"],html[data-skin="smart"] .sig-grid>#outLine{display:block!important}
-html[data-skin="neo"],html[data-skin="smart"] #sigBox,html[data-skin="neo"],html[data-skin="smart"] #smcBn{display:none!important}
-html[data-skin="neo"],html[data-skin="smart"] #footPakem{display:none}
-html[data-skin="neo"],html[data-skin="smart"] .wm{display:none} /* watermark fixed menimpa baris BUY globe di HP; watermark kartu tetap ada */
-html[data-skin="neo"],html[data-skin="smart"] #guardBox,html[data-skin="neo"],html[data-skin="smart"] #e6Box,html[data-skin="neo"],html[data-skin="smart"] #anjingBox,html[data-skin="neo"],html[data-skin="smart"] #knBox,html[data-skin="neo"],html[data-skin="smart"] #donD1Box,html[data-skin="neo"],html[data-skin="smart"] #donH1Box,html[data-skin="neo"],html[data-skin="smart"] #dxyBox,html[data-skin="neo"],html[data-skin="smart"] #leBox,html[data-skin="neo"],html[data-skin="smart"] #dxAi,html[data-skin="neo"],html[data-skin="smart"] #dxStat{display:none!important}
-#neoEnginesBox{display:none} html[data-skin="neo"],html[data-skin="smart"] #neoEnginesBox{display:block}
+html[data-skin="neo"] .sig-grid>#outLine,html[data-skin="smart"] .sig-grid>#outLine{display:block!important}
+html[data-skin="neo"] #sigBox,html[data-skin="smart"] #sigBox,html[data-skin="neo"] #smcBn,html[data-skin="smart"] #smcBn{display:none!important}
+html[data-skin="neo"] #footPakem,html[data-skin="smart"] #footPakem{display:none}
+html[data-skin="neo"] .wm,html[data-skin="smart"] .wm{display:none} /* watermark fixed menimpa baris BUY globe di HP; watermark kartu tetap ada */
+html[data-skin="neo"] #guardBox,html[data-skin="smart"] #guardBox,html[data-skin="neo"] #e6Box,html[data-skin="smart"] #e6Box,html[data-skin="neo"] #anjingBox,html[data-skin="smart"] #anjingBox,html[data-skin="neo"] #knBox,html[data-skin="smart"] #knBox,html[data-skin="neo"] #donD1Box,html[data-skin="smart"] #donD1Box,html[data-skin="neo"] #donH1Box,html[data-skin="smart"] #donH1Box,html[data-skin="neo"] #dxyBox,html[data-skin="smart"] #dxyBox,html[data-skin="neo"] #leBox,html[data-skin="smart"] #leBox,html[data-skin="neo"] #dxAi,html[data-skin="smart"] #dxAi,html[data-skin="neo"] #dxStat,html[data-skin="smart"] #dxStat{display:none!important}
+#neoEnginesBox{display:none} html[data-skin="neo"] #neoEnginesBox,html[data-skin="smart"] #neoEnginesBox{display:block}
 #globeCard{display:none}
-html[data-skin="futuristik"] #globeCard,html[data-skin="neo"],html[data-skin="smart"] #globeCard{display:block;border-color:rgba(var(--glow),.35);box-shadow:0 0 18px rgba(var(--glow),.10),inset 0 0 24px rgba(var(--glow),.04)}
+html[data-skin="futuristik"] #globeCard,html[data-skin="neo"] #globeCard,html[data-skin="smart"] #globeCard{display:block;border-color:rgba(var(--glow),.35);box-shadow:0 0 18px rgba(var(--glow),.10),inset 0 0 24px rgba(var(--glow),.04)}
 #dtsGlobe{display:block;width:100%;height:218px}
 .globe-foot{padding:9px 14px 12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;font-size:10.5px;color:var(--mut);letter-spacing:.1em}
 .globe-foot b{color:var(--acc);font-weight:600}
@@ -11598,15 +11598,15 @@ else dtsTidyHelp();
 .dts-fold-all:active{transform:scale(.97)}
 .dts-fold-all:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 /* Perbaikan 8 Des 18:53 — di skin Neo/Cyber ada aturan global
-   `html[data-skin="neo"],html[data-skin="smart"] button, html[data-skin="futuristik"] button
+   `html[data-skin="neo"] button,html[data-skin="smart"] button, html[data-skin="futuristik"] button
    {background:var(--acc);color:#04070a}` (spesifisitas 0,1,2) yang menang
    atas .dts-fold-all (0,1,0). Akibatnya saat tombol ditepuk di HP, :hover
    menempel (mobile) dan color:var(--acc) jatuh tepat di atas
    background:var(--acc) — teks "Tutup Semua" jadi tak terlihat. Override
    di bawah (0,2,2) mengembalikan tombol ke transparan + teks --mut di
    kedua skin itu, hover tetap kelihatan. */
-html[data-skin="neo"],html[data-skin="smart"] button.dts-fold-all,html[data-skin="futuristik"] button.dts-fold-all{background:transparent;color:var(--mut);border-color:var(--line)}
-html[data-skin="neo"],html[data-skin="smart"] button.dts-fold-all:hover,html[data-skin="futuristik"] button.dts-fold-all:hover{background:transparent;color:var(--acc);border-color:var(--acc)}
+html[data-skin="neo"] button.dts-fold-all,html[data-skin="smart"] button.dts-fold-all,html[data-skin="futuristik"] button.dts-fold-all{background:transparent;color:var(--mut);border-color:var(--line)}
+html[data-skin="neo"] button.dts-fold-all:hover,html[data-skin="smart"] button.dts-fold-all:hover,html[data-skin="futuristik"] button.dts-fold-all:hover{background:transparent;color:var(--acc);border-color:var(--acc)}
 /* ── LIVE ENTRY KE PENGATURAN ASLI (Dody 8 Des 09:24 — ronde 4): TIDAK ADA
    lagi tombol/panel pengaturan buatan lapisan (gerigi ronde 2–3 DIHAPUS).
    Live Entry tinggal di tab "🎛 Dasar" (#dx-ds) panel dxPanel asli — panel
