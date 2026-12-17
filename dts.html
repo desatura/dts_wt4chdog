@@ -739,6 +739,32 @@ function oandaTier() { if (S.tier === 'oanda_api') return 'api'; if (S.tier === 
 function binDirect() { return S.tier === 'binance' || !!PC.binOnly; }   /* pilihan BINANCE di dropdown (Dody 14 Des 2026): emas PAXGUSDT langsung, tanpa Worker OANDA, tanpa offset. Pilihan OANDA lama + default tidak berubah. */
 function oaNeed() { var t = oandaTier(); if (t === 'api') return false; if (t === 'worker') return true; if (t === 'hybrid') return !(S.tok && S.acc); return false; }
 function livePx() { return S.live; }
+/* Harga CADANGAN Swiftedge (Dody 17 Des 2026 13:56 WIB): MT5 basi
+   >2,5 menit + Swiftedge segar <5 menit -> harga TAMPIL memakai harga
+   perp Swiftedge berlabel jelas. HANYA tampilan: S.live TIDAK diubah,
+   jadi sinyal/entry/SL/TP/EXE NOW tetap jalur lama (MT5/PAXG+candle).
+   Urutan tampil: MT5 segar > Swiftedge segar > fallback lama PAXG+offset.
+   MT5 segar lagi -> otomatis balik MT5, label hilang. */
+function dtsSwiftDisp() {
+  try {
+    if (S.tier !== 'mt5' || INS !== 'XAU_USD') return null;
+    var mt5Age = (S._mt5Mqtt && S._mt5Mqtt.updated) ? Date.now() - S._mt5Mqtt.updated : Infinity;
+    var sw = S._swift;
+    if (mt5Age <= 150000 || !sw || !(sw.price > 0) || Date.now() - sw.updated > 300000) return null;
+    if (S.live > 0 && Math.abs(sw.price - S.live) / S.live > 0.02) return null; /* glitch perp jauh dari harga halaman: jangan tampil */
+    return sw.price;
+  } catch (e) { return null; }
+}
+function dtsPaintLive(fallbackPx) {
+  var sw = dtsSwiftDisp();
+  var px = (sw != null) ? sw : (S.live != null ? S.live : fallbackPx);
+  if (px == null || !isFinite(px)) return false;
+  try { $('livePx').textContent = f2(px); } catch (e) {}
+  try { updOlPx(px, sw != null ? 'harga cadangan Swiftedge perp (MT5 basi)' : null, sw != null ? PC.label + ' · HARGA CADANGAN SWIFTEDGE' : null); } catch (e) {}
+  try { $('liveBidAsk').textContent = (sw != null) ? 'harga cadangan Swiftedge perp (MT5 basi)' : (S.bid != null ? 'bid ' + f2(S.bid) + ' / ask ' + f2(S.ask) + (S.stale ? ' · STALE' : '') : '· ' + S.priceHost); } catch (e) {}
+  try { $('pipOpen').textContent = pipTxt(px); } catch (e) {}
+  return sw != null;
+}
 function oaDelta(ref, key) {   /* selisih ke OANDA; dikunci per bar (key = waktu bar) */
   if (key != null && S._offKey === key && S._offVal != null) { S.oaOff = S._offVal; return S.oaOff; }
   var l = livePx(); if (l == null || !(ref > 0)) return S.oaOff || 0;
@@ -779,7 +805,7 @@ function startPaxgWs(){ /* tick websocket beneran: gerak PAXG, level dijangkar s
         S.bid = b + S._paxgOff; S.ask = a + S._paxgOff; S.live = (S.bid + S.ask) / 2;
         S.liveT = Date.now(); S.stale = false; S.priceHost = 'Spot XAU live';
       }
-      try { $('livePx').textContent = f2(S.live); $('liveBidAsk').textContent = 'bid ' + f2(S.bid) + ' / ask ' + f2(S.ask); updOlPx(S.live); } catch(e) {}
+      try { dtsPaintLive(); } catch(e) {}
     };
     ws.onclose = function(){ S._paxgWs = null; setTimeout(startPaxgWs, 3000); };
     ws.onerror = function(){ try { ws.close(); } catch(e) {} };
@@ -829,6 +855,7 @@ function startMt5Mqtt() {
               S._swift = { price: +j.price, bidWall: +j.bid_wall, askWall: +j.ask_wall, poc: +j.poc, vwap: +j.vwap,
                 updated: (+j.updated > 1e12 ? +j.updated : +j.updated * 1000) };
               try { if (typeof dtsSwiftExplainUpdate === 'function') dtsSwiftExplainUpdate(); } catch (e) {}
+              try { dtsPaintLive(); } catch (e) {}
               try { if (typeof mapDraw === 'function') mapDraw(); } catch (e) {}
             }
             if (+j.bid > 0 && +j.ask >= +j.bid) {
@@ -8426,14 +8453,14 @@ function outHtml(A, line) {
   return { html: h, key: line + '|' + (ms ? ms.k : '') + '|' + (S.stDir || 0) + '|' + (S.stNxt || '') + '|' + (A.fade ? (A.fade.buyOk ? 'B' : A.fade.sellOk ? 'S' : 'X') : '-') + '|' + (A.ayunan ? (A.ayunan.buy.status + '/' + A.ayunan.sell.status) : '-') + '|' + (A.master ? (A.master.status + '/' + A.master.dir + '/' + A.master.buyW + ':' + A.master.sellW + '/' + (A.master.entry != null ? f2(A.master.entry) : '-') + '/' + (A.master.why || '') + '/' + (A.master.trigger != null ? f2(A.master.trigger) : '-') + '/' + (A.master.inval != null ? f2(A.master.inval) : '-')) : '-') + '|' + (A.anjing ? (A.anjing.status + '/' + (A.anjing.dir || 0) + '/' + (A.anjing.entry != null ? f2(A.anjing.entry) : '-') + '/' + (A.anjing.tip != null ? f2(A.anjing.tip) : '-')) : '-') + '|' + (A.ayunan ? [A.ayunan.buy, A.ayunan.sell].map(function (g) { return g ? (g.step + '/' + (g.why || '') + '/' + (g.trigger != null ? f2(g.trigger) : '-') + '/' + (g.zoneLo != null ? f2(g.zoneLo) : '-') + '-' + (g.zoneHi != null ? f2(g.zoneHi) : '-')) : '-'; }).join('/') : '-') + '|' + dtsYakinKey() };
 }
 var _lp = null;
-function updOlPx(p) {
+function updOlPx(p, baTxt, lblTxt) {
   var d = $('sigPx'); if (!d) return;
   if (p == null) { _lp = null; return; }
-  d.querySelector('.lbl').textContent = PC.label + ' · HARGA LIVE';
+  d.querySelector('.lbl').textContent = lblTxt || (PC.label + ' · HARGA LIVE');
   var v = d.querySelector('.v'); v.textContent = f2(p);
   if (_lp != null && p !== _lp) v.className = 'v ' + (p > _lp ? 'g' : 'r');
   _lp = p;
-  d.querySelector('.ba').textContent = S.bid != null ? 'bid ' + f2(S.bid) + ' / ask ' + f2(S.ask) : '';
+  d.querySelector('.ba').textContent = (baTxt != null) ? baTxt : (S.bid != null ? 'bid ' + f2(S.bid) + ' / ask ' + f2(S.ask) : '');
 }
 function render(A) {
   var line = lineFor(A), o = outHtml(A, line);
@@ -8452,10 +8479,7 @@ function render(A) {
   try { dtsNeoRender(A); if (dtsNeoIs()) dtsNeoMaybeFetch(); } catch (e) {}   /* NEO: empat mesin lolos */
   try { dtsTouchTick(); } catch (e) {}   /* SENTUH LIVE: placeholder baru terisi langsung sesudah render */
   var price = A.price;
-  $('livePx').textContent = S.live != null ? f2(S.live) : f2(price);
-  updOlPx(S.live != null ? S.live : price);
-  $('liveBidAsk').textContent = S.bid != null ? 'bid ' + f2(S.bid) + ' / ask ' + f2(S.ask) + (S.stale ? ' · STALE' : '') : '· ' + S.priceHost;
-  $('pipOpen').textContent = pipTxt(price);
+  dtsPaintLive(price);
   renderConn();
   updLiveStale();
 }
@@ -8465,7 +8489,7 @@ function renderConn() {
     dot(S.conn.worker) + 'Worker ' + esc(S.conn.worker.msg || '—') +
     ' · ' + dot(S.conn.api) + 'API ' + esc(S.conn.api.msg || '—') +
     ' · ' + dot(S.conn.binance) + 'Binance ' + esc(S.conn.binance.msg || '—') +
-    ' · harga: ' + esc(S.priceHost) + ' (' + ageStr(S.liveT) + ')';
+    ' · harga: ' + esc((typeof dtsSwiftDisp === 'function' && dtsSwiftDisp() != null) ? 'harga cadangan Swiftedge perp (MT5 basi)' : S.priceHost) + ' (' + ageStr(S.liveT) + ')';
   var abt = S.analysis ? S.analysis.bt : null;   /* TF yang benar-benar dipakai (bisa fallback dari pilihan) */
   var lbl = abt ? (abt.label || abt.base) : (S.tfSel || 'M5');
   var brec = abt ? S.candles[abt.base] : null;
@@ -8477,7 +8501,7 @@ function renderConn() {
 var DTS_STALE_AFTER_MS = 15000;
 function updLiveStale() {
   var ageMs = (S.live != null && S.liveT) ? (Date.now() - S.liveT) : -1;
-  var basi = S.stale === true || (ageMs > DTS_STALE_AFTER_MS);
+  var basi = (S.stale === true || (ageMs > DTS_STALE_AFTER_MS)) && !(typeof dtsSwiftDisp === 'function' && dtsSwiftDisp() != null);
   var txt = (S.live == null) ? '' : (basi ? '⚠ HARGA BASI ' + ageStr(S.liveT) : '');
   var b1 = $('liveStale'); if (b1 && b1.textContent !== txt) b1.textContent = txt;
   var b2 = $('globeStale'); if (b2 && b2.textContent !== txt) b2.textContent = txt;
@@ -8534,12 +8558,7 @@ async function tickPrice() {
   try { if (!S.analysis) window.dtsAnjingLast = dtsAnjingCompute(null); dtsAnjingRender(S.analysis); } catch (e) {}
   await pollOanda();
   $('clock').textContent = wib() + ' WIB';
-  if (S.live != null) {
-    $('livePx').textContent = f2(S.live);
-    updOlPx(S.live);
-    $('liveBidAsk').textContent = S.bid != null ? 'bid ' + f2(S.bid) + ' / ask ' + f2(S.ask) + (S.stale ? ' · STALE' : '') : '· ' + S.priceHost;
-    $('pipOpen').textContent = pipTxt(S.live);
-  }
+  dtsPaintLive();
   renderConn();
   updLiveStale();
   /* CANDLE ANJING: kartu tampil walau analyze() belum jalan (data TF dasar
@@ -12988,6 +13007,8 @@ function dtsGlobePxSync() {
   var live = (S.live != null && isFinite(S.live)) ? S.live : null;
   var bid = (S.bid != null && isFinite(S.bid)) ? S.bid : null;
   var ask = (S.ask != null && isFinite(S.ask)) ? S.ask : null;
+  var swDisp = (typeof dtsSwiftDisp === 'function') ? dtsSwiftDisp() : null;
+  if (swDisp != null) { live = swDisp; bid = null; ask = null; }
   /* RONDE 8 (Dody 8 Des 10:10): HARGA UTAMA berubah warna tiap tick —
      HIJAU saat naik, MERAH saat turun, ink saat tick baru nilainya SAMA;
      dibanding nilai sebelumnya (bukan open/close). Warna hanya dihitung
@@ -13011,7 +13032,7 @@ function dtsGlobePxSync() {
   /* Format rapat di HP sempit (≤360px, font mono 0,6em/karakter): tanpa
      spasi di sekitar "/" supaya bid/ask/spread tetap sebaris. */
   var narrow = (typeof window !== 'undefined' && window.innerWidth && window.innerWidth <= 360);
-  set('dtsGlobeBa', (bid != null && ask != null) ? (narrow ? ('bid ' + dtsFmtPx(bid) + '/ask ' + dtsFmtPx(ask) + ' ±' + dtsFmtPx(ask - bid)) : ('bid ' + dtsFmtPx(bid) + ' / ask ' + dtsFmtPx(ask) + ' ±' + dtsFmtPx(ask - bid))) : '');
+  set('dtsGlobeBa', (swDisp != null) ? 'harga cadangan Swiftedge perp (MT5 basi)' : (bid != null && ask != null) ? (narrow ? ('bid ' + dtsFmtPx(bid) + '/ask ' + dtsFmtPx(ask) + ' ±' + dtsFmtPx(ask - bid)) : ('bid ' + dtsFmtPx(bid) + ' / ask ' + dtsFmtPx(ask) + ' ±' + dtsFmtPx(ask - bid))) : '');
 }
 /* Fetch dengan timeout ala tFetch halaman (Promise.race, TANPA
    AbortController — signal lintas-realm ditolak fetch di beberapa
