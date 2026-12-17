@@ -4673,6 +4673,86 @@ function dtsSmartZonePlan(dir, zones, refClose, machineBornT, nowMs) {
   }
   return { ok: false, zone: nearest, why: 'zona searah ada tapi RR ke zona seberang ≤1' };
 }
+/* POLA MURNI LIVE (Dody 17 Des 2026 12:24): gambar pola asli 3 mesin
+   inti dari candle TUTUP, aturan per pola ditandai lolos/gagal, level
+   Fibo/Donchian apa adanya. Bukan sinyal baru, hanya kaca pola. */
+function dtsSmartCandleSvg(bars, hi, lo) {
+  var W = 150, H = 84, pad = 6, n = bars.length;
+  if (!n || !(hi > lo)) return '';
+  function y(p) { return pad + (hi - p) / (hi - lo) * (H - 2 * pad); }
+  var cw = (W - 2 * pad) / n, s = '<svg width="' + W + '" height="' + H + '" style="background:rgba(127,127,127,.08);border-radius:6px">';
+  for (var i = 0; i < n; i++) {
+    var b = bars[i], x = pad + i * cw + cw / 2, col = b.c >= b.o ? '#22c55e' : '#ef4444';
+    s += '<line x1="' + x + '" y1="' + y(b.h) + '" x2="' + x + '" y2="' + y(b.l) + '" stroke="' + col + '" stroke-width="1.5"/>';
+    var y1 = y(Math.max(b.o, b.c)), y2 = y(Math.min(b.o, b.c));
+    s += '<rect x="' + (x - cw * 0.32) + '" y="' + y1 + '" width="' + cw * 0.64 + '" height="' + Math.max(2, y2 - y1) + '" fill="' + col + '"/>';
+  }
+  return s + '</svg>';
+}
+function dtsSmartPurePatterns(st, now, live) {
+  function chk(ok, txt) { return '<div>' + (ok ? '✅' : '❌') + ' ' + txt + '</div>'; }
+  function panel(title, badge, body) {
+    return '<div style="flex:1 1 160px;min-width:150px;border:1px solid rgba(127,127,127,.35);border-radius:8px;padding:8px">'
+      + '<div style="font-weight:900;font-size:12px">' + title + ' <span style="float:right">' + badge + '</span></div>' + body + '</div>';
+  }
+  var out = '<div class="smart-best"><div class="sb-h">POLA MURNI LIVE · 3 MESIN INTI</div>'
+    + '<div class="sb-why">candle tutup terakhir apa adanya · ✅ lolos ❌ gagal · bukan sinyal baru</div>'
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">';
+  /* Donchian H4 */
+  try {
+    var dc = dtsSmartDonchian(st.h4, st.d1, now);
+    if (dc && dc.ok) {
+      var posPct = live != null ? Math.max(0, Math.min(100, (live - dc.trigLo) / (dc.trigHi - dc.trigLo) * 100)) : 50;
+      out += panel('Donchian H4-40', dc.bias > 0 ? 'condong BUY' : dc.bias < 0 ? 'condong SELL' : 'netral',
+        '<div style="font-size:12px;line-height:1.5">atap channel <b>' + f2(dc.trigHi) + '</b><br>lantai channel <b>' + f2(dc.trigLo) + '</b>'
+        + '<div style="height:8px;background:rgba(127,127,127,.25);border-radius:4px;position:relative;margin:6px 0">'
+        + '<div style="position:absolute;left:' + posPct + '%;top:-3px;width:3px;height:14px;background:#f59e0b"></div></div>'
+        + 'harga di ' + posPct.toFixed(0) + '% channel<br>'
+        + chk(dc.bias > 0, 'bias D1 naik (BUY saja di EA)')
+        + chk(live != null && live > dc.trigHi, 'harga tembus atap ' + f2(dc.trigHi)) + '</div>');
+    }
+  } catch (e) {}
+  /* Black Crows H1 */
+  try {
+    var h1 = dtsSmartClosed(st.h1, 3600000, now), n1 = h1.length;
+    if (n1 >= 3) {
+      var a = h1[n1 - 3], b = h1[n1 - 2], c = h1[n1 - 1];
+      var hi = Math.max(a.h, b.h, c.h), lo = Math.min(a.l, b.l, c.l), R = hi - lo;
+      var setup = a.c < a.o && b.c < b.o && c.c < c.o && b.c < a.c && c.c < b.c
+        && b.o <= a.o && b.o >= a.c && c.o <= b.o && c.o >= b.c;
+      out += panel('Black Crows H1', setup ? 'POLA JADI' : 'belum jadi',
+        dtsSmartCandleSvg([a, b, c], hi, lo)
+        + '<div style="font-size:12px;line-height:1.5">'
+        + chk(a.c < a.o && b.c < b.o && c.c < c.o, '3 candle merah')
+        + chk(b.c < a.c && c.c < b.c, 'close makin rendah')
+        + chk(b.o <= a.o && b.o >= a.c && c.o <= b.o && c.o >= b.c, 'open di badan candle sebelum')
+        + (setup ? 'Mid <b>' + f2(lo + 0.5 * R) + '</b> · Sniper <b>' + f2(lo + 0.618 * R) + '</b><br>SL ' + f2(lo + 1.25 * R) + ' · TP1 ' + f2(lo - 0.5 * R)
+                 : 'Fibo muncul bila pola jadi') + '</div>');
+    }
+  } catch (e) {}
+  /* Sapuan M15 */
+  try {
+    var m15 = dtsSmartClosed(st.m15, 900000, now), n2 = m15.length;
+    if (n2 >= 23) {
+      var x = m15[n2 - 3], y2 = m15[n2 - 2], z = m15[n2 - 1];
+      var priorHi = dtsNeoMaxH(m15, n2 - 23, n2 - 4);
+      var hi2 = Math.max(x.h, y2.h, z.h), lo2 = Math.min(x.l, y2.l, z.l), R2 = hi2 - lo2;
+      var eng = y2.c < y2.o && z.c < z.o
+        && Math.min(y2.o, y2.c) <= Math.min(x.o, x.c) && Math.max(y2.o, y2.c) >= Math.max(x.o, x.c)
+        && z.c <= Math.min(x.c, y2.c) && z.o >= Math.max(x.o, y2.o);
+      var sweep = hi2 > priorHi && z.c < priorHi;
+      out += panel('Sapuan M15', eng && sweep ? 'POLA JADI' : 'belum jadi',
+        dtsSmartCandleSvg([x, y2, z], Math.max(hi2, priorHi), lo2)
+        + '<div style="font-size:12px;line-height:1.5">high 20 bar prior <b>' + f2(priorHi) + '</b>'
+        + chk(eng, '3 candle engulfing turun')
+        + chk(hi2 > priorHi, 'wick sapu high prior')
+        + chk(z.c < priorHi, 'C3 tutup balik ke dalam')
+        + (eng && sweep ? 'Mid <b>' + f2(lo2 + 0.5 * R2) + '</b> · Sniper <b>' + f2(lo2 + 0.618 * R2) + '</b><br>SL ' + f2(lo2 + 1.25 * R2) + ' · TP1 ' + f2(lo2 - 0.5 * R2)
+                        : 'Fibo muncul bila pola jadi') + '</div>');
+    }
+  } catch (e) {}
+  return out + '</div></div>';
+}
 function dtsSmartRender(A, box, tgt, st) {
   var h = '<div class="pn-h"><span class="pn-tag">MESIN SMART · HIDUP DI PERMUKAAN, TITIK TERKUNCI</span><span class="pn-time">' + (st ? ageStr(st.at) + ' lalu' : 'memuat…') + '</span></div>';
   var live = (typeof S !== 'undefined' && S.live != null && isFinite(S.live)) ? S.live
@@ -4845,7 +4925,7 @@ function dtsSmartRender(A, box, tgt, st) {
      saja, tidak ditumpuk. KEPUTUSAN BUY/SELL hanya bila skor terbaik
      >=65 dan unggul >=15 dari sisi lawan; selisih tipis = ANALIZE/
      TUNGGU + alasan. Badge entry hanya bila titik TERPICU. */
-  var lean = mode > 0 ? 'lean BUY' : mode < 0 ? 'lean SELL' : 'sideways, lot kecil';
+  var lean = mode > 0 ? 'condong BUY' : mode < 0 ? 'condong SELL' : 'sideways, lot kecil';
   var spreadNow = (typeof S !== 'undefined' && S.bid != null && S.ask != null && S.ask >= S.bid) ? S.ask - S.bid : null;
   function scoreOf(v) {
     var risk = Math.abs(v.setup.entry - v.setup.sl);
@@ -4922,6 +5002,7 @@ function dtsSmartRender(A, box, tgt, st) {
     + '<div class="sh-sub">harga jalan · ' + heroSub + '</div></div></div>';
   h += bestRow('BUY TERBAIK', bestBuy, 1);
   h += bestRow('SELL TERBAIK', bestSell, -1);
+  try { h += dtsSmartPurePatterns(st, now, live); } catch (e) {}
   if (decision) {
     h += row('Keputusan tim — ' + decision.name.replace(/^\d+ /, ''),
       decision.dir > 0 ? 'BUY' : 'SELL',
