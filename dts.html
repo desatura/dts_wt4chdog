@@ -870,7 +870,7 @@ function startMt5Mqtt() {
           ws.send(packet(0x82, cat(new Uint8Array([0, 1]), encStr(MT5_MQTT_TOPIC), new Uint8Array([1]),
               encStr('desatura/swiftedge/xau/v1'), new Uint8Array([1]), encStr('desatura/swiftedge/btc/v1'), new Uint8Array([1]),
               encStr('desatura/swiftedge/gbpusd/v1'), new Uint8Array([1]), encStr('desatura/swiftedge/eurusd/v1'), new Uint8Array([1]),
-              encStr('desatura/swiftedge/usdjpy/v1'), new Uint8Array([1])))); /* Swiftedge semua pair, semua tier (Dody 17 Des 2026) */
+              encStr('desatura/swiftedge/usdjpy/v1'), new Uint8Array([1]), encStr('desatura/swiftedge/wti/v1'), new Uint8Array([1])))); /* Swiftedge semua pair, semua tier (Dody 17 Des 2026) */
         } else if (type === 3) {
           var tlen = (b[i] << 8) | b[i + 1], po = i + 2 + tlen;
           if (((flags >> 1) & 3) > 0) { /* QoS1: packet id 2 byte sebelum payload + PUBACK */
@@ -884,7 +884,7 @@ function startMt5Mqtt() {
               /* Per pair (Dody 17 Des 2026): topik sendiri-sendiri; payload
                  gabungan "pairs" dititipkan di topik xau karena broker
                  menolak retained topik baru (BTC) — dua-duanya dibaca. */
-              var SWK = { XAUUSD: 'XAU_USD', BTC: 'BTC_USD', GBPUSD: 'GBP_USD', EURUSD: 'EUR_USD', USDJPY: 'USD_JPY' };
+              var SWK = { XAUUSD: 'XAU_USD', BTC: 'BTC_USD', GBPUSD: 'GBP_USD', EURUSD: 'EUR_USD', USDJPY: 'USD_JPY', WTI: 'WTI' };
               var swPut = function (pl) {
                 if (!pl || !(+pl.ask_wall > 0) || !SWK[pl.pair]) return;
                 var e = { price: +pl.price, bidWall: +pl.bid_wall, askWall: +pl.ask_wall,
@@ -897,6 +897,12 @@ function startMt5Mqtt() {
                 S._swiftByPair = S._swiftByPair || {};
                 if (!S._swiftByPair[SWK[pl.pair]] || e.updated >= S._swiftByPair[SWK[pl.pair]].updated) S._swiftByPair[SWK[pl.pair]] = e;
                 if (SWK[pl.pair] === 'XAU_USD') S._swift = S._swiftByPair.XAU_USD; /* compat harga cadangan XAU */
+                if (SWK[pl.pair] === 'WTI') { /* strip MINYAK WTI Swiftedge live (Dody 17 Des 2026) */
+                  var _t = e.srcUpdated || e.updated, _ageM = Math.max(0, Math.round((Date.now() - _t) / 60000));
+                  var _o = document.getElementById('dtsGlobeOil'), _oa = document.getElementById('dtsGlobeOilAge');
+                  if (_o && e.price > 0) _o.textContent = e.price.toFixed(2).replace('.', ',');
+                  if (_oa) { _oa.textContent = 'Swiftedge ' + (_ageM < 1 ? 'baru' : _ageM + 'mnt') + (_ageM >= 5 ? ' BASI' : ''); _oa.classList.toggle('stale', _ageM >= 5); }
+                }
               };
               if (j.pairs) { for (var pk2 in j.pairs) swPut(j.pairs[pk2]); }
               swPut(j);
@@ -13240,7 +13246,10 @@ function dtsGlobeExtSync() {
     else if (!_ext.oilOk) t = '· Minyak gagal';
     set('dtsGlobeExtAge', t);
   };
-  var oilP = dtsBiquoteLast('USOIL').catch(function () { return dtsYahooLast('CL=F'); }).then(function (r) {
+  var _swWti = (typeof S !== 'undefined' && S._swiftByPair && S._swiftByPair.WTI) || null;
+  var oilP = (_swWti && _swWti.price > 0 && Date.now() - (_swWti.srcUpdated || _swWti.updated) < 300000)
+    ? Promise.resolve({ px: _swWti.price, t: (_swWti.srcUpdated || _swWti.updated), src: 'Swiftedge' })
+    : dtsBiquoteLast('USOIL').catch(function () { return dtsYahooLast('CL=F'); }).then(function (r) {
     set('dtsGlobeOil', dtsFmtPx(r.px, 3));
     setAge('dtsGlobeOilAge', dtsExtAgeShort(r.src, r.t), false);
     _ext.oilOk = true; syncExtAge();
