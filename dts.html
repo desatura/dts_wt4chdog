@@ -421,14 +421,14 @@ img,svg{-webkit-user-drag:none;user-drag:none}
     <div class="small ema-lg" id="emaLegend">EMA —</div>
     <!-- Penjelasan Swiftedge di bawah chart, di atas baris OBI/OFI/CVD (Dody 17 Des 2026 13:20 WIB) -->
     <div class="small mut" id="swExplain" style="margin-top:8px;border-top:1px dashed var(--line);padding-top:6px">
-      <div style="font-weight:700;margin-bottom:4px">Penjelasan garis SW (Swiftedge) — order book gold perpetual, bukan spot/COMEX, hanya pendukung: <span id="swAge" style="font-weight:700">menunggu data Swiftedge…</span></div>
+      <div style="font-weight:700;margin-bottom:4px"><span id="swTitle">Penjelasan garis SW (Swiftedge) — order book perpetual, bukan spot, hanya pendukung:</span> <span id="swAge" style="font-weight:700">menunggu data Swiftedge…</span></div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:3px 18px">
         <span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#ef4444;margin-right:6px"></i><b>SW tembok jual <span id="swPxAsk" style="color:#ef4444;font-size:1.15em">—</span></b> (merah) = antrian jual besar di atas, harga susah tembus</span>
         <span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;margin-right:6px"></i><b>SW tembok beli <span id="swPxBid" style="color:#22c55e;font-size:1.15em">—</span></b> (hijau) = antrian beli besar di bawah, penahan turun</span>
         <span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#f59e0b;margin-right:6px"></i><b>SW POC <span id="swPxPoc" style="color:#f59e0b;font-size:1.15em">—</span></b> (kuning) = harga paling ramai transaksi</span>
         <span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#38bdf8;margin-right:6px"></i><b>SW VWAP <span id="swPxVwap" style="color:#38bdf8;font-size:1.15em">—</span></b> (biru) = harga rata-rata tertimbang volume; di atasnya condong kuat, di bawahnya condong lemah</span>
       </div>
-      <div style="margin-top:4px">Update tiap menit, tembok bisa hilang/digeser — entry tetap dari candle MT5.</div>
+      <div style="margin-top:4px">Update tiap menit, tembok bisa hilang/digeser — entry tetap dari candle pair ini (MT5 untuk XAU).</div>
     </div>
     <div class="fl-row">
       <div class="fl" id="flObi"><div class="fl-h"><b>OBI</b><span class="fl-v" id="obiV">—</span></div><canvas id="obiCv" width="240" height="34"></canvas><i hidden id="obiR"></i><i hidden id="obiS"></i></div>
@@ -546,7 +546,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
           <option value="oanda_api">ELITE · OANDA API</option>
           <option value="oanda">REGULER · OANDA + Binance</option>
           <option value="binance">BINANCE · PAXG</option>
-          <option value="swiftedge">SWIFTEDGE · gold perpetual (proxy)</option>
+          <option value="swiftedge">SWIFTEDGE · perpetual semua pair (proxy)</option>
         </select></div>
   <div id="tierHint" class="small mut">PREMIUM · OANDA Worker — tanpa token. Harga &amp; candle dari Worker OANDA.</div>
   <div id="credRow" class="cred">
@@ -760,6 +760,23 @@ function dtsSwiftDisp() {
   } catch (e) { return null; }
 }
 function dtsPaintLive(fallbackPx) {
+  /* Pair non-XAU tanpa harga live (mis. USDJPY tanpa proxy): tampilkan
+     harga perpetual Swiftedge pair itu sendiri berlabel jelas — bukan
+     angka XAU, dan S.live/sinyal tidak diubah. */
+  if (INS !== 'XAU_USD' && S.live == null && fallbackPx == null) {
+    try {
+      var sc = (typeof dtsSwiftCurrent === 'function') ? dtsSwiftCurrent() : null;
+      if (sc && sc.price > 0 && Date.now() - sc.updated <= 300000) {
+        $('livePx').textContent = f2(sc.price);
+        updOlPx(sc.price, 'harga Swiftedge ' + PC.label + ' perpetual proxy · candle/sinyal pair ini tidak tersedia', PC.label + ' · SWIFTEDGE PERP (PROXY)');
+        $('liveBidAsk').textContent = 'harga Swiftedge ' + PC.label + ' perpetual proxy (bukan spot)';
+        return true;
+      }
+      $('livePx').textContent = '—';
+      $('liveBidAsk').textContent = PC.label + ' harga tidak tersedia';
+      return false;
+    } catch (e) {}
+  }
   var sw = dtsSwiftDisp();
   var px = (sw != null) ? sw : (S.live != null ? S.live : fallbackPx);
   if (px == null || !isFinite(px)) return false;
@@ -797,6 +814,7 @@ function startPaxgWs(){ /* tick websocket beneran: gerak PAXG, level dijangkar s
     var ws = new WebSocket('wss://data-stream.binance.vision/ws/paxgusdt@bookTicker');
     S._paxgWs = ws;
     ws.onmessage = function(ev){
+      if (INS !== 'XAU_USD') return; /* PAXG = emas saja; pair lain jangan ditimpa harga XAU (bug Dody 17 Des 2026) */
       if (S.tier !== 'mt5' && S.tier !== 'swiftedge') return;
       var j = JSON.parse(ev.data), b = +j.b, a = +j.a;
       if (!(b > 0)) return;
@@ -849,7 +867,10 @@ function startMt5Mqtt() {
         do { len += (b[i] & 127) * mult; mult *= 128; } while (b[i++] & 128);
         var end = i + len;
         if (type === 2) { /* CONNACK -> SUBSCRIBE QoS1 (publish QoS1, jangan turun QoS0) */
-          ws.send(packet(0x82, cat(new Uint8Array([0, 1]), encStr(MT5_MQTT_TOPIC), new Uint8Array([1]), encStr('desatura/swiftedge/xau/v1'), new Uint8Array([1]))));
+          ws.send(packet(0x82, cat(new Uint8Array([0, 1]), encStr(MT5_MQTT_TOPIC), new Uint8Array([1]),
+              encStr('desatura/swiftedge/xau/v1'), new Uint8Array([1]), encStr('desatura/swiftedge/btc/v1'), new Uint8Array([1]),
+              encStr('desatura/swiftedge/gbpusd/v1'), new Uint8Array([1]), encStr('desatura/swiftedge/eurusd/v1'), new Uint8Array([1]),
+              encStr('desatura/swiftedge/usdjpy/v1'), new Uint8Array([1])))); /* Swiftedge semua pair, semua tier (Dody 17 Des 2026) */
         } else if (type === 3) {
           var tlen = (b[i] << 8) | b[i + 1], po = i + 2 + tlen;
           if (((flags >> 1) & 3) > 0) { /* QoS1: packet id 2 byte sebelum payload + PUBACK */
@@ -859,9 +880,26 @@ function startMt5Mqtt() {
           try {
             var topic = new TextDecoder().decode(b.slice(i + 2, i + 2 + tlen));
             var j = JSON.parse(new TextDecoder().decode(b.slice(po, end)));
-            if (topic === 'desatura/swiftedge/xau/v1' && +j.ask_wall > 0) {
-              S._swift = { price: +j.price, bidWall: +j.bid_wall, askWall: +j.ask_wall, bidWallOz: +(j.bid_wall_oz || 0), askWallOz: +(j.ask_wall_oz || 0), poc: +j.poc, vwap: +j.vwap,
-                updated: (+j.updated > 1e12 ? +j.updated : +j.updated * 1000) };
+            if (topic.indexOf('desatura/swiftedge/') === 0) {
+              /* Per pair (Dody 17 Des 2026): topik sendiri-sendiri; payload
+                 gabungan "pairs" dititipkan di topik xau karena broker
+                 menolak retained topik baru (BTC) — dua-duanya dibaca. */
+              var SWK = { XAUUSD: 'XAU_USD', BTC: 'BTC_USD', GBPUSD: 'GBP_USD', EURUSD: 'EUR_USD', USDJPY: 'USD_JPY' };
+              var swPut = function (pl) {
+                if (!pl || !(+pl.ask_wall > 0) || !SWK[pl.pair]) return;
+                var e = { price: +pl.price, bidWall: +pl.bid_wall, askWall: +pl.ask_wall,
+                  bidWallQty: +(pl.bid_wall_qty || pl.bid_wall_oz || 0), askWallQty: +(pl.ask_wall_qty || pl.ask_wall_oz || 0),
+                  bidWallOz: +(pl.bid_wall_oz || 0), askWallOz: +(pl.ask_wall_oz || 0),
+                  poc: +pl.poc || null, vwap: +pl.vwap || null, dec: (pl.dec != null ? +pl.dec : 2), unit: pl.unit || '',
+                  updated: (+pl.updated > 1e12 ? +pl.updated : +pl.updated * 1000),
+                  srcUpdated: pl.source_updated ? (+pl.source_updated > 1e12 ? +pl.source_updated : +pl.source_updated * 1000) : null,
+                  pvUpdated: pl.poc_vwap_updated ? (+pl.poc_vwap_updated > 1e12 ? +pl.poc_vwap_updated : +pl.poc_vwap_updated * 1000) : null };
+                S._swiftByPair = S._swiftByPair || {};
+                if (!S._swiftByPair[SWK[pl.pair]] || e.updated >= S._swiftByPair[SWK[pl.pair]].updated) S._swiftByPair[SWK[pl.pair]] = e;
+                if (SWK[pl.pair] === 'XAU_USD') S._swift = S._swiftByPair.XAU_USD; /* compat harga cadangan XAU */
+              };
+              if (j.pairs) { for (var pk2 in j.pairs) swPut(j.pairs[pk2]); }
+              swPut(j);
               try { if (typeof dtsSwiftExplainUpdate === 'function') dtsSwiftExplainUpdate(); } catch (e) {}
               try { dtsPaintLive(); } catch (e) {}
               try { if (typeof mapDraw === 'function') mapDraw(); } catch (e) {}
@@ -886,7 +924,8 @@ function startMt5Mqtt() {
     ws.onerror = function() { try { ws.close(); } catch (e) {} };
   } catch (e) {}
 }
-async function pollMt5(ins) { /* MT5 Valetax per menit via MQTT retained bila jangkar <6 mnt, gerak PAXG; selain itu PAXG + offset spot.
+async function pollMt5(ins) {
+  if (ins !== 'XAU_USD') return; /* MT5 Valetax feed = XAUUSD.vxc saja; pair lain jangan diisi harga emas */ /* MT5 Valetax per menit via MQTT retained bila jangkar <6 mnt, gerak PAXG; selain itu PAXG + offset spot.
    Perbaikan 15 Des 2026: feed basi tidak memaku harga; sampel spot loncat >$3 ditolak; OANDA 401 tidak dipakai. */
   try {
     startMt5Mqtt(); startPaxgWs();
@@ -953,7 +992,14 @@ async function pollMt5(ins) { /* MT5 Valetax per menit via MQTT retained bila ja
 }
 async function pollOanda() {
   var ins = INS;
-  if (S.tier === 'mt5' || S.tier === 'swiftedge') return pollMt5(ins); /* SWIFTEDGE: hanya harga tampil dari perp; S.live/sinyal tetap MT5 */
+  if ((S.tier === 'mt5' || S.tier === 'swiftedge') && ins === 'XAU_USD') return pollMt5(ins); /* SWIFTEDGE: hanya harga tampil dari perp; S.live/sinyal tetap MT5 */
+  /* Pair non-XAU di tier MT5/SWIFTEDGE (bug Dody 17 Des 2026: GBPUSD angka
+     XAU): MT5 feed hanya emas, jadi harga pair ini dari Binance proxy
+     bila ada (EURUSDT/GBPUSDT/BTCUSDT), selain itu Worker OANDA di
+     bawah; tidak ada sumber = harga tidak tersedia, bukan angka XAU. */
+  if ((S.tier === 'mt5' || S.tier === 'swiftedge') && BIN_SYM && !PC.binOnly) {
+    try { await pollBinance(ins); if (S.live != null) { S.priceHost = 'Binance ' + BIN_SYM + ' (proxy ' + PC.label + ')'; return; } } catch (e) {}
+  }
   if (binDirect()) return pollBinance(ins);
   if (oandaTier() === 'api' && !(S.tok && S.acc)) { S.conn.api = { st: 'bad', msg: 'ELITE · OANDA API butuh Account ID + API token.' }; return; }
   if (S.tok && S.acc) {
@@ -990,6 +1036,7 @@ async function pollOanda() {
     S.conn.worker = { st: d.stale ? 'warn' : 'ok', msg: 'quote OK' + (d.stale ? ' (STALE)' : '') + (w.viaProxy ? ' via proxy' : '') };
   } catch (e) {
     S.conn.worker = { st: 'bad', msg: 'Worker OANDA: ' + e.message };
+    if (ins === INS && INS !== 'XAU_USD' && !BIN_SYM) { S.live = null; S.bid = null; S.ask = null; S.priceHost = PC.label + ' harga tidak tersedia (tanpa sumber)'; }
     S._wFail = (S._wFail || 0) + 1;
     if (S._wFail >= 2 && INS === 'XAU_USD' && !binDirect()) await dtsLiveFallbackYahoo();
   }
@@ -1062,7 +1109,7 @@ async function loadTF(gran, force) {
   var now = Date.now();
   if (!force && S.cacheT[gran] && now - S.cacheT[gran] < 60000 && S.candles[gran]) return S.candles[gran];
   var out = null, src = '—', pk = INS;
-  if (S.tier === 'mt5' || S.tier === 'swiftedge') {
+  if ((S.tier === 'mt5' || S.tier === 'swiftedge') && INS === 'XAU_USD') {
     if (!S._mt5Feed) await pollMt5(INS);
     var mc = S._mt5Feed && S._mt5Feed.candles && S._mt5Feed.candles[gran];
     if (mc && mc.length >= 12) { out = normCandles(mc.slice()); src = 'MT5 Valetax'; }
@@ -1086,6 +1133,13 @@ async function loadTF(gran, force) {
     src = 'Binance ' + BIN_SYM + (binDirect() ? '' : ' (offset ' + sgn(off) + ')');
   }
   if (pk !== INS) return null;
+  /* Pagar anti-sisa-XAU: candle yang jauh dari harga Swiftedge pair ini
+     (>5%) pasti candle pair lain — buang, tampil tidak tersedia. */
+  try {
+    var _swc = (typeof dtsSwiftCurrent === 'function') ? dtsSwiftCurrent() : null;
+    if (_swc && _swc.price > 0 && out && out.length && Math.abs(last(out).c - _swc.price) / _swc.price > 0.05)
+      throw new Error('candle tidak cocok dengan harga ' + PC.label + ' — dibuang');
+  } catch (e) { if (String(e.message).indexOf('dibuang') >= 0) throw e; }
   /* Offset yang dipakai untuk menggeser bar (khusus Binance) dicatat per TF — dipakai dtsPivotDay
      untuk mengembalikan bar D ke nilai mentah PAXG sebelum dijangkar ulang (level harian harus diam). */
   (S._offByGran = S._offByGran || {})[gran] = (src.indexOf('Binance') === 0 && typeof off !== 'undefined') ? off : 0;
@@ -8497,7 +8551,7 @@ function renderConn() {
     dot(S.conn.worker) + 'Worker ' + esc(S.conn.worker.msg || '—') +
     ' · ' + dot(S.conn.api) + 'API ' + esc(S.conn.api.msg || '—') +
     ' · ' + dot(S.conn.binance) + 'Binance ' + esc(S.conn.binance.msg || '—') +
-    ' · harga: ' + esc((typeof dtsSwiftDisp === 'function' && dtsSwiftDisp() != null) ? (S.tier === 'swiftedge' ? 'Swiftedge gold perpetual proxy (sinyal tetap MT5)' : 'harga cadangan Swiftedge perp (MT5 basi)') : (S.tier === 'swiftedge' ? 'Swiftedge BASI/tidak tersedia' : S.priceHost)) + ' (' + ageStr(S.liveT) + ')';
+    ' · harga: ' + esc((typeof dtsSwiftDisp === 'function' && dtsSwiftDisp() != null) ? (S.tier === 'swiftedge' ? 'Swiftedge gold perpetual proxy (sinyal tetap MT5)' : 'harga cadangan Swiftedge perp (MT5 basi)') : (S.tier === 'swiftedge' ? (INS === 'XAU_USD' ? 'Swiftedge BASI/tidak tersedia' : S.priceHost + ' · garis SW Swiftedge ' + PC.label) : S.priceHost)) + ' (' + ageStr(S.liveT) + ')';
   var abt = S.analysis ? S.analysis.bt : null;   /* TF yang benar-benar dipakai (bisa fallback dari pilihan) */
   var lbl = abt ? (abt.label || abt.base) : (S.tfSel || 'M5');
   var brec = abt ? S.candles[abt.base] : null;
@@ -8552,6 +8606,11 @@ function resetMarket() {   /* ganti pair: buang semua data pair lama */
   try{if(window.dtsDxyRender)window.dtsDxyRender();}catch(e){}
   try{if(window.dtsDonchianCardsRender)window.dtsDonchianCardsRender();}catch(e){}
   S._srLast=null; S.ptE6=null; S._brM1Try=0; S.rejN={};
+  try{var _sp=document.querySelector('#sigPx .v');if(_sp)_sp.textContent='—';var _sl=document.querySelector('#sigPx .lbl');if(_sl)_sl.textContent=PC.label+' · HARGA LIVE';var _sb2=document.querySelector('#sigPx .ba');if(_sb2)_sb2.textContent='';var _gl=document.getElementById('dtsGlobeLive');if(_gl)_gl.textContent='—';var _mn=document.getElementById('mapNote');if(_mn)_mn.textContent='';var _el=document.getElementById('emaLegend');if(_el)_el.textContent='EMA —';var _v4=document.getElementById('dtsV4Top');if(_v4)_v4.innerHTML='';if(typeof dtsSwiftExplainUpdate==='function')dtsSwiftExplainUpdate();}catch(e){}
+  /* Sisa angka pair lama di flow/AI/Neo jangan nyangkut (bug Dody 17 Des
+     2026: GBPUSD angka XAU) — flowDraw tidak jalan tanpa proksi Binance
+     (USDJPY), Neo tidak render bila analisa pair baru gagal. */
+  try{['obiV','ofiV','cvdV'].forEach(function(id){var e=document.getElementById(id);if(e)e.textContent='—';});var _fn=document.getElementById('flNote');if(_fn){_fn.className='sig-agree idle';_fn.textContent='mengumpulkan data…';}['dxAi','dxStat'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});var _nb=document.getElementById('neoEnginesBox');if(_nb){var _nt=_nb._dtsFoldBody||_nb;_nt.innerHTML='<span class="mut">Memuat '+PC.label+'…</span>';}}catch(e){}
   try{window.dtsAyunanLast=null;['dtsGlobeSell','dtsGlobeBuy'].forEach(function(id){var el=document.getElementById(id);if(el){el.classList.remove('touching');var n=el.querySelector('.ge-nums'),t=el.querySelector('.ge-tag');if(n)n.textContent='—';if(t){t.textContent='—';t.style.color='';}}});}catch(e){}   /* SENTUH LIVE: baris globe pair lama jangan nyangkut */
 }
 function showWaiting() {
@@ -8593,7 +8652,7 @@ async function refreshCandles(force) {
 function setTierHint() {
   var t = oandaTier();
   var cr = $('credRow'); if (cr) cr.style.display = t === 'api' ? '' : 'none';
-  $('tierHint').innerHTML = S.tier === 'swiftedge' ? '<b>SWIFTEDGE · gold perpetual (proxy)</b> — harga tampil dari order book gold perpetual Swiftedge (bukan MT5, bukan spot/COMEX), tembok beli/jual + POC/VWAP ikut tampil. Candle, sinyal, entry/SL/TP tetap dari MT5 Valetax. Data basi &gt;5 menit ditandai basi.' :
+  $('tierHint').innerHTML = S.tier === 'swiftedge' ? '<b>SWIFTEDGE · perpetual (proxy)</b> — garis tembok beli/jual + POC/VWAP Swiftedge ikut pair yang dibuka (XAU/BTC/GBPUSD/EURUSD/USDJPY, bukan spot). Harga tampil XAU dari perp Swiftedge; candle, sinyal, entry/SL/TP XAU tetap dari MT5 Valetax, pair lain dari Binance proxy/Worker. Data basi &gt;5 menit ditandai basi.' :
     S.tier === 'binance' ? '<b>BINANCE · PAXG</b> — harga &amp; candle emas langsung dari PAXGUSDT Binance, tanpa OANDA dan tanpa offset. Harga PAXG bisa beda tipis dari spot XAUUSD broker.' :
     t === 'api' ? '<b>ELITE · OANDA API</b> — harga &amp; candle langsung dari API OANDA. Wajib isi <b>Account ID + API token</b> (token hanya disimpan di localStorage, tidak di file).' :
     t === 'worker' ? '<b>PREMIUM · OANDA Worker</b> — tanpa token. Harga &amp; candle dari Worker OANDA.' :
@@ -8627,8 +8686,14 @@ function init() {
   $('pair').addEventListener('change', function () {
     applyPair($('pair').value); try { localStorage.setItem('dts_pair', INS); } catch (e) {}
     resetMarket(); setPairUI();
-    try{if(typeof dtsGlobePulse!=='undefined')dtsGlobePulse=1;}catch(e){}   /* denyut volume globe ikut pair baru */
+    /* SMC reset DULU baru mapDraw: urutan lama menggambar heatmap pair
+       lama sesudah ganti pair, dan untuk USDJPY (tanpa interval Binance)
+       gambar XAU itu tidak pernah diganti. */
     try{if(window.SMC&&SMC.reset)SMC.reset();if(window.SMCX&&SMCX.reset)SMCX.reset()}catch(e){console.error(e)}
+    try { if (typeof dtsSwiftExplainUpdate === 'function') dtsSwiftExplainUpdate(); } catch (e) {}
+    try { dtsPaintLive(); } catch (e) {}
+    try { if (typeof mapDraw === 'function') mapDraw(); } catch (e) {}
+    try{if(typeof dtsGlobePulse!=='undefined')dtsGlobePulse=1;}catch(e){}   /* denyut volume globe ikut pair baru */
     pollOanda().then(function () { return refreshCandles(true); });
   });
   $('btnSave').addEventListener('click', function () {
@@ -10570,13 +10635,13 @@ function hmDraw(cv,lev,extra){if(!cv)return;var x=cv.getContext('2d'),W=cv.width
  x.font=fs+'px ui-monospace,Menlo,Consolas,monospace';x.textBaseline='middle';
  if(n<2||!SMC.bin){ /* Binance belum ada: garis SW tetap digambar (17 Des 2026 Dody: Swiftedge belum ada) */
   var swL=[];try{swL=dtsSwiftLines()}catch(e){}
-  if(swL.length){var ps=swL.map(function(q){return q.p});if(S.live>0)ps.push(S.live);
-   var lo2=Math.min.apply(null,ps),hi2=Math.max.apply(null,ps),pd=(hi2-lo2)*0.25+1;lo2-=pd;hi2+=pd;
+  if(swL.length){var ps=swL.map(function(q){return q.p});if(S.live>0&&Math.abs(S.live-ps[0])/ps[0]<0.02)ps.push(S.live);
+   var lo2=Math.min.apply(null,ps),hi2=Math.max.apply(null,ps),pd=(hi2-lo2)*0.25+Math.abs(hi2)*0.0005;lo2-=pd;hi2+=pd;
    var Y2=function(v){return 14+(hi2-v)/(hi2-lo2)*(H-28)};
    x.fillStyle='#04070a';x.fillRect(0,0,W,H);x.textAlign='left';x.font='700 11px ui-monospace,Menlo,Consolas,monospace';
    swL.forEach(function(q){var y=Y2(q.p);x.strokeStyle=q.c;x.lineWidth=1.6;x.setLineDash([6,4]);x.beginPath();x.moveTo(0,y);x.lineTo(W-112,y);x.stroke();x.setLineDash([]);
     var tx=q.n+' '+fx(q.p);x.fillStyle='rgba(3,9,13,.92)';x.fillRect(2,y-8,x.measureText(tx).width+8,16);x.strokeStyle=q.c;x.strokeRect(2.5,y-7.5,x.measureText(tx).width+7,15);x.fillStyle=q.c;x.fillText(tx,6,y);});
-   if(S.live>0){var yl=Y2(S.live);x.strokeStyle='#eafcff';x.lineWidth=1.4;x.beginPath();x.moveTo(0,yl);x.lineTo(W-112,yl);x.stroke();
+   if(S.live>0&&Math.abs(S.live-ps[0])/ps[0]<0.02){var yl=Y2(S.live);x.strokeStyle='#eafcff';x.lineWidth=1.4;x.beginPath();x.moveTo(0,yl);x.lineTo(W-112,yl);x.stroke();
     x.fillStyle='#eafcff';x.fillRect(W-110,yl-9,106,18);x.fillStyle='#04070a';x.fillText(fx(S.live),W-104,yl);}
    x.fillStyle='#7d97a5';x.font='10px ui-monospace,Menlo,Consolas,monospace';x.fillText('Swiftedge live · menunggu data Binance…',8,H-8);return}
   x.fillStyle=mut;x.textAlign='center';x.fillText(dtsIsEn()?'Waiting for Binance data…':'menunggu data Binance…',W/2,H/2);return}
@@ -11010,27 +11075,61 @@ function dtsHmIndData() {
 /* Harga live di blok penjelasan SW bawah chart (Dody 17 Des 2026 13:26:
    penjelasan saja tidak cukup, harganya yang penting). Field sama persis
    garis chart; basi >5 menit/tidak ada = "—", jangan harga karangan. */
+function dtsSwiftCurrent() {
+  /* Data Swiftedge pair yang sedang dibuka saja (Dody 17 Des 2026:
+     GBPUSD/EURUSD/USDJPY/BTC ikut pair, tidak ada sisa XAU). */
+  try {
+    if (typeof S === 'undefined') return null;
+    if (S._swiftByPair && S._swiftByPair[INS]) return S._swiftByPair[INS];
+    if (INS === 'XAU_USD') return S._swift || null;
+    return null;
+  } catch (e) { return null; }
+}
+try { window.dtsSwiftCurrent = dtsSwiftCurrent; } catch (e) {}
+function dtsSwiftQty(q, unit) {
+  if (!(q > 0)) return '';
+  var t = q >= 100000 ? Math.round(q / 1000) + 'rb' : q >= 10000 ? (q / 1000).toFixed(1).replace('.', ',') + 'rb' : String(Math.round(q));
+  return ' ' + t + (unit ? ' ' + unit : '');
+}
 function dtsSwiftExplainUpdate() {
-  var s = (typeof S !== 'undefined') ? S._swift : null;
+  var s = dtsSwiftCurrent();
+  var hasPair = ['XAU_USD', 'BTC_USD', 'GBP_USD', 'EUR_USD', 'USD_JPY'].indexOf(INS) >= 0;
   var fresh = !!(s && Date.now() - s.updated <= 300000);
-  var fmt = function(v) { return (fresh && v > 0) ? v.toFixed(2).replace('.', ',') : '—'; };
-  var set = function(id, v) { var el = document.getElementById(id); if (el) el.textContent = fmt(v); };
+  var dec = s && s.dec != null ? s.dec : 2;
+  var fmt = function (v) { return (fresh && v > 0) ? (+v).toFixed(dec).replace('.', ',') : '—'; };
+  var set = function (id, v) { var el = document.getElementById(id); if (el) el.textContent = fmt(v); };
   set('swPxAsk', s && s.askWall); set('swPxBid', s && s.bidWall);
   set('swPxPoc', s && s.poc); set('swPxVwap', s && s.vwap);
+  var ti = document.getElementById('swTitle');
+  if (ti) ti.textContent = 'Penjelasan garis SW (Swiftedge) — order book ' + PC.label + ' perpetual, bukan spot, hanya pendukung:';
   var ageEl = document.getElementById('swAge');
-  if (ageEl) ageEl.textContent = !s ? 'menunggu data Swiftedge…' : fresh ? ('live · umur ' + Math.max(0, Math.round((Date.now() - s.updated) / 1000)) + ' dtk') : ('BASI ' + Math.round((Date.now() - s.updated) / 60000) + ' mnt — garis disembunyikan');
+  if (ageEl) {
+    if (!hasPair) ageEl.textContent = 'Swiftedge tidak tersedia untuk ' + PC.label;
+    else if (!s) ageEl.textContent = 'menunggu data Swiftedge ' + PC.label + '…';
+    else if (!fresh) ageEl.textContent = 'BASI ' + Math.round((Date.now() - s.updated) / 60000) + ' mnt — garis disembunyikan';
+    else {
+      var srcAge = s.srcUpdated ? Math.round((Date.now() - s.srcUpdated) / 60000) : null;
+      var pvAge = s.pvUpdated ? Math.round((Date.now() - s.pvUpdated) / 60000) : null;
+      ageEl.textContent = (srcAge != null && srcAge >= 5 ? 'data sumber umur ' + srcAge + ' mnt (basi)' : 'live · umur ' + Math.max(0, Math.round((Date.now() - s.updated) / 1000)) + ' dtk')
+        + (s.poc == null ? ' · POC/VWAP tidak tersedia dari sumber' : (pvAge != null && pvAge >= 5 ? ' · POC/VWAP umur ' + pvAge + ' mnt (basi)' : ''));
+    }
+  }
 }
 try { window.dtsSwiftExplainUpdate = dtsSwiftExplainUpdate; setInterval(dtsSwiftExplainUpdate, 15000); } catch (e) {}
 function dtsSwiftLines() {
-  var s = (typeof S !== 'undefined') ? S._swift : null;
+  var s = dtsSwiftCurrent();
   if (!s || Date.now() - s.updated > 300000) return [];
   var out = [];
-  if (s.askWall > 0) out.push({ p: s.askWall, c: '#ef4444', d: 1, n: 'SW tembok jual' + (s.askWallOz > 0 ? ' ' + Math.round(s.askWallOz) + 'oz' : '') });
-  if (s.bidWall > 0) out.push({ p: s.bidWall, c: '#22c55e', d: 1, n: 'SW tembok beli' + (s.bidWallOz > 0 ? ' ' + Math.round(s.bidWallOz) + 'oz' : '') });
-  if (s.poc > 0) out.push({ p: s.poc, c: '#f59e0b', d: 1, n: 'SW POC' });
-  if (s.vwap > 0) out.push({ p: s.vwap, c: '#38bdf8', d: 1, n: 'SW VWAP' });
+  /* Garis yang sangat jauh (>1% dari harga perp, mis. tembok EUR -1,6%)
+     tidak ikut melebarkan chart; angkanya tetap tampil di blok penjelasan. */
+  var near = function (v) { return v > 0 && (!(s.price > 0) || Math.abs(v - s.price) / s.price <= 0.01); };
+  if (near(s.askWall)) out.push({ p: s.askWall, c: '#ef4444', d: 1, n: 'SW tembok jual' + dtsSwiftQty(s.askWallQty, s.unit) });
+  if (near(s.bidWall)) out.push({ p: s.bidWall, c: '#22c55e', d: 1, n: 'SW tembok beli' + dtsSwiftQty(s.bidWallQty, s.unit) });
+  if (near(s.poc)) out.push({ p: s.poc, c: '#f59e0b', d: 1, n: 'SW POC' });
+  if (near(s.vwap)) out.push({ p: s.vwap, c: '#38bdf8', d: 1, n: 'SW VWAP' });
   return out;
 }
+try { window.dtsSwiftLines = dtsSwiftLines; } catch (e) {}
 function dtsHmIndExtraLines() {
   var p = dtsHmIndGet(), d = dtsHmIndData(), out = [];
   if (p.don && d.don) {
@@ -11441,20 +11540,30 @@ function mapDraw(){flowDraw();var cv=g('smcHm2'),card=g('mapCard');if(!cv||!card
        Binance + walls yang diganti pesan — peta entry berbasis candle tetap jalan. */
     if(skin==='futuristik'){
       var em=null;try{em=dtsEntryMapData()}catch(e){em=null}
-      if(!(em&&dtsEntryMapDraw(cv,em,fsOn))){var x0=cv.getContext('2d');x0.fillStyle='#fbf7ee';x0.fillRect(0,0,cv.width,cv.height);x0.fillStyle='#6b7a6b';x0.textAlign='center';x0.font='14px ui-monospace,Menlo,Consolas,monospace';x0.fillText(dtsIsEn()?'Binance orderflow unavailable for this pair (no proxy)':'Orderflow Binance tidak tersedia untuk pair ini (tanpa proksi)',cv.width/2,cv.height/2);}
+      if(!(em&&dtsEntryMapDraw(cv,em,fsOn))){
+        var swOnly0=false;try{swOnly0=dtsSwiftLines().length>0}catch(e){}
+        if(swOnly0){hmDraw(cv,mapLv,[])}
+        else{var x0=cv.getContext('2d');x0.fillStyle='#fbf7ee';x0.fillRect(0,0,cv.width,cv.height);x0.fillStyle='#6b7a6b';x0.textAlign='center';x0.font='14px ui-monospace,Menlo,Consolas,monospace';x0.fillText(dtsIsEn()?'Binance orderflow unavailable for this pair (no proxy)':'Orderflow Binance tidak tersedia untuk pair ini (tanpa proksi)',cv.width/2,cv.height/2);}
+      }
     }else{
       var em0=null;try{em0=dtsEntryMapData()}catch(e){em0=null}
-      if(!(em0&&dtsEntryMapDraw(cv,em0,fsOn))){var x1=cv.getContext('2d');x1.fillStyle='#fbf7ee';x1.fillRect(0,0,cv.width,cv.height);x1.fillStyle='#6b7a6b';x1.textAlign='center';x1.font='14px ui-monospace,Menlo,Consolas,monospace';x1.fillText(dtsIsEn()?'Binance orderflow unavailable for this pair (no proxy)':'Orderflow Binance tidak tersedia untuk pair ini (tanpa proksi)',cv.width/2,cv.height/2);}
+      if(!(em0&&dtsEntryMapDraw(cv,em0,fsOn))){
+        /* Candle pair ini tidak tersedia (mis. USDJPY): garis SW tetap
+           digambar sendiri, jangan angka pair lain. */
+        var swOnly=false;try{swOnly=dtsSwiftLines().length>0}catch(e){}
+        if(swOnly){hmDraw(cv,mapLv,[])}
+        else{var x1=cv.getContext('2d');x1.fillStyle='#fbf7ee';x1.fillRect(0,0,cv.width,cv.height);x1.fillStyle='#6b7a6b';x1.textAlign='center';x1.font='14px ui-monospace,Menlo,Consolas,monospace';x1.fillText(dtsIsEn()?'Binance orderflow unavailable for this pair (no proxy)':'Orderflow Binance tidak tersedia untuk pair ini (tanpa proksi)',cv.width/2,cv.height/2);}
+      }
     }
     var nt=g('mapNote');if(nt)nt.textContent='';
     return;
   }
   if(skin==='futuristik'){
     var em=null;try{em=dtsEntryMapData()}catch(e){em=null}
-    if(!(em&&dtsEntryMapDraw(cv,em,fsOn))){hmDraw(cv,mapLv,(dtsHmIndGet().ema?dtsEmaLevelLines():[]).concat(dtsHmIndExtraLines()))} /* fail-open: data peta tak lengkap → Bookmap */
+    if(!(em&&dtsEntryMapDraw(cv,em,fsOn))){hmDraw(cv,mapLv,(dtsHmIndGet().ema?(dtsEmaLevelLines()||[]):[]).concat(dtsHmIndExtraLines()))} /* fail-open: data peta tak lengkap → Bookmap */
   }else{
     var emD=null;try{emD=dtsEntryMapData()}catch(e){emD=null}
-    if(!(emD&&dtsEntryMapDraw(cv,emD,fsOn))){hmDraw(cv,mapLv,(dtsHmIndGet().ema?dtsEmaLevelLines():[]).concat(dtsHmIndExtraLines()));} /* Default ikut TF: peta candle dulu; gagal → Bookmap */
+    if(!(emD&&dtsEntryMapDraw(cv,emD,fsOn))){hmDraw(cv,mapLv,(dtsHmIndGet().ema?(dtsEmaLevelLines()||[]):[]).concat(dtsHmIndExtraLines()));} /* Default ikut TF: peta candle dulu; gagal → Bookmap */
   }
   var n=(SMC.hm||[]).length,nt=g('mapNote');if(nt)nt.textContent=n&&S.live!=null?BIN_SYM+' · selisih '+((S.live-SMC.hm[n-1].mid)>=0?'+':'')+f2(Math.abs(S.live-SMC.hm[n-1].mid)):(n>=2?'NOW~ = mid '+BIN_SYM+' (quote OANDA tidak ada)':'')}catch(e){console.error(e)}}
 /* Chart paling bawah fullscreen (Dody 10 Des 2026): klik heatmap / tombol
