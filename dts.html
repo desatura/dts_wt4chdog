@@ -419,15 +419,9 @@ img,svg{-webkit-user-drag:none;user-drag:none}
     <div class="hm-ind" id="hmIndBar"><span class="hm-ind-lbl">Indikator:</span><label data-ind="ema"><input type="checkbox" id="hmIndEma">EMA</label><label data-ind="don"><input type="checkbox" id="hmIndDon">Donchian</label><label data-ind="et"><input type="checkbox" id="hmIndEt">ET</label><span class="hm-ind-note" id="hmIndNote"></span></div>
     <canvas id="smcHm2" width="760" height="320" style="background:#fbf7ee"></canvas>
     <div class="small ema-lg" id="emaLegend">EMA —</div>
-    <div class="fl-row">
-      <div class="fl" id="flObi"><div class="fl-h"><b>OBI</b><span class="fl-v" id="obiV">—</span></div><canvas id="obiCv" width="240" height="34"></canvas><i hidden id="obiR"></i><i hidden id="obiS"></i></div>
-      <div class="fl" id="flOfi"><div class="fl-h"><b>OFI</b><span class="fl-v" id="ofiV">—</span></div><canvas id="ofiCv" width="240" height="34"></canvas><i hidden id="ofiR"></i><i hidden id="ofiS"></i></div>
-      <div class="fl" id="flCvd"><div class="fl-h"><b>CVD</b><span class="fl-v" id="cvdV">—</span></div><canvas id="cvdCv" width="240" height="34"></canvas><i hidden id="cvdR"></i><i hidden id="cvdS"></i></div>
-    </div>
-    <div class="lg"><span><i style="background:rgba(59,130,170,0.30)"></i>Tipis</span><span><i style="background:rgba(20,120,150,0.50)"></i>Sedang</span><span><i style="background:rgba(18,165,150,0.70)"></i>Agak tebal</span><span><i style="background:rgba(240,200,60,0.90)"></i>Tebal</span><span><i style="background:rgba(230,70,45,1.00)"></i>Paling tebal</span><span><i style="background:#1c241c;box-shadow:0 0 0 1px #fbf7ee"></i>Harga</span><span><i style="background:repeating-linear-gradient(90deg,#1c241c 0 3px,transparent 3px 6px);box-shadow:0 0 0 1px #fbf7ee"></i>NOW</span><span><i style="background:#fbbf24"></i>Entry</span><span><i style="background:#f23645"></i>SL</span><span><i style="background:#089981"></i>TP</span><span><i style="background:#38bdf8"></i>Limit SMC</span><span><i style="background:rgba(8,153,129,.45)"></i>Zona SMC</span></div>
     <!-- Penjelasan Swiftedge di bawah chart, di atas baris OBI/OFI/CVD (Dody 17 Des 2026 13:20 WIB) -->
-    <div class="small mut" style="margin-top:8px;border-top:1px dashed var(--line);padding-top:6px">
-      <div style="font-weight:700;margin-bottom:4px">Penjelasan garis SW (Swiftedge) — order book gold perpetual, bukan spot/COMEX, hanya pendukung:</div>
+    <div class="small mut" id="swExplain" style="margin-top:8px;border-top:1px dashed var(--line);padding-top:6px">
+      <div style="font-weight:700;margin-bottom:4px">Penjelasan garis SW (Swiftedge) — order book gold perpetual, bukan spot/COMEX, hanya pendukung: <span id="swAge" style="font-weight:700">menunggu data Swiftedge…</span></div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:3px 18px">
         <span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#ef4444;margin-right:6px"></i><b>SW tembok jual <span id="swPxAsk" style="color:#ef4444;font-size:1.15em">—</span></b> (merah) = antrian jual besar di atas, harga susah tembus</span>
         <span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;margin-right:6px"></i><b>SW tembok beli <span id="swPxBid" style="color:#22c55e;font-size:1.15em">—</span></b> (hijau) = antrian beli besar di bawah, penahan turun</span>
@@ -436,6 +430,12 @@ img,svg{-webkit-user-drag:none;user-drag:none}
       </div>
       <div style="margin-top:4px">Update tiap menit, tembok bisa hilang/digeser — entry tetap dari candle MT5.</div>
     </div>
+    <div class="fl-row">
+      <div class="fl" id="flObi"><div class="fl-h"><b>OBI</b><span class="fl-v" id="obiV">—</span></div><canvas id="obiCv" width="240" height="34"></canvas><i hidden id="obiR"></i><i hidden id="obiS"></i></div>
+      <div class="fl" id="flOfi"><div class="fl-h"><b>OFI</b><span class="fl-v" id="ofiV">—</span></div><canvas id="ofiCv" width="240" height="34"></canvas><i hidden id="ofiR"></i><i hidden id="ofiS"></i></div>
+      <div class="fl" id="flCvd"><div class="fl-h"><b>CVD</b><span class="fl-v" id="cvdV">—</span></div><canvas id="cvdCv" width="240" height="34"></canvas><i hidden id="cvdR"></i><i hidden id="cvdS"></i></div>
+    </div>
+    <div class="lg"><span><i style="background:rgba(59,130,170,0.30)"></i>Tipis</span><span><i style="background:rgba(20,120,150,0.50)"></i>Sedang</span><span><i style="background:rgba(18,165,150,0.70)"></i>Agak tebal</span><span><i style="background:rgba(240,200,60,0.90)"></i>Tebal</span><span><i style="background:rgba(230,70,45,1.00)"></i>Paling tebal</span><span><i style="background:#1c241c;box-shadow:0 0 0 1px #fbf7ee"></i>Harga</span><span><i style="background:repeating-linear-gradient(90deg,#1c241c 0 3px,transparent 3px 6px);box-shadow:0 0 0 1px #fbf7ee"></i>NOW</span><span><i style="background:#fbbf24"></i>Entry</span><span><i style="background:#f23645"></i>SL</span><span><i style="background:#089981"></i>TP</span><span><i style="background:#38bdf8"></i>Limit SMC</span><span><i style="background:rgba(8,153,129,.45)"></i>Zona SMC</span></div>
     <div class="small mut" style="margin-top:4px">OBI = antrian beli vs jual · OFI = tekanan di harga terbaik · CVD = beli vs jual agresif. Tahan / arahkan kursor ke kotak untuk arti dan angka detail.</div>
   </section>
   <div id="dxAi" class="small"></div>
@@ -8606,6 +8606,7 @@ function init() {
   var th = localStorage.getItem('dts_theme') || 'brain';
   document.documentElement.dataset.theme = th;
   setTierHint();
+  try { startMt5Mqtt(); } catch (e) {} /* Swiftedge+MT5 MQTT selalu jalan semua tier (17 Des 2026: tier tersimpan bukan MT5 membuat garis SW tidak pernah tampil) */
   $('btnTheme').addEventListener('click', function () {
     var cur = document.documentElement.dataset.theme === 'brain' ? 'light' : 'brain';
     document.documentElement.dataset.theme = cur; try { localStorage.setItem('dts_theme', cur); } catch (e) {}
@@ -8613,7 +8614,7 @@ function init() {
   try { if (window.dtsSkinInit) window.dtsSkinInit(); } catch (e) { console.error(e); }
   $('tier').addEventListener('change', function () {
     S.tier = $('tier').value; try { localStorage.setItem('dts_tier', S.tier); } catch (e) {}
-    setTierHint(); S.cacheT = {}; S.longCandles = {}; S.longCandlesT = {}; S.oaOff = 0; S._offKey = null; S._offVal = null;
+    setTierHint(); try { startMt5Mqtt(); } catch (e) {} S.cacheT = {}; S.longCandles = {}; S.longCandlesT = {}; S.oaOff = 0; S._offKey = null; S._offVal = null;
     pollOanda().then(function () { return refreshCandles(true); });
     try { if (typeof dtsNeoMaybeFetch === 'function') dtsNeoMaybeFetch(true); } catch (e) {}
   });
@@ -10567,7 +10568,18 @@ function hmDraw(cv,lev,extra){if(!cv)return;var x=cv.getContext('2d'),W=cv.width
  var mut='#6b7a6b',bg='#fbf7ee',fs=Math.max(9,Math.round(W/60)),M=lev?112:56,PW=W-M; // latar krem terang — elegan, bukan hitam
  x.fillStyle=bg;x.fillRect(0,0,W,H);
  x.font=fs+'px ui-monospace,Menlo,Consolas,monospace';x.textBaseline='middle';
- if(n<2||!SMC.bin){x.fillStyle=mut;x.textAlign='center';x.fillText(dtsIsEn()?'Waiting for Binance data…':'menunggu data Binance…',W/2,H/2);return}
+ if(n<2||!SMC.bin){ /* Binance belum ada: garis SW tetap digambar (17 Des 2026 Dody: Swiftedge belum ada) */
+  var swL=[];try{swL=dtsSwiftLines()}catch(e){}
+  if(swL.length){var ps=swL.map(function(q){return q.p});if(S.live>0)ps.push(S.live);
+   var lo2=Math.min.apply(null,ps),hi2=Math.max.apply(null,ps),pd=(hi2-lo2)*0.25+1;lo2-=pd;hi2+=pd;
+   var Y2=function(v){return 14+(hi2-v)/(hi2-lo2)*(H-28)};
+   x.fillStyle='#04070a';x.fillRect(0,0,W,H);x.textAlign='left';x.font='700 11px ui-monospace,Menlo,Consolas,monospace';
+   swL.forEach(function(q){var y=Y2(q.p);x.strokeStyle=q.c;x.lineWidth=1.6;x.setLineDash([6,4]);x.beginPath();x.moveTo(0,y);x.lineTo(W-112,y);x.stroke();x.setLineDash([]);
+    var tx=q.n+' '+fx(q.p);x.fillStyle='rgba(3,9,13,.92)';x.fillRect(2,y-8,x.measureText(tx).width+8,16);x.strokeStyle=q.c;x.strokeRect(2.5,y-7.5,x.measureText(tx).width+7,15);x.fillStyle=q.c;x.fillText(tx,6,y);});
+   if(S.live>0){var yl=Y2(S.live);x.strokeStyle='#eafcff';x.lineWidth=1.4;x.beginPath();x.moveTo(0,yl);x.lineTo(W-112,yl);x.stroke();
+    x.fillStyle='#eafcff';x.fillRect(W-110,yl-9,106,18);x.fillStyle='#04070a';x.fillText(fx(S.live),W-104,yl);}
+   x.fillStyle='#7d97a5';x.font='10px ui-monospace,Menlo,Consolas,monospace';x.fillText('Swiftedge live · menunggu data Binance…',8,H-8);return}
+  x.fillStyle=mut;x.textAlign='center';x.fillText(dtsIsEn()?'Waiting for Binance data…':'menunggu data Binance…',W/2,H/2);return}
  var mid=S_[n-1].mid,off=(S.live!=null&&isFinite(S.live)&&Math.abs(S.live-mid)/mid<.02)?S.live-mid:0,c=mid+off,span=c*0.0025,lo=c-span,hi=c+span,bn=SMC.bin,L=lev?(typeof lev==='function'?lev():lev):[];
  L.forEach(function(q){if(isFinite(q.p)&&Math.abs(q.p-c)<4*span){lo=Math.min(lo,q.p-.1*span);hi=Math.max(hi,q.p+.1*span)}});
  /* tembok besar (pending order tebal) dari snapshot terakhir: ikut masuk rentang tampilan bila <0,6% dari harga */
@@ -11005,14 +11017,16 @@ function dtsSwiftExplainUpdate() {
   var set = function(id, v) { var el = document.getElementById(id); if (el) el.textContent = fmt(v); };
   set('swPxAsk', s && s.askWall); set('swPxBid', s && s.bidWall);
   set('swPxPoc', s && s.poc); set('swPxVwap', s && s.vwap);
+  var ageEl = document.getElementById('swAge');
+  if (ageEl) ageEl.textContent = !s ? 'menunggu data Swiftedge…' : fresh ? ('live · umur ' + Math.max(0, Math.round((Date.now() - s.updated) / 1000)) + ' dtk') : ('BASI ' + Math.round((Date.now() - s.updated) / 60000) + ' mnt — garis disembunyikan');
 }
-try { setInterval(dtsSwiftExplainUpdate, 15000); } catch (e) {}
+try { window.dtsSwiftExplainUpdate = dtsSwiftExplainUpdate; setInterval(dtsSwiftExplainUpdate, 15000); } catch (e) {}
 function dtsSwiftLines() {
   var s = (typeof S !== 'undefined') ? S._swift : null;
   if (!s || Date.now() - s.updated > 300000) return [];
   var out = [];
-  if (s.askWall > 0) out.push({ p: s.askWall, c: '#ef4444', d: 1, n: 'SW tembok jual' });
-  if (s.bidWall > 0) out.push({ p: s.bidWall, c: '#22c55e', d: 1, n: 'SW tembok beli' });
+  if (s.askWall > 0) out.push({ p: s.askWall, c: '#ef4444', d: 1, n: 'SW tembok jual' + (s.askWallOz > 0 ? ' ' + Math.round(s.askWallOz) + 'oz' : '') });
+  if (s.bidWall > 0) out.push({ p: s.bidWall, c: '#22c55e', d: 1, n: 'SW tembok beli' + (s.bidWallOz > 0 ? ' ' + Math.round(s.bidWallOz) + 'oz' : '') });
   if (s.poc > 0) out.push({ p: s.poc, c: '#f59e0b', d: 1, n: 'SW POC' });
   if (s.vwap > 0) out.push({ p: s.vwap, c: '#38bdf8', d: 1, n: 'SW VWAP' });
   return out;
@@ -11412,6 +11426,7 @@ function dtsEntryMapDraw(cv, o, fit) {   /* gambar peta entry heatmap; false bil
     return true;
   } catch (e) { try { x.restore(); } catch (e2) {} return false; }
 }
+window.mapDraw=mapDraw; /* handler MQTT Swiftedge di script utama perlu redraw segera */
 function mapDraw(){flowDraw();var cv=g('smcHm2'),card=g('mapCard');if(!cv||!card)return;var hasBin=typeof BIN_SYM!=='undefined'&&!!BIN_SYM;var on=SMC.on;card.style.display=on?'':'none';if(!on)return;
  try{
   var skin=dtsSkinGet();
