@@ -425,6 +425,17 @@ img,svg{-webkit-user-drag:none;user-drag:none}
       <div class="fl" id="flCvd"><div class="fl-h"><b>CVD</b><span class="fl-v" id="cvdV">—</span></div><canvas id="cvdCv" width="240" height="34"></canvas><i hidden id="cvdR"></i><i hidden id="cvdS"></i></div>
     </div>
     <div class="lg"><span><i style="background:rgba(59,130,170,0.30)"></i>Tipis</span><span><i style="background:rgba(20,120,150,0.50)"></i>Sedang</span><span><i style="background:rgba(18,165,150,0.70)"></i>Agak tebal</span><span><i style="background:rgba(240,200,60,0.90)"></i>Tebal</span><span><i style="background:rgba(230,70,45,1.00)"></i>Paling tebal</span><span><i style="background:#1c241c;box-shadow:0 0 0 1px #fbf7ee"></i>Harga</span><span><i style="background:repeating-linear-gradient(90deg,#1c241c 0 3px,transparent 3px 6px);box-shadow:0 0 0 1px #fbf7ee"></i>NOW</span><span><i style="background:#fbbf24"></i>Entry</span><span><i style="background:#f23645"></i>SL</span><span><i style="background:#089981"></i>TP</span><span><i style="background:#38bdf8"></i>Limit SMC</span><span><i style="background:rgba(8,153,129,.45)"></i>Zona SMC</span></div>
+    <!-- Penjelasan Swiftedge di bawah chart, di atas baris OBI/OFI/CVD (Dody 17 Des 2026 13:20 WIB) -->
+    <div class="small mut" style="margin-top:8px;border-top:1px dashed var(--line);padding-top:6px">
+      <div style="font-weight:700;margin-bottom:4px">Penjelasan garis SW (Swiftedge) — order book gold perpetual, bukan spot/COMEX, hanya pendukung:</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:3px 18px">
+        <span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#ef4444;margin-right:6px"></i><b>SW tembok jual</b> (merah) = antrian jual besar di atas, harga susah tembus</span>
+        <span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;margin-right:6px"></i><b>SW tembok beli</b> (hijau) = antrian beli besar di bawah, penahan turun</span>
+        <span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#f59e0b;margin-right:6px"></i><b>SW POC</b> (kuning) = harga paling ramai transaksi</span>
+        <span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#38bdf8;margin-right:6px"></i><b>SW VWAP</b> (biru) = harga rata-rata tertimbang volume; di atasnya condong kuat, di bawahnya condong lemah</span>
+      </div>
+      <div style="margin-top:4px">Update tiap menit, tembok bisa hilang/digeser — entry tetap dari candle MT5.</div>
+    </div>
     <div class="small mut" style="margin-top:4px">OBI = antrian beli vs jual · OFI = tekanan di harga terbaik · CVD = beli vs jual agresif. Tahan / arahkan kursor ke kotak untuk arti dan angka detail.</div>
   </section>
   <div id="dxAi" class="small"></div>
@@ -11244,17 +11255,27 @@ function dtsEntryMapDraw(cv, o, fit) {   /* gambar peta entry heatmap; false bil
       var y = Y(q.p);
       x.strokeStyle = q.c; x.lineWidth = (q.n && q.n.indexOf('NOW') === 0) ? 2 : 1.5; x.setLineDash([6, 4]); /* level putus-putus — beda dari garis EMA yang solid */
       x.beginPath(); x.moveTo(0, y); x.lineTo(right, y); x.stroke(); x.setLineDash([]);
-      /* geser chip bila bertabrakan dengan label zona atau chip kiri lain */
-      var gap = fs + 6, cy = y, tries = 0;
+      /* geser chip ke slot bebas terdekat bila bertabrakan dengan label zona
+         atau chip kiri lain (17 Des 2026: label SW + zona numpuk karena
+         geseran lama mentok 3 langkah lalu balik menimpa) */
+      var gap = fs + 6, cy = y;
       var clash = function (v) { return zoneLblY.some(function (zy) { return Math.abs(zy - v) < gap; }) || takenL.some(function (ty) { return Math.abs(ty - v) < gap; }); };
-      while (clash(cy) && tries < 3) { cy += gap; tries++; }
-      if (clash(cy)) { cy = y; tries = 0; while (clash(cy) && tries < 3) { cy -= gap; tries++; } }
+      if (clash(cy)) {
+        var placed = false;
+        for (var k = 1; k <= 10 && !placed; k++) {
+          var cands = [y + k * gap, y - k * gap];
+          for (var ci = 0; ci < 2; ci++) {
+            if (cands[ci] >= 8 && cands[ci] <= H - 8 && !clash(cands[ci])) { cy = cands[ci]; placed = true; break; }
+          }
+        }
+      }
       if (cy < 8) cy = 8; if (cy > H - 8) cy = H - 8;
-      if (clash(cy)) cy = y; /* mentok: tetap di garisnya */
       takenL.push(cy);
       var tx = q.n + ' ' + fx(q.p);
       var tw = x.measureText(tx).width;
-      x.fillStyle = 'rgba(3,9,13,.78)'; x.fillRect(2, cy - 7, tw + 8, 14);
+      var isSw = q.n && q.n.indexOf('SW ') === 0;
+      x.fillStyle = isSw ? 'rgba(3,9,13,.92)' : 'rgba(3,9,13,.78)'; x.fillRect(2, cy - 7, tw + 8, 14);
+      if (isSw) { x.strokeStyle = q.c; x.lineWidth = 1; x.strokeRect(2.5, cy - 6.5, tw + 7, 13); }
       x.fillStyle = q.c; x.fillText(tx, 6, cy);
     });
     /* 5. garis harga live bercahaya */
