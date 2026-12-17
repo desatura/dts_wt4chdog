@@ -429,10 +429,10 @@ img,svg{-webkit-user-drag:none;user-drag:none}
     <div class="small mut" style="margin-top:8px;border-top:1px dashed var(--line);padding-top:6px">
       <div style="font-weight:700;margin-bottom:4px">Penjelasan garis SW (Swiftedge) — order book gold perpetual, bukan spot/COMEX, hanya pendukung:</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:3px 18px">
-        <span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#ef4444;margin-right:6px"></i><b>SW tembok jual</b> (merah) = antrian jual besar di atas, harga susah tembus</span>
-        <span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;margin-right:6px"></i><b>SW tembok beli</b> (hijau) = antrian beli besar di bawah, penahan turun</span>
-        <span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#f59e0b;margin-right:6px"></i><b>SW POC</b> (kuning) = harga paling ramai transaksi</span>
-        <span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#38bdf8;margin-right:6px"></i><b>SW VWAP</b> (biru) = harga rata-rata tertimbang volume; di atasnya condong kuat, di bawahnya condong lemah</span>
+        <span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#ef4444;margin-right:6px"></i><b>SW tembok jual <span id="swPxAsk" style="color:#ef4444;font-size:1.15em">—</span></b> (merah) = antrian jual besar di atas, harga susah tembus</span>
+        <span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;margin-right:6px"></i><b>SW tembok beli <span id="swPxBid" style="color:#22c55e;font-size:1.15em">—</span></b> (hijau) = antrian beli besar di bawah, penahan turun</span>
+        <span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#f59e0b;margin-right:6px"></i><b>SW POC <span id="swPxPoc" style="color:#f59e0b;font-size:1.15em">—</span></b> (kuning) = harga paling ramai transaksi</span>
+        <span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#38bdf8;margin-right:6px"></i><b>SW VWAP <span id="swPxVwap" style="color:#38bdf8;font-size:1.15em">—</span></b> (biru) = harga rata-rata tertimbang volume; di atasnya condong kuat, di bawahnya condong lemah</span>
       </div>
       <div style="margin-top:4px">Update tiap menit, tembok bisa hilang/digeser — entry tetap dari candle MT5.</div>
     </div>
@@ -828,6 +828,7 @@ function startMt5Mqtt() {
             if (topic === 'desatura/swiftedge/xau/v1' && +j.ask_wall > 0) {
               S._swift = { price: +j.price, bidWall: +j.bid_wall, askWall: +j.ask_wall, poc: +j.poc, vwap: +j.vwap,
                 updated: (+j.updated > 1e12 ? +j.updated : +j.updated * 1000) };
+              try { if (typeof dtsSwiftExplainUpdate === 'function') dtsSwiftExplainUpdate(); } catch (e) {}
               try { if (typeof mapDraw === 'function') mapDraw(); } catch (e) {}
             }
             if (+j.bid > 0 && +j.ask >= +j.bid) {
@@ -10966,6 +10967,18 @@ function dtsHmIndData() {
 /* Swiftedge di chart (Dody 17 Des 2026 12:27): tembok beli/jual, POC,
    VWAP gold perpetual proxy via MQTT retained per menit. Garis hanya
    bila data segar <5 menit. */
+/* Harga live di blok penjelasan SW bawah chart (Dody 17 Des 2026 13:26:
+   penjelasan saja tidak cukup, harganya yang penting). Field sama persis
+   garis chart; basi >5 menit/tidak ada = "—", jangan harga karangan. */
+function dtsSwiftExplainUpdate() {
+  var s = (typeof S !== 'undefined') ? S._swift : null;
+  var fresh = !!(s && Date.now() - s.updated <= 300000);
+  var fmt = function(v) { return (fresh && v > 0) ? v.toFixed(2).replace('.', ',') : '—'; };
+  var set = function(id, v) { var el = document.getElementById(id); if (el) el.textContent = fmt(v); };
+  set('swPxAsk', s && s.askWall); set('swPxBid', s && s.bidWall);
+  set('swPxPoc', s && s.poc); set('swPxVwap', s && s.vwap);
+}
+try { setInterval(dtsSwiftExplainUpdate, 15000); } catch (e) {}
 function dtsSwiftLines() {
   var s = (typeof S !== 'undefined') ? S._swift : null;
   if (!s || Date.now() - s.updated > 300000) return [];
