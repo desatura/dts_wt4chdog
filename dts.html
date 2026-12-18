@@ -411,7 +411,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
       </div>
     </div>
     <div class="globe-entry sell" id="dtsGlobeSell"><span class="ge-side">SELL</span><span class="ge-nums">—</span><span class="ge-tag">—</span></div>
-    <div id="smartHeatSw" aria-label="Bar heatmap suara Smart dan bar Swiftedge"></div>
+    <div id="smartHeatSw" aria-label="Bar kekuatan momentum dan bar Swiftedge"></div>
     <canvas id="dtsGlobe"></canvas>
     <div class="globe-entry buy" id="dtsGlobeBuy"><span class="ge-side">BUY</span><span class="ge-nums">—</span><span class="ge-tag">—</span></div>
     <div class="globe-foot"><span>PAIR <b id="globePair">—</b></span><span>LATENSI <b id="globeLat">—</b></span><span>FEED <b id="globeFeed">—</b></span></div>
@@ -11321,23 +11321,80 @@ function dtsSwiftExplainUpdate() {
   try { if (typeof dtsSmartHeatSwUpdate === 'function') dtsSmartHeatSwUpdate(); } catch (e) {}
 }
 try { window.dtsSwiftExplainUpdate = dtsSwiftExplainUpdate; setInterval(dtsSwiftExplainUpdate, 1000); } catch (e) {}
-/* Globe Smart diganti bar heatmap + bar Swiftedge (Dody 18 Des 2026
-   08:54 WIB). Tampilan saja: suara dari dtsSmartRender (window.
-   dtsSmartHeat), Swiftedge dari dtsSwiftCurrent pair terpilih. */
+/* Globe Smart diganti bar + bar Swiftedge (Dody 18 Des 2026 08:54 WIB);
+   bar atas diganti KEKUATAN MOMENTUM (Dody 18 Des 2026 16:50 WIB:
+   "heatmap bar yang di smart kamu ganti dengan kekuatan momentum").
+   Tampilan saja, logika voting/entry tidak berubah. Momentum dari
+   candle TUTUP pair aktif yang sudah ada di halaman (S.candles),
+   semua TF D1/H4/H1/M30/M15/M5 berbobot 25/25/20/15/10/5.
+   Skor per TF -100..+100: RSI-14 40% + MACD histogram/ATR 30% +
+   ROC 5 candle/ATR 20% + body 3 candle terakhir/ATR 10%.
+   RSI rendah = momentum SELL kuat (oversold TIDAK dibalik jadi BUY).
+   TF kurang data: bobot dinormalisasi ulang; total bobot <50 atau
+   <3 TF = menunggu data, persen tidak dikarang. */
+function dtsSmartMomentum() {
+  try {
+    if (typeof S === 'undefined' || !S.candles) return null;
+    var defs = [['D', 'D1', 25], ['H4', 'H4', 25], ['H1', 'H1', 20], ['M30', 'M30', 15], ['M15', 'M15', 10], ['M5', 'M5', 5]];
+    var key = (typeof INS !== 'undefined' ? INS : '');
+    defs.forEach(function (d) { var r = S.candles[d[0]]; key += '|' + (r && r.asc && r.asc.length ? r.asc[r.asc.length - 1].t + ':' + r.asc.length : '-'); });
+    if (window._dtsMomKey === key && window._dtsMomVal !== undefined) return window._dtsMomVal;
+    var clamp = function (v) { return Math.max(-1, Math.min(1, v)); };
+    var parts = [], wsum = 0, acc = 0;
+    defs.forEach(function (d) {
+      var rec = S.candles[d[0]];
+      if (!rec || !rec.asc) return;
+      var cs = rec.asc.filter(function (c) { return c.complete !== false && c.c > 0; });
+      if (cs.length < 40) return;
+      var cl = closes(cs), n = cl.length;
+      var rsiArr = rsiW(cl, 14), rsi = rsiArr[n - 1];
+      var hist = macd(cl).hist[n - 1];
+      var atrArr2 = atrArr(cs, 14), atr = atrArr2[n - 1];
+      if (rsi == null || hist == null || !(atr > 0)) return;
+      var roc = cl[n - 1] - cl[n - 6];
+      var body = 0; for (var i = n - 3; i < n; i++) body += cs[i].c - cs[i].o; body /= 3;
+      var score = 0.40 * (rsi - 50) * 2
+        + 0.30 * clamp(hist / (0.35 * atr)) * 100
+        + 0.20 * clamp(roc / (2 * atr)) * 100
+        + 0.10 * clamp(body / (0.5 * atr)) * 100;
+      score = Math.max(-100, Math.min(100, score));
+      parts.push({ tf: d[1], score: Math.round(score) });
+      acc += score * d[2]; wsum += d[2];
+    });
+    var out = null;
+    if (parts.length >= 3 && wsum >= 50) {
+      var total = Math.max(-100, Math.min(100, acc / wsum));
+      var buy = Math.round((total + 100) / 2);
+      out = { score: Math.round(total), buy: buy, sell: 100 - buy, parts: parts };
+    }
+    window._dtsMomKey = key; window._dtsMomVal = out;
+    return out;
+  } catch (e) { return null; }
+}
 function dtsSmartHeatSwUpdate() {
   var el = document.getElementById('smartHeatSw');
   if (!el) return;
   if (!document.documentElement || !document.documentElement.dataset || document.documentElement.dataset.skin !== 'smart') return;
-  var ht = (typeof window !== 'undefined') ? window.dtsSmartHeat : null;
-  var bw = ht ? ht.buyAct * 2 + ht.buyWait : 0, sw2 = ht ? ht.sellAct * 2 + ht.sellWait : 0;
-  var tot = bw + sw2, bp = tot > 0 ? Math.round(bw / tot * 100) : 50;
-  var heat = '<div class="shs-h"><span class="b">BUY ' + (ht ? ht.buyAct + ' aktif · ' + ht.buyWait + ' menunggu' : '—') + '</span>'
-    + '<span>HEATMAP SUARA SMART</span>'
-    + '<span class="s">' + (ht ? ht.sellWait + ' menunggu · ' + ht.sellAct + ' aktif' : '—') + ' SELL</span></div>'
-    + '<div class="shs-bar"><div class="hb" style="width:' + bp + '%"></div><div class="hs" style="width:' + (100 - bp) + '%"></div></div>'
-    + '<div class="shs-sub">' + (ht ? 'kekuatan BUY ' + bp + '% · SELL ' + (100 - bp) + '%'
-        + (ht.buyScore != null || ht.sellScore != null ? ' · skor terbaik BUY ' + (ht.buyScore == null ? '—' : ht.buyScore) + ' / SELL ' + (ht.sellScore == null ? '—' : ht.sellScore) : '')
-      : 'suara Smart khusus XAUUSD / menunggu data') + '</div>';
+  var mom = dtsSmartMomentum();
+  var heat;
+  if (!mom) {
+    heat = '<div class="shs-h"><span class="s" style="text-align:left">SELL —</span>'
+      + '<span>KEKUATAN MOMENTUM</span>'
+      + '<span class="b" style="text-align:right">— BUY</span></div>'
+      + '<div class="shs-bar"><div class="hs" style="width:50%"></div><div class="hb" style="width:50%"></div></div>'
+      + '<div class="shs-sub">menunggu data candle ' + PC.label + '</div>';
+  } else {
+    var tfLine = mom.parts.map(function (p) {
+      return '<span style="color:' + (p.score >= 0 ? '#22c55e' : '#ef4444') + '">' + p.tf + ' ' + (p.score > 0 ? '+' : '') + p.score + '</span>';
+    }).join(' · ');
+    heat = '<div class="shs-h"><span class="s" style="text-align:left">SELL ' + mom.sell + '%</span>'
+      + '<span>KEKUATAN MOMENTUM</span>'
+      + '<span class="b" style="text-align:right">' + mom.buy + '% BUY</span></div>'
+      + '<div class="shs-bar" style="position:relative"><div class="hs" style="width:' + mom.sell + '%"></div><div class="hb" style="width:' + mom.buy + '%"></div>'
+      + '<div style="position:absolute;left:50%;top:0;width:2px;height:100%;background:rgba(255,255,255,.65);transform:translateX(-50%)"></div>'
+      + '<div style="position:absolute;left:' + mom.sell + '%;top:-3px;width:0"><div style="position:absolute;left:0;top:0;transform:translateX(-50%);font-size:11px;line-height:1">▼</div></div></div>'
+      + '<div class="shs-sub" style="font-size:10px;white-space:nowrap;overflow:hidden">' + tfLine + '</div>';
+  }
   var s = dtsSwiftCurrent();
   var hasPair = ['XAU_USD', 'BTC_USD', 'GBP_USD', 'EUR_USD', 'USD_JPY'].indexOf(INS) >= 0;
   var fresh = !!(s && Date.now() - s.updated <= 300000);
