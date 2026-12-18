@@ -106,6 +106,16 @@ html[data-skin="neo"] #guardBox,html[data-skin="smart"] #guardBox,html[data-skin
 #globeCard{display:none}
 html[data-skin="futuristik"] #globeCard,html[data-skin="neo"] #globeCard,html[data-skin="smart"] #globeCard{display:block;border-color:rgba(var(--glow),.35);box-shadow:0 0 18px rgba(var(--glow),.10),inset 0 0 24px rgba(var(--glow),.04)}
 #dtsGlobe{display:block;width:100%;height:218px}
+#smartHeatSw{display:none}
+html[data-skin="smart"] #dtsGlobe,html[data-skin="smart"] .globe-entry{display:none}
+html[data-skin="smart"] #smartHeatSw{display:block;padding:10px 12px 12px}
+.shs-h{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;font-size:10.5px;font-weight:800;letter-spacing:.3px;margin:2px 0 5px}.shs-h .s{text-align:right}
+.shs-h .b{color:#22c55e}.shs-h .s{color:#ef4444}
+.shs-bar{display:flex;height:18px;border-radius:9px;overflow:hidden;background:rgba(148,163,184,.25)}
+.shs-bar .hb{background:linear-gradient(90deg,#15803d,#22c55e);min-width:0}
+.shs-bar .hs{background:linear-gradient(90deg,#ef4444,#b91c1c);min-width:0}
+.shs-sub{font-size:10.5px;color:var(--mut);margin-top:4px}
+.shs-sw{margin-top:12px;border-top:1px dashed var(--line);padding-top:8px;font-size:11px}
 .globe-foot{padding:9px 14px 12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;font-size:10.5px;color:var(--mut);letter-spacing:.1em}
 .globe-foot b{color:var(--acc);font-weight:600}
 .globe-entry{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;white-space:nowrap;overflow:hidden}
@@ -394,6 +404,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
       </div>
     </div>
     <div class="globe-entry sell" id="dtsGlobeSell"><span class="ge-side">SELL</span><span class="ge-nums">—</span><span class="ge-tag">—</span></div>
+    <div id="smartHeatSw" aria-label="Bar heatmap suara Smart dan bar Swiftedge"></div>
     <canvas id="dtsGlobe"></canvas>
     <div class="globe-entry buy" id="dtsGlobeBuy"><span class="ge-side">BUY</span><span class="ge-nums">—</span><span class="ge-tag">—</span></div>
     <div class="globe-foot"><span>PAIR <b id="globePair">—</b></span><span>LATENSI <b id="globeLat">—</b></span><span>FEED <b id="globeFeed">—</b></span></div>
@@ -5229,6 +5240,15 @@ function dtsSmartRender(A, box, tgt, st) {
     h += row(buyVoices[i2].name, buyVoices[i2].active ? 'BUY' : 'ANALIZE', buyVoices[i2].detail, mode < 0);
   for (i2 = 0; i2 < sellVoices.length; i2++)
     h += row(sellVoices[i2].name, sellVoices[i2].active ? 'SELL' : 'ANALIZE', sellVoices[i2].detail, mode > 0);
+  try {
+    var _cnt = function (list, dir, stt) { return list.filter(function (v) { return v.dir === dir && v.status === stt; }).length; };
+    window.dtsSmartHeat = {
+      buyAct: _cnt(buyVoices, 1, 'TERPICU'), sellAct: _cnt(sellVoices, -1, 'TERPICU'),
+      buyWait: _cnt(buyVoices, 1, 'MENUNGGU SENTUH'), sellWait: _cnt(sellVoices, -1, 'MENUNGGU SENTUH'),
+      buyScore: bestBuy ? Math.round(bestBuy.score) : null, sellScore: bestSell ? Math.round(bestSell.score) : null, at: now
+    };
+    if (typeof dtsSmartHeatSwUpdate === 'function') dtsSmartHeatSwUpdate();
+  } catch (e) {}
   if (box._neoKey !== h) { tgt.innerHTML = h; box._neoKey = h; }
 }
 
@@ -11261,8 +11281,66 @@ function dtsSwiftExplainUpdate() {
         (s.vwap > 0 ? ' · harga ' + (px >= s.vwap ? '<b style="color:#22c55e">di atas VWAP</b>' : '<b style="color:#ef4444">di bawah VWAP</b>') : '') + '</div>';
     }
   }
+  try { if (typeof dtsSmartHeatSwUpdate === 'function') dtsSmartHeatSwUpdate(); } catch (e) {}
 }
 try { window.dtsSwiftExplainUpdate = dtsSwiftExplainUpdate; setInterval(dtsSwiftExplainUpdate, 1000); } catch (e) {}
+/* Globe Smart diganti bar heatmap + bar Swiftedge (Dody 18 Des 2026
+   08:54 WIB). Tampilan saja: suara dari dtsSmartRender (window.
+   dtsSmartHeat), Swiftedge dari dtsSwiftCurrent pair terpilih. */
+function dtsSmartHeatSwUpdate() {
+  var el = document.getElementById('smartHeatSw');
+  if (!el) return;
+  if (!document.documentElement || !document.documentElement.dataset || document.documentElement.dataset.skin !== 'smart') return;
+  var ht = (typeof window !== 'undefined') ? window.dtsSmartHeat : null;
+  var bw = ht ? ht.buyAct * 2 + ht.buyWait : 0, sw2 = ht ? ht.sellAct * 2 + ht.sellWait : 0;
+  var tot = bw + sw2, bp = tot > 0 ? Math.round(bw / tot * 100) : 50;
+  var heat = '<div class="shs-h"><span class="b">BUY ' + (ht ? ht.buyAct + ' aktif · ' + ht.buyWait + ' menunggu' : '—') + '</span>'
+    + '<span>HEATMAP SUARA SMART</span>'
+    + '<span class="s">' + (ht ? ht.sellWait + ' menunggu · ' + ht.sellAct + ' aktif' : '—') + ' SELL</span></div>'
+    + '<div class="shs-bar"><div class="hb" style="width:' + bp + '%"></div><div class="hs" style="width:' + (100 - bp) + '%"></div></div>'
+    + '<div class="shs-sub">' + (ht ? 'kekuatan BUY ' + bp + '% · SELL ' + (100 - bp) + '%'
+        + (ht.buyScore != null || ht.sellScore != null ? ' · skor terbaik BUY ' + (ht.buyScore == null ? '—' : ht.buyScore) + ' / SELL ' + (ht.sellScore == null ? '—' : ht.sellScore) : '')
+      : 'suara Smart khusus XAUUSD / menunggu data') + '</div>';
+  var s = dtsSwiftCurrent();
+  var hasPair = ['XAU_USD', 'BTC_USD', 'GBP_USD', 'EUR_USD', 'USD_JPY'].indexOf(INS) >= 0;
+  var fresh = !!(s && Date.now() - s.updated <= 300000);
+  var swHtml;
+  if (!hasPair) swHtml = '<div class="shs-sw">Swiftedge tidak tersedia untuk ' + PC.label + '</div>';
+  else if (!fresh || !(s.bidWall > 0) || !(s.askWall > 0)) swHtml = '<div class="shs-sw">Swiftedge ' + PC.label + (s ? ' basi' : ' menunggu data') + ' — bar tidak ditampilkan</div>';
+  else {
+    var dec = s.dec != null ? s.dec : 2;
+    var px = (typeof S !== 'undefined' && S.live > 0) ? S.live : s.price;
+    var vals = [s.bidWall, s.askWall, px]; if (s.poc > 0) vals.push(s.poc); if (s.vwap > 0) vals.push(s.vwap);
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+    var pad = Math.max((hi - lo) * 0.12, hi * 0.0005); lo -= pad; hi += pad;
+    var X = function (v) { return Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100)); };
+    var fv = function (v) { return (+v).toFixed(dec).replace('.', ','); };
+    var qmax = Math.max(s.bidWallQty || 0, s.askWallQty || 0, 1);
+    var bq = Math.round((s.bidWallQty || 0) / qmax * 100), aq = Math.round((s.askWallQty || 0) / qmax * 100);
+    var mark = function (v, c, lbl, top) {
+      if (!(v > 0)) return '';
+      var _x = X(v), _tr = _x < 14 ? '0' : _x > 86 ? '-100%' : '-50%';
+      return '<div style="position:absolute;left:' + _x.toFixed(1) + '%;top:' + top + 'px;transform:translateX(' + _tr + ');text-align:center;white-space:nowrap"><div style="width:3px;height:24px;background:' + c + ';margin:0 auto;border-radius:2px"></div><div style="color:' + c + ';font-weight:700;font-size:10.5px">' + lbl + ' ' + fv(v) + '</div></div>';
+    };
+    swHtml = '<div class="shs-sw">'
+      + '<div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-weight:700"><span style="color:#22c55e">tembok beli ' + fv(s.bidWall) + dtsSwiftQty(s.bidWallQty, s.unit) + '</span>'
+      + '<span>SWIFTEDGE ' + PC.label + ' · harga ' + fv(px) + '</span>'
+      + '<span style="color:#ef4444">tembok jual ' + fv(s.askWall) + dtsSwiftQty(s.askWallQty, s.unit) + '</span></div>'
+      + '<div style="position:relative;height:60px;margin-top:2px">'
+      + '<div style="position:absolute;left:0;right:0;top:11px;height:10px;border-radius:5px;background:linear-gradient(90deg,rgba(34,197,94,.55),rgba(148,163,184,.35),rgba(239,68,68,.55))"></div>'
+      + mark(s.bidWall, '#22c55e', 'BELI', 0) + mark(s.askWall, '#ef4444', 'JUAL', 0)
+      + mark(s.poc, '#f59e0b', 'POC', 28) + mark(s.vwap, '#38bdf8', 'VWAP', 28)
+      + '<div style="position:absolute;left:' + X(px).toFixed(1) + '%;top:-4px;transform:translateX(-50%);text-align:center"><div style="font-size:13px;line-height:1">▼</div><div style="width:3px;height:32px;background:currentColor;margin:0 auto"></div></div></div>'
+      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 14px">'
+      + '<div>tebal beli<div style="height:8px;border-radius:4px;background:rgba(148,163,184,.25)"><div style="height:8px;border-radius:4px;background:#22c55e;width:' + bq + '%"></div></div></div>'
+      + '<div>tebal jual<div style="height:8px;border-radius:4px;background:rgba(148,163,184,.25)"><div style="height:8px;border-radius:4px;background:#ef4444;width:' + aq + '%"></div></div></div></div>'
+      + '<div style="margin-top:3px">jarak ke tembok beli <b>' + fv(px - s.bidWall) + '</b> · ke tembok jual <b>' + fv(s.askWall - px) + '</b>'
+      + (s.vwap > 0 ? ' · harga ' + (px >= s.vwap ? '<b style="color:#22c55e">di atas VWAP</b>' : '<b style="color:#ef4444">di bawah VWAP</b>') : '') + '</div></div>';
+  }
+  var out = heat + swHtml;
+  if (el._shsKey !== out) { el.innerHTML = out; el._shsKey = out; }
+}
+try { window.dtsSmartHeatSwUpdate = dtsSmartHeatSwUpdate; } catch (e) {}
 function dtsSwiftLines() {
   var s = dtsSwiftCurrent();
   if (!s || Date.now() - s.updated > 300000) return [];
