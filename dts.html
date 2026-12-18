@@ -11267,7 +11267,7 @@ function dtsSwiftCurrent() {
 try { window.dtsSwiftCurrent = dtsSwiftCurrent; } catch (e) {}
 function dtsSwiftQty(q, unit) {
   if (!(q > 0)) return '';
-  var t = q >= 100000 ? Math.round(q / 1000) + 'rb' : q >= 10000 ? (q / 1000).toFixed(1).replace('.', ',') + 'rb' : String(Math.round(q));
+  var t = q >= 100000 ? Math.round(q / 1000) + 'rb' : q >= 10000 ? (q / 1000).toFixed(1).replace('.', ',') + 'rb' : q < 100 ? q.toFixed(1).replace('.', ',') : String(Math.round(q));
   return ' ' + t + (unit ? ' ' + unit : '');
 }
 function dtsSwiftExplainUpdate() {
@@ -11392,6 +11392,58 @@ function dtsSmartMomentum() {
     return out;
   } catch (e) { return null; }
 }
+/* Rezim flow bar Smart (Dody 18 Des 2026 20:52-20:53 WIB: "flow
+   swiftedge khusus sideway, kalo lagi kenceng pake binance yang di
+   singkron harganya" + "juga kamu pasang di bar nya dts smart").
+   XAU sideway/range: bar Swiftedge seperti semula. XAU tren/ekspansi
+   kencang: bar utama tembok Binance PAXGUSDT disinkronkan offset live
+   ke harga MT5 halaman (tembok Swiftedge tertinggal/ditembus saat
+   gerak kencang). Deteksi dari candle TUTUP M15 halaman: efisiensi
+   arah 6 candle (|net| / total gerak close) + ekspansi range 3
+   candle terakhir vs ATR14. Tren bila efisiensi >=0,40, atau
+   efisiensi >=0,25 dengan ekspansi >=1,5x. Pair selain XAU tetap
+   Swiftedge. Tampilan saja, voting/entry tidak berubah. */
+function dtsSmartRegime() {
+  try {
+    if (typeof S === 'undefined' || !S.candles || !S.candles.M15) return 'sideway';
+    var cs = S.candles.M15.asc.filter(function (c) { return c.complete !== false && c.c > 0; });
+    if (cs.length < 30) return 'sideway';
+    var last = cs.slice(-7), net = Math.abs(last[last.length - 1].c - last[0].c), tot = 0;
+    for (var i = 1; i < last.length; i++) tot += Math.abs(last[i].c - last[i - 1].c);
+    var er = tot > 0 ? net / tot : 0;
+    var atr = atrArr(cs, 14)[cs.length - 1];
+    var r3 = 0; for (var j = cs.length - 3; j < cs.length; j++) r3 += cs[j].h - cs[j].l; r3 /= 3;
+    var exp = atr > 0 ? r3 / atr : 0;
+    return (er >= 0.40 || (er >= 0.25 && exp >= 1.5)) ? 'tren' : 'sideway';
+  } catch (e) { return 'sideway'; }
+}
+var _dtsPaxg = { t: 0, data: null, busy: false };
+function dtsPaxgFetch() {
+  var now = Date.now();
+  if (_dtsPaxg.busy || now - _dtsPaxg.t < 30000) return;
+  _dtsPaxg.busy = true; _dtsPaxg.t = now;
+  var base = 'https://data-api.binance.vision/api/v3/';
+  Promise.all([
+    fetch(base + 'ticker/bookTicker?symbol=PAXGUSDT').then(function (r) { return r.json(); }),
+    fetch(base + 'depth?symbol=PAXGUSDT&limit=500').then(function (r) { return r.json(); })
+  ]).then(function (res) {
+    var bt = res[0], dep = res[1];
+    var mid = (parseFloat(bt.bidPrice) + parseFloat(bt.askPrice)) / 2;
+    var wall = function (rows) {
+      var best = null;
+      (rows || []).forEach(function (r) {
+        var p = parseFloat(r[0]), q = parseFloat(r[1]);
+        if (Math.abs(p - mid) <= 25 && (!best || q > best.q)) best = { p: p, q: q };
+      });
+      return best;
+    };
+    var bw = wall(dep.bids), aw = wall(dep.asks);
+    if (mid > 0 && bw && aw) _dtsPaxg.data = { mid: mid, bidWall: bw.p, bidQty: bw.q, askWall: aw.p, askQty: aw.q, t: Date.now() };
+  }).catch(function () {}).then(function () {
+    _dtsPaxg.busy = false;
+    try { dtsSmartHeatSwUpdate(); } catch (e) {}
+  });
+}
 function dtsSmartHeatSwUpdate() {
   var el = document.getElementById('smartHeatSw');
   if (!el) return;
@@ -11419,9 +11471,22 @@ function dtsSmartHeatSwUpdate() {
   var s = dtsSwiftCurrent();
   var hasPair = ['XAU_USD', 'BTC_USD', 'GBP_USD', 'EUR_USD', 'USD_JPY'].indexOf(INS) >= 0;
   var fresh = !!(s && Date.now() - s.updated <= 300000);
+  var regime = INS === 'XAU_USD' ? dtsSmartRegime() : 'sideway';
+  var usePaxg = false, paxgOff = 0;
+  if (regime === 'tren') {
+    dtsPaxgFetch();
+    var pd = _dtsPaxg.data, pxNow = (typeof S !== 'undefined' && S.live > 0) ? S.live : 0;
+    if (pd && pxNow > 0 && Date.now() - pd.t <= 120000) {
+      paxgOff = pxNow - pd.mid;
+      s = { bidWall: pd.bidWall + paxgOff, askWall: pd.askWall + paxgOff,
+            bidWallQty: pd.bidQty, askWallQty: pd.askQty, unit: 'PAXG', dec: 2,
+            poc: fresh ? s.poc : 0, vwap: fresh ? s.vwap : 0, price: pxNow };
+      fresh = true; usePaxg = true;
+    }
+  }
   var swHtml;
   if (!hasPair) swHtml = '<div class="shs-sw">Swiftedge tidak tersedia untuk ' + PC.label + '</div>';
-  else if (!fresh || !(s.bidWall > 0) || !(s.askWall > 0)) swHtml = '<div class="shs-sw">Swiftedge ' + PC.label + (s ? ' basi' : ' menunggu data') + ' — bar tidak ditampilkan</div>';
+  else if (!fresh || !(s.bidWall > 0) || !(s.askWall > 0)) swHtml = '<div class="shs-sw">' + (regime === 'tren' ? 'Binance PAXG menunggu data' : 'Swiftedge ' + PC.label + (s ? ' basi' : ' menunggu data')) + ' — bar tidak ditampilkan</div>';
   else {
     var dec = s.dec != null ? s.dec : 2;
     var px = (typeof S !== 'undefined' && S.live > 0) ? S.live : s.price;
@@ -11448,7 +11513,7 @@ function dtsSmartHeatSwUpdate() {
     };
     swHtml = '<div class="shs-sw">'
       + '<div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-weight:700"><span style="color:#22c55e">tembok beli ' + fv(s.bidWall) + dtsSwiftQty(s.bidWallQty, s.unit) + '</span>'
-      + '<span>SWIFTEDGE ' + PC.label + ' · harga ' + fv(px) + '</span>'
+      + '<span>' + (usePaxg ? 'BINANCE PAXG SINKRON MT5 · TREN' : 'SWIFTEDGE ' + PC.label + (INS === 'XAU_USD' ? ' · SIDEWAY' : '')) + ' · harga ' + fv(px) + '</span>'
       + '<span style="color:#ef4444">tembok jual ' + fv(s.askWall) + dtsSwiftQty(s.askWallQty, s.unit) + '</span></div>'
       + '<div style="position:relative;height:60px;margin-top:2px">'
       + '<div style="position:absolute;left:0;right:0;top:11px;height:10px;border-radius:5px;background:linear-gradient(90deg,rgba(34,197,94,.55),rgba(148,163,184,.35),rgba(239,68,68,.55))"></div>'
