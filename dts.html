@@ -4038,7 +4038,10 @@ function dtsNeoDxy(xau, dxy, h1, live) {
     }
     return { arm: arm, pos: pos };
   }
-  return { ok: true, v7: run(false), longonly: run(true), bars: bars.length };
+  var lastDxy = dxy[dxy.length - 1];
+  return { ok: true, v7: run(false), longonly: run(true), bars: bars.length,
+    arms: arms.length, lastArmTs: arms.length ? arms[arms.length - 1].armTs : null,
+    dxyLast: lastDxy ? lastDxy.c : null, dxyT: lastDxy ? lastDxy.t : null };
 }
 
 /* EasyTrendline grid M15: pivot 7/7 strict, slope ATR7/7, EMA50>EMA200,
@@ -4306,7 +4309,9 @@ async function dtsNeoXauLong(gran, count) {
 }
 async function dtsNeoYahooSeries(sym) {
   var u = 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(sym) + '?range=60d&interval=15m';
-  var urls = [u, 'https://proxy.cors.dev/' + u, 'https://api.codetabs.com/v1/proxy/?quest=' + encodeURIComponent(u)];
+  /* Yahoo langsung tanpa header CORS (gagal di browser GitHub Pages);
+     proxy cors.dev terbukti jalan + CORS, didahulukan (18 Des 2026). */
+  var urls = ['https://proxy.cors.dev/' + u, u, 'https://api.codetabs.com/v1/proxy/?quest=' + encodeURIComponent(u)];
   var lastErr = null;
   for (var i = 0; i < urls.length; i++) {
     try {
@@ -4365,6 +4370,7 @@ function dtsNeoMaybeFetch(force) {
       st.m5 = res[4] ? res[4].bars : null; st.h1 = res[5] ? res[5].bars : null; /* Goto/Lynx/Quantum XAU saja */
       st.xag = res[6] ? res[6].bars : null; st.xagSrc = res[6] ? res[6].src : ''; /* Silver Momentum XAU saja */
       var h1 = (typeof S !== 'undefined' && S.candles && S.candles.H1) ? S.candles.H1.asc : null;
+      st.dxySrc = res[3].src;
       st.dxy = (res[3].dxy && res[0]) ? dtsNeoDxy(res[0].bars, res[3].dxy, h1, live) : { ok: false, why: res[3].src };
     } catch (e) { st.err = e.message || String(e); }
     if (typeof window !== 'undefined') window.dtsNeoState = st;
@@ -5337,14 +5343,29 @@ function dtsNeoRender(A) {
   if (!mom || !mom.ok) rows.push([6, line('<b>2 Momentum D1</b> · <span class="r">belum terhubung</span> · pantau', 6)]);
   else if (mom.buy) rows.push([6, line('<b>2 Momentum D1</b> · <b class="g">BUY</b> · R ' + f2(mom.R) + '/1,5 · SL ' + f2(mom.slRef) + ' · trail ' + f2(mom.trail) + ' · pantau saja', 6)]);
   else rows.push([6, line('<b>2 Momentum D1</b> · WAIT · R ' + f2(mom.R) + '/1,5 · trigger &gt;' + f2(mom.trig) + ' · pantau saja', 6)]);
-  function dxyLine(name, v, prio) {
-    if (!st.dxy || !st.dxy.ok) return line('<b>' + name + '</b> · <span class="r">belum terhubung</span>', prio);
-    if (v.pos) return line('<b>' + name + '</b> · <b class="g">BUY</b> ' + f2(v.pos.entry) + ' · SL ' + f2(v.pos.sl) + ' · TP1 ' + f2(v.pos.tp1), prio);
-    if (v.arm) return line('<b>' + name + '</b> · WAIT · ter-arm · batal &lt;' + f2(v.arm.xDivLow), prio);
-    return line('<b>' + name + '</b> · WAIT', prio);
+  function dxyLine(name, v, prio, other, isLong) {
+    /* Alasan wajib tampil (Dody 18 Des 2026): bedakan data mati vs
+       tidak ada setup divergensi — badge ANALIZE telanjang dilarang. */
+    if (!st.dxy || !st.dxy.ok) return line('<b>' + name + '</b> · WAIT · <span class="r">' + esc((st.dxy && st.dxy.why) || 'basket DXY belum terhubung') + '</span>', prio);
+    var meta = 'basket ' + st.dxy.bars + ' bar sejajar' + (st.dxy.dxyLast != null ? ' · DXY ' + f2(st.dxy.dxyLast) : '');
+    if (v.pos) return line('<b>' + name + '</b> · <b class="g">BUY</b> ' + f2(v.pos.entry) + ' · SL ' + f2(v.pos.sl) + ' · TP1 ' + f2(v.pos.tp1) + ' · ' + meta, prio);
+    if (v.arm) return line('<b>' + name + '</b> · WAIT · divergensi H4 ter-arm · trigger close M15 &gt; fraktal · batal &lt;' + f2(v.arm.xDivLow) + ' · ' + meta, prio);
+    if (isLong && other && (other.arm || other.pos)) return line('<b>' + name + '</b> · WAIT · filter H1 &gt; EMA50 belum lolos · ' + meta, prio);
+    return line('<b>' + name + '</b> · WAIT · tidak ada divergensi H4 ter-arm · ' + meta, prio);
   }
-  rows.push([12, dxyLine('Pendukung DXY V7', st.dxy && st.dxy.ok ? st.dxy.v7 : null, 12)]);
-  rows.push([13, dxyLine('Pendukung DXY long', st.dxy && st.dxy.ok ? st.dxy.longonly : null, 13)]);
+  rows.push([12, dxyLine('Pendukung DXY V7', st.dxy && st.dxy.ok ? st.dxy.v7 : null, 12, st.dxy && st.dxy.ok ? st.dxy.longonly : null)]);
+  rows.push([13, dxyLine('Pendukung DXY long', st.dxy && st.dxy.ok ? st.dxy.longonly : null, 13, st.dxy && st.dxy.ok ? st.dxy.v7 : null, true)]);
+  /* Pendukung 3 candle SELL di Neo (Dody 18 Des 2026 18:55): mesin sama
+     dengan Smart (dtsSmartSell3), tampilan saja — bukan suara/voting Neo. */
+  function sell3Line(name, bars, spanMs, kind, prio) {
+    var r = null;
+    try { r = dtsSmartSell3(bars, spanMs, kind, Date.now()); } catch (e) {}
+    if (!r || !r.ok) return line('<b>' + name + '</b> · WAIT · ' + esc(r ? r.why : 'data belum terhubung'), prio);
+    if (r.setupAge == null) return line('<b>' + name + '</b> · WAIT · pola belum jadi dalam jendela expiry', prio);
+    return line('<b>' + name + '</b> · <b class="r">SELL</b> pola jadi ' + r.setupAge + ' bar tutup lalu · limit Mid ' + f2(r.mid) + ' / Sniper ' + f2(r.sniper) + ' · SL ' + f2(r.sl) + ' · TP1 ' + f2(r.tp1), prio);
+  }
+  rows.push([14, sell3Line('Pendukung Black Crows H1', st.h1, 3600000, 'crows', 14)]);
+  rows.push([15, sell3Line('Pendukung SELL M15 sapuan', st.m15, 900000, 'sapuan', 15)]);
   var et = st.et;
   if (!et || !et.ok) rows.push([7, line('<b>3 EasyTrendline</b> · <span class="r">belum terhubung</span>', 7)]);
   else if (et.pos) rows.push([7, line('<b>3 EasyTrendline</b> · <b class="g">BUY</b> ' + f2(et.pos.entry) + ' · SL/trail ' + f2(et.pos.stop), 7)]);
