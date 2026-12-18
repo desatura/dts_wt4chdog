@@ -109,6 +109,13 @@ html[data-skin="futuristik"] #globeCard,html[data-skin="neo"] #globeCard,html[da
 #smartHeatSw{display:none}
 html[data-skin="smart"] #dtsGlobe,html[data-skin="smart"] .globe-entry{display:none}
 html[data-skin="smart"] #smartHeatSw{display:block;padding:10px 12px 12px}
+/* Chart di atas bar heatmap Smart (Dody 18 Des 2026 09:01 WIB): node
+   #mapCard dipindah JS ke dalam #globeCard tepat di atas #smartHeatSw
+   hanya saat skin Smart; skin lain chart kembali ke posisi asal di
+   bawah. Blok penjelasan SW + gauge swGauge disembunyikan di Smart
+   karena bar Swiftedge di smartHeatSw sudah menampilkannya (tidak dobel). */
+html[data-skin="smart"] #globeCard>#mapCard{margin:6px 0 0;border-left:0;border-right:0;border-radius:0;box-shadow:none}
+html[data-skin="smart"] #mapCard #swExplain{display:none}
 .shs-h{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;font-size:10.5px;font-weight:800;letter-spacing:.3px;margin:2px 0 5px}.shs-h .s{text-align:right}
 .shs-h .b{color:#22c55e}.shs-h .s{color:#ef4444}
 .shs-bar{display:flex;height:18px;border-radius:9px;overflow:hidden;background:rgba(148,163,184,.25)}
@@ -10908,6 +10915,27 @@ function dtsGlowRGB(){ /* triplet RGB aksen skin aktif, dipakai kanvas globe/pet
   var sk=(typeof document!=='undefined'&&document.documentElement&&document.documentElement.dataset&&document.documentElement.dataset.skin)||'default';
   return (sk==='neo'||sk==='smart')?'103,232,249':'34,211,238';
 }
+function dtsSmartChartPlace(name) {
+  /* Chart (#mapCard) di atas bar heatmap Smart (Dody 18 Des 2026 09:01
+     WIB: "diatas bar heatmap kamu letakkan chart kita yang dibawah ambil
+     chartnya"). Satu node yang sama dipindah, tidak diduplikat: skin
+     Smart -> di dalam #globeCard tepat di atas #smartHeatSw; skin lain
+     -> kembali ke posisi asal (penanda komentar di tempat asalnya),
+     jadi Neo/Cyber/Default tidak berubah. Murni posisi tampilan. */
+  try {
+    var map = $('mapCard'), heat = $('smartHeatSw');
+    if (!map || !heat || !heat.parentNode) return;
+    if (!window._dtsMapHome && map.parentNode && map.parentNode !== heat.parentNode) {
+      window._dtsMapHome = document.createComment('dts-map-home');
+      map.parentNode.insertBefore(window._dtsMapHome, map);
+    }
+    if (name === 'smart') {
+      if (map.parentNode !== heat.parentNode || map.nextSibling !== heat) heat.parentNode.insertBefore(map, heat);
+    } else if (window._dtsMapHome && window._dtsMapHome.parentNode && map.parentNode !== window._dtsMapHome.parentNode) {
+      window._dtsMapHome.parentNode.insertBefore(map, window._dtsMapHome.nextSibling);
+    }
+  } catch (e) {}
+}
 function dtsSkinSet(name) {
   /* name: 'default' | 'neo' | 'futuristik'. 'futuristik' = Cyber hitam (asli);
      'neo' = layar cyan penuh. Nilai varian ronde 11 ('futuristik-ungu' dst, cuma ada di staging)
@@ -10915,6 +10943,7 @@ function dtsSkinSet(name) {
   if (name && name.indexOf('futuristik-')===0) name='neo';
   if (name!=='neo' && name!=='futuristik' && name!=='smart') name='default';
   document.documentElement.dataset.skin = name;
+  dtsSmartChartPlace(name); /* chart di atas heatmap Smart / kembali di skin lain, sebelum mapDraw di bawah */
   if (name === 'neo' || name === 'smart') { try { var da = $('dxAlerts'); if (da) da.querySelectorAll('.al').forEach(function (el) { if (/pakem/i.test(el.textContent || '')) el.remove(); }); } catch (e) {} }
   try { localStorage.setItem('dts_skin', name); } catch (e) {}
   var s = $('skinSel'); if (s) s.value = name;
@@ -11261,7 +11290,15 @@ function dtsSwiftExplainUpdate() {
       var qmax = Math.max(s.bidWallQty || 0, s.askWallQty || 0, 1);
       var bw = Math.round((s.bidWallQty || 0) / qmax * 100), aw = Math.round((s.askWallQty || 0) / qmax * 100);
       var mark = function (v, c, lbl, top) {
-        return v > 0 ? '<div style="position:absolute;left:' + X(v).toFixed(1) + '%;top:' + top + 'px;transform:translateX(-50%);text-align:center;white-space:nowrap"><div style="width:3px;height:26px;background:' + c + ';margin:0 auto;border-radius:2px"></div><div style="color:' + c + ';font-weight:700;font-size:11px">' + lbl + ' ' + f2(v) + '</div></div>' : '';
+        /* Garis penanda WAJIB tepat di posisi skala X(v) (Dody 18 Des 2026
+           09:02 WIB: jarum 3708 terlihat melewati tembok jual 3712).
+           Jangkar lebar 0 di X(v), garis di left:-1.5px; hanya LABEL yang
+           digeser di tepi, garis tidak pernah ikut bergeser. */
+        if (!(v > 0)) return '';
+        var _x = X(v), _tr = _x < 14 ? '-2px' : _x > 86 ? 'calc(-100% + 2px)' : '-50%';
+        return '<div style="position:absolute;left:' + _x.toFixed(1) + '%;top:' + top + 'px;width:0">'
+          + '<div style="position:absolute;left:-1.5px;top:0;width:3px;height:26px;background:' + c + ';border-radius:2px"></div>'
+          + '<div style="position:absolute;left:0;top:26px;transform:translateX(' + _tr + ');white-space:nowrap;color:' + c + ';font-weight:700;font-size:11px">' + lbl + ' ' + f2(v) + '</div></div>';
       };
       g.innerHTML =
         '<div style="display:flex;justify-content:space-between;font-weight:700"><span style="color:#22c55e">tembok beli ' + f2(s.bidWall) + dtsSwiftQty(s.bidWallQty, s.unit) + '</span>' +
@@ -11271,7 +11308,7 @@ function dtsSwiftExplainUpdate() {
           '<div style="position:absolute;left:0;right:0;top:12px;height:10px;border-radius:5px;background:linear-gradient(90deg,rgba(34,197,94,.55),rgba(148,163,184,.35),rgba(239,68,68,.55))"></div>' +
           mark(s.bidWall, '#22c55e', 'BELI', 0) + mark(s.askWall, '#ef4444', 'JUAL', 0) +
           mark(s.poc, '#f59e0b', 'POC', 30) + mark(s.vwap, '#38bdf8', 'VWAP', 30) +
-          '<div style="position:absolute;left:' + X(px).toFixed(1) + '%;top:-4px;transform:translateX(-50%);text-align:center"><div style="font-size:13px;line-height:1">▼</div><div style="width:3px;height:34px;background:currentColor;margin:0 auto"></div></div>' +
+          '<div style="position:absolute;left:' + X(px).toFixed(1) + '%;top:-4px;width:0"><div style="position:absolute;left:0;top:0;transform:translateX(-50%);font-size:13px;line-height:1">▼</div><div style="position:absolute;left:-1.5px;top:13px;width:3px;height:34px;background:currentColor"></div></div>' +
         '</div>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;margin-top:2px">' +
           '<div>tebal beli<div style="height:8px;border-radius:4px;background:rgba(148,163,184,.25)"><div style="height:8px;border-radius:4px;background:#22c55e;width:' + bw + '%"></div></div></div>' +
@@ -11318,9 +11355,18 @@ function dtsSmartHeatSwUpdate() {
     var qmax = Math.max(s.bidWallQty || 0, s.askWallQty || 0, 1);
     var bq = Math.round((s.bidWallQty || 0) / qmax * 100), aq = Math.round((s.askWallQty || 0) / qmax * 100);
     var mark = function (v, c, lbl, top) {
+      /* Garis penanda WAJIB tepat di posisi skala X(v) (Dody 18 Des 2026
+         09:02 WIB: jarum putih 3708 terlihat melewati tembok jual 3712 —
+         penyebabnya translateX(-100%) di tepi kanan ikut menggeser garis
+         JUAL ke kiri). Jangkar lebar 0 di X(v), garis di left:-1.5px;
+         hanya LABEL yang digeser di tepi. Skala satu pemetaan linier
+         yang sama untuk tembok/POC/VWAP/jarum, rentang diperluas
+         mencakup semuanya + padding, jadi jarum tidak pernah menipu. */
       if (!(v > 0)) return '';
-      var _x = X(v), _tr = _x < 14 ? '0' : _x > 86 ? '-100%' : '-50%';
-      return '<div style="position:absolute;left:' + _x.toFixed(1) + '%;top:' + top + 'px;transform:translateX(' + _tr + ');text-align:center;white-space:nowrap"><div style="width:3px;height:24px;background:' + c + ';margin:0 auto;border-radius:2px"></div><div style="color:' + c + ';font-weight:700;font-size:10.5px">' + lbl + ' ' + fv(v) + '</div></div>';
+      var _x = X(v), _tr = _x < 14 ? '-2px' : _x > 86 ? 'calc(-100% + 2px)' : '-50%';
+      return '<div style="position:absolute;left:' + _x.toFixed(1) + '%;top:' + top + 'px;width:0">'
+        + '<div style="position:absolute;left:-1.5px;top:0;width:3px;height:24px;background:' + c + ';border-radius:2px"></div>'
+        + '<div style="position:absolute;left:0;top:24px;transform:translateX(' + _tr + ');white-space:nowrap;color:' + c + ';font-weight:700;font-size:10.5px">' + lbl + ' ' + fv(v) + '</div></div>';
     };
     swHtml = '<div class="shs-sw">'
       + '<div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-weight:700"><span style="color:#22c55e">tembok beli ' + fv(s.bidWall) + dtsSwiftQty(s.bidWallQty, s.unit) + '</span>'
@@ -11330,7 +11376,7 @@ function dtsSmartHeatSwUpdate() {
       + '<div style="position:absolute;left:0;right:0;top:11px;height:10px;border-radius:5px;background:linear-gradient(90deg,rgba(34,197,94,.55),rgba(148,163,184,.35),rgba(239,68,68,.55))"></div>'
       + mark(s.bidWall, '#22c55e', 'BELI', 0) + mark(s.askWall, '#ef4444', 'JUAL', 0)
       + mark(s.poc, '#f59e0b', 'POC', 28) + mark(s.vwap, '#38bdf8', 'VWAP', 28)
-      + '<div style="position:absolute;left:' + X(px).toFixed(1) + '%;top:-4px;transform:translateX(-50%);text-align:center"><div style="font-size:13px;line-height:1">▼</div><div style="width:3px;height:32px;background:currentColor;margin:0 auto"></div></div></div>'
+      + '<div style="position:absolute;left:' + X(px).toFixed(1) + '%;top:-4px;width:0"><div style="position:absolute;left:0;top:0;transform:translateX(-50%);font-size:13px;line-height:1">▼</div><div style="position:absolute;left:-1.5px;top:13px;width:3px;height:32px;background:currentColor"></div></div></div>'
       + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 14px">'
       + '<div>tebal beli<div style="height:8px;border-radius:4px;background:rgba(148,163,184,.25)"><div style="height:8px;border-radius:4px;background:#22c55e;width:' + bq + '%"></div></div></div>'
       + '<div>tebal jual<div style="height:8px;border-radius:4px;background:rgba(148,163,184,.25)"><div style="height:8px;border-radius:4px;background:#ef4444;width:' + aq + '%"></div></div></div></div>'
