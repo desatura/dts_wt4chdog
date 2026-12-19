@@ -595,11 +595,15 @@ img,svg{-webkit-user-drag:none;user-drag:none}
 </div>
 <div class="dxb" id="dx-pt">
 <h4>📈 Paper Trade · simulasi, bukan posisi sungguhan</h4>
-<div class="fld"><label for="ptMode">Pilihan setup</label><select id="ptMode">
+<div id="ptSmartSummary" class="small" style="margin:6px 0 10px"></div>
+<div class="fld"><label for="ptMode">Pilih jurnal mode · detail statistik &amp; trade di bawah</label><select id="ptMode">
+<optgroup label="Paper Trade Smart · 4 mode terkumpul">
 <option value="STRUKTUR">Sistem Terstruktur · kartu Smart (paper replay)</option>
 <option value="ETM5">Easy M5 · kartu Smart (paper replay)</option>
 <option value="NNFX">NNFX H4 BUY · kandidat pantau (paper replay)</option>
 <option value="ETHMM">Easy M15+HMM · kandidat pantau (paper replay)</option>
+</optgroup>
+<optgroup label="Paper-test runner &amp; teknik Neo">
 <option value="NY">NY Breakout IG-2 · hasil paper-test runner</option>
 <option value="SWING">Swing H1 · hasil paper-test runner</option>
 <option value="DON-D1">Donchian D1-40 · hasil paper-test runner</option>
@@ -622,6 +626,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
 <option value="DXY">Pendukung DXY · teknik Neo (belum jurnal paper)</option>
 <option value="BCROWS">Black Crows H1 · teknik Neo (belum jurnal paper)</option>
 <option value="SAPUAN">SELL M15 sapuan · teknik Neo (belum jurnal paper)</option>
+</optgroup>
 </select></div>
 <div id="ptSetup" class="small" style="margin:8px 0"></div>
 <div id="ptStat" class="small"></div>
@@ -4374,7 +4379,7 @@ async function dtsNeoBasketFetch() {
 var dtsNeoFetchAt = 0, dtsNeoFetching = false;
 function dtsNeoMaybeFetch(force) {
   if (!dtsNeoIs() && !(typeof dtsHmIndNeedNeo === 'function' && dtsHmIndNeedNeo())
-    && !(typeof window !== 'undefined' && (['STRUKTUR','ETM5','NNFX','ETHMM'].indexOf(window._dtsPtMode) >= 0))) return; /* heatmap toggle Donchian/ET di skin lain ikut memicu fetch mesin yang sama */
+    && !(typeof window !== 'undefined' && (['STRUKTUR','ETM5','NNFX','ETHMM'].indexOf(window._dtsPtMode) >= 0 || window._dtsPtSmartSummary))) return; /* heatmap toggle Donchian/ET di skin lain ikut memicu fetch mesin yang sama */
   if (typeof INS !== 'undefined' && INS !== 'XAU_USD' && INS !== 'BTC_USD') return;
   if (dtsNeoFetching) return;
   if (!force && Date.now() - dtsNeoFetchAt < 5 * 60e3 && typeof window !== 'undefined' && window.dtsNeoState && window.dtsNeoState.ins === INS) return;
@@ -5314,8 +5319,8 @@ function dtsSmartPaperData(mode, st, nowMs) {
   if (!st) return null;
   var feedAt = (typeof S !== 'undefined' && S._hk50Feed) ? S._hk50Feed.updated : 0;
   var key = mode + '|' + st.at + '|' + feedAt;
-  if (typeof window !== 'undefined' && window._dtsSmartPaperCache && window._dtsSmartPaperCache.key === key)
-    return window._dtsSmartPaperCache.data;
+  if (typeof window !== 'undefined' && window._dtsSmartPaperCache && window._dtsSmartPaperCache[key])
+    return window._dtsSmartPaperCache[key];
   var data = null;
   if (mode === 'NNFX') {
     var nn = null; try { nn = dtsSmartNNFX(st.h4, now); } catch (e) {}
@@ -5349,7 +5354,7 @@ function dtsSmartPaperData(mode, st, nowMs) {
     data = { ok: true, trades: trades, hsOpen: hs.open,
       etPos: et ? et.pos : null, etPending: et ? et.pending : null, kePos: ke ? ke.pos : null };
   }
-  if (typeof window !== 'undefined') window._dtsSmartPaperCache = { key: key, data: data };
+  if (typeof window !== 'undefined') { window._dtsSmartPaperCache = window._dtsSmartPaperCache || {}; if (Object.keys(window._dtsSmartPaperCache).length > 24) window._dtsSmartPaperCache = {}; window._dtsSmartPaperCache[key] = data; }
   return data;
 }
 function dtsSmartRender(A, box, tgt, st) {
@@ -9572,6 +9577,61 @@ function dtsPtRenderJournal() {
 
 /* Paper Smart Struktur/Easy M5: jurnal replay candle tutup (dtsSmartPaperData).
    Entry/exit/hasil R dihitung dari replay yang sama dengan kartu Smart. */
+
+/* Ringkasan Paper Trade Smart terkumpul di satu bagian pengaturan
+   (Dody 19 Des 2026 22:24: "papertradenya ngga ngumpul di bagian
+   Paper Trade pengaturan"). Empat mode tampil sekaligus di atas
+   dropdown; klik satu mode = dropdown+jurnal+statistik mode itu.
+   Kartu Smart tetap terpisah, angka replay yang sama persis. */
+function dtsPtSmartSummaryRender() {
+  var box = g('ptSmartSummary');
+  if (!box) return;
+  window._dtsPtSmartSummary = true;
+  var modes = [
+    ['STRUKTUR', '1 · Sistem Terstruktur'],
+    ['ETM5', '2 · Easy M5'],
+    ['NNFX', '3 · NNFX H4 BUY · pantau'],
+    ['ETHMM', '4 · Easy M15+HMM · pantau']
+  ];
+  var st = (typeof window !== 'undefined') ? window.dtsNeoState : null;
+  var h = '<div style="border:1px solid var(--line);border-radius:8px;padding:8px">'
+    + '<b>Paper Trade Smart · 4 mode terkumpul di sini</b>'
+    + '<div class="mut" style="margin:2px 0 6px">Klik mode untuk jurnal lengkapnya di bawah. Kartu Smart tetap terpisah; ini ringkasan hasil paper tiap mode.</div>';
+  if (!st || !st.m15) {
+    if (!window._dtsPtSummaryFetchAt || Date.now() - window._dtsPtSummaryFetchAt > 60000) {
+      window._dtsPtSummaryFetchAt = Date.now();
+      try { dtsNeoMaybeFetch(true); } catch (e) {}
+    }
+  }
+  modes.forEach(function (mm) {
+    var data = null;
+    if (st && st.m15) { try { data = dtsSmartPaperData(mm[0], st, Date.now()); } catch (e) {} }
+    var sel = PT.mode === mm[0];
+    h += '<button type="button" data-pt-smart="' + mm[0] + '" style="display:block;width:100%;text-align:left;margin:4px 0;padding:7px 8px;border-radius:6px;cursor:pointer;'
+      + (sel ? 'border:2px solid var(--acc);background:var(--panel2);color:var(--ink)' : 'border:1px solid var(--line);background:transparent;color:var(--ink)') + '">'
+      + '<b>' + mm[1] + (sel ? ' · jurnal tampil di bawah' : '') + '</b><br>';
+    if (!st || !st.m15) {
+      h += '<span class="y">Memuat candle untuk replay…</span>';
+    } else if (!data || !data.ok) {
+      h += '<span class="y">' + esc(data ? data.why : 'jurnal belum terbaca') + '</span>';
+    } else {
+      var openTxt = data.hsOpen ? 'OPEN HangSeng SELL'
+        : (data.pos || data.etPos || data.kePos) ? 'OPEN'
+        : (data.pending || data.etPending) ? 'PENDING' : 'tidak ada open/pending';
+      h += esc(dtsSmartPaperLine(data.trades || [], openTxt));
+    }
+    h += '</button>';
+  });
+  h += '</div>';
+  if (box.innerHTML !== h) box.innerHTML = h;
+  Array.prototype.forEach.call(box.querySelectorAll('[data-pt-smart]'), function (b) {
+    b.onclick = function () {
+      PT.mode = b.getAttribute('data-pt-smart');
+      try { localStorage.setItem('dts_paper_mode', PT.mode); } catch (e) {}
+      ptRender();
+    };
+  });
+}
 function dtsPtRenderSmartPaper() {
   var mode = PT.mode;
   var st = (typeof window !== 'undefined') ? window.dtsNeoState : null;
@@ -9637,6 +9697,7 @@ function dtsPtRenderSmartPaper() {
   }
 }
 function ptRender(){var m=g('ptMode');if(m)m.value=PT.mode;window._dtsPtMode=PT.mode;window.dtsPtRender=ptRender;
+  try { dtsPtSmartSummaryRender(); } catch (e) {}
   if (['STRUKTUR','ETM5','NNFX','ETHMM'].indexOf(PT.mode) >= 0) { dtsPtRenderSmartPaper(); return; }
   if (DTS_PT_NEO[PT.mode]) { dtsPtRenderNeo(); return; }
   if (DTS_PT_JOURNAL.indexOf(PT.mode) >= 0) { dtsPtRenderJournal(); return; }
