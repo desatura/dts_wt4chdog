@@ -903,7 +903,8 @@ function startMt5Mqtt() {
               encStr('desatura/swiftedge/xau/v1'), new Uint8Array([1]), encStr('desatura/swiftedge/btc/v1'), new Uint8Array([1]),
               encStr('desatura/swiftedge/gbpusd/v1'), new Uint8Array([1]), encStr('desatura/swiftedge/eurusd/v1'), new Uint8Array([1]),
               encStr('desatura/swiftedge/usdjpy/v1'), new Uint8Array([1]), encStr('desatura/swiftedge/wti/v1'), new Uint8Array([1]),
-              encStr('desatura/mt5/xauusd-vxc/candles/v1'), new Uint8Array([1])))); /* Swiftedge semua pair, semua tier (Dody 17 Des 2026) */
+              encStr('desatura/mt5/xauusd-vxc/candles/v1'), new Uint8Array([1]),
+              encStr('desatura/mt5/hk50-headway/candles/v1'), new Uint8Array([1])))); /* Swiftedge semua pair, semua tier (Dody 17 Des 2026); HK50 Headway buat HangSeng Smart (19 Des 2026) */
         } else if (type === 3) {
           var tlen = (b[i] << 8) | b[i + 1], po = i + 2 + tlen;
           if (((flags >> 1) & 3) > 0) { /* QoS1: packet id 2 byte sebelum payload + PUBACK */
@@ -958,7 +959,18 @@ function startMt5Mqtt() {
                 try { if (typeof dtsNeoMaybeFetch === 'function') dtsNeoMaybeFetch(true); } catch (e) {}
               }
             }
-            if (+j.bid > 0 && +j.ask >= +j.bid) {
+            if (topic === 'desatura/mt5/hk50-headway/candles/v1' && j.candles) {
+              /* HK50 Headway M15 300 bar retained (publisher minta bridge
+                 Headway tiap 30 dtk). Hanya buat HangSeng Smart; bid/ask
+                 HK50 TIDAK boleh jadi jangkar harga XAU. */
+              var _hu = (+j.updated > 1e12 ? +j.updated : +j.updated * 1000);
+              S._hk50Feed = { updated: _hu, bid: +j.bid, ask: +j.ask, source: j.source || 'MT5 Headway HK50',
+                m15: (j.candles.M15 || []).map(function (r) {
+                  return { t: +r[0] * 1000, o: +r[1], h: +r[2], l: +r[3], c: +r[4], v: +(r[5] || 0), complete: !!r[6] };
+                }) };
+              try { if (typeof dtsNeoRender === 'function') dtsNeoRender(S.analysis); } catch (e) {}
+            }
+            if (topic === MT5_MQTT_TOPIC && +j.bid > 0 && +j.ask >= +j.bid) {
               var upd = (+j.updated > 1e12 ? +j.updated : +j.updated * 1000);
               if (!S._mt5Mqtt || upd > S._mt5Mqtt.updated) {
                 S._mt5Mqtt = { bid: +j.bid, ask: +j.ask, updated: upd };
@@ -4999,10 +5011,54 @@ function dtsSmartPurePatterns(st, now, live) {
   } catch (e) {}
   return out + '</div></div>';
 }
+/* HangSeng M15 SELL (definisi arsip ronde24 + gate rezim turun struktur):
+   z rasio XAU/HK50 240 bar M15 tutup < -1,5, Ulcer14 < 0,2%, gerak 10 bar
+   > -0,05%, close <= SMA20 + 0,5ATR, bar sinyal open 10:00-14:30 UTC
+   hari kerja, entry bar berikut, SL 4ATR TP 2,5ATR, tutup 15:00 UTC.
+   HK50 dari Headway via MQTT (S._hk50Feed), align forward-fill close HK50
+   terakhir ke bar XAU. Titik dari candle tutup saja. */
+function dtsSmartHangSeng(xauM15, nowMs) {
+  var now = nowMs != null ? nowMs : Date.now();
+  var feed = (typeof S !== 'undefined') ? S._hk50Feed : null;
+  if (!feed || !feed.m15 || !feed.m15.length) return { ok: false, why: 'data HK50 belum terhubung' };
+  var xau = dtsSmartClosed(xauM15, 900000, now);
+  var hk = dtsSmartClosed(feed.m15, 900000, now);
+  if (xau.length < 240 || hk.length < 100) return { ok: false, feed: feed, why: 'bar tutup kurang: XAU ' + xau.length + '/240 · HK50 ' + hk.length + '/100' };
+  var ratios = [], j = 0, lastHk = null;
+  for (var i = 0; i < xau.length; i++) {
+    while (j < hk.length && hk[j].t <= xau[i].t) { lastHk = hk[j].c; j++; }
+    if (lastHk > 0) ratios.push({ t: xau[i].t, r: xau[i].c / lastHk, xi: i });
+  }
+  if (ratios.length < 240) return { ok: false, feed: feed, why: 'rasio sejajar kurang: ' + ratios.length + '/240' };
+  var win = ratios.slice(-240), mean = 0, k;
+  for (k = 0; k < 240; k++) mean += win[k].r;
+  mean /= 240;
+  var varr = 0;
+  for (k = 0; k < 240; k++) varr += (win[k].r - mean) * (win[k].r - mean);
+  var sd = Math.sqrt(varr / 239);
+  if (!(sd > 0)) return { ok: false, feed: feed, why: 'std rasio tidak valid' };
+  var z = (win[239].r - mean) / sd;
+  var sig = xau[win[239].xi], n = xau.length;
+  var atrArr = dtsNeoAtrWilder(xau, 14), atr = atrArr[win[239].xi];
+  var sma = 0; for (k = n - 20; k < n; k++) sma += xau[k].c; sma /= 20;
+  var hi14 = 0; for (k = n - 14; k < n; k++) hi14 = Math.max(hi14, xau[k].c);
+  var ulcer = 0; for (k = n - 14; k < n; k++) { var dd = (hi14 - xau[k].c) / hi14 * 100; ulcer += dd * dd; }
+  ulcer = Math.sqrt(ulcer / 14);
+  var move10 = sig.c / xau[n - 11].c - 1;
+  var d = new Date(sig.t), dow = d.getUTCDay(), mins = d.getUTCHours() * 60 + d.getUTCMinutes();
+  var inSession = dow >= 1 && dow <= 5 && mins >= 600 && mins <= 870; /* open 10:00-14:30 UTC */
+  var cond = z < -1.5 && ulcer < 0.2 && move10 > -0.0005 && atr > 0 && sig.c <= sma + 0.5 * atr;
+  var lastHkBar = hk[hk.length - 1];
+  return { ok: true, feed: feed, z: z, ulcer: ulcer, move10: move10, atr: atr, sma20: sma,
+    sigT: sig.t, sigClose: sig.c, inSession: inSession, cond: cond,
+    signal: cond && inSession, entry: sig.c, sl: sig.c + 4 * atr, tp: sig.c - 2.5 * atr,
+    hkBid: feed.bid, hkAsk: feed.ask, hkLastT: lastHkBar.t, hkLastC: lastHkBar.c,
+    feedAgeS: Math.max(0, Math.round((now - feed.updated) / 1000)) };
+}
 function dtsSmartRender(A, box, tgt, st) {
   /* SMART STRUKTUR saling-isi (Dody 19 Des 2026 21:39): satu saklar
      rezim D1 vs EMA200, satu slot Easy>Keltner, tanpa voting/skor.
-     Rezim turun BUY flat, HangSeng FLAT (feed HK50 belum terhubung).
+     Rezim turun BUY flat, HangSeng SELL armed dari HK50 Headway live.
      Titik dari candle tutup saja; live hanya status/harga jalan.
      Gate TRANSISI Easy belum diport: adaptasi tampilan, PF tick
      struktur train 2,13/test 4,17 caveat bias seleksi+bull. */
@@ -5051,22 +5107,30 @@ function dtsSmartRender(A, box, tgt, st) {
   var easy = modSetup(et, et && et.bars, 900000);
   var kelt = modSetup(ke, ke && ke.bars, 14400000);
   if (kelt && kelt.setup.dir < 0) kelt = null;
+  var hs = null;
+  try { hs = dtsSmartHangSeng(st.m15, now); } catch (e) {}
+  var hsActive = !!(mode < 0 && hs && hs.ok && hs.signal);
   var slot = null, slotName = '';
   if (mode > 0) {
     if (easy && (easy.status === 'TERPICU' || easy.status === 'MENUNGGU SENTUH')) { slot = easy; slotName = 'EasyTrendline M15'; }
     else if (kelt && (kelt.status === 'TERPICU' || kelt.status === 'MENUNGGU SENTUH')) { slot = kelt; slotName = 'Keltner H4'; }
   }
-  var heroBadge = (slot && slot.status === 'TERPICU' && !spreadBlock) ? 'BUY' : 'ANALIZE';
-  var heroCls = heroBadge === 'BUY' ? 'buy' : 'wait';
-  var rezimTxt = !reg || !reg.ok ? 'rezim belum terbaca' : mode > 0 ? 'REZIM NAIK' : 'REZIM TURUN · FLAT';
+  var heroBadge = (slot && slot.status === 'TERPICU' && !spreadBlock) ? 'BUY'
+    : (hsActive && !spreadBlock) ? 'SELL' : 'ANALIZE';
+  var heroCls = heroBadge === 'BUY' ? 'buy' : heroBadge === 'SELL' ? 'sell' : 'wait';
+  var rezimTxt = !reg || !reg.ok ? 'rezim belum terbaca' : mode > 0 ? 'REZIM NAIK' : 'REZIM TURUN';
   var heroSub = rezimTxt + (slot ? ' · slot ' + slotName + ' · ' + slot.status + ' · titik ' + f2(slot.setup.entry)
-    : mode < 0 ? ' · BUY flat · HangSeng data HK50 belum terhubung' : ' · belum ada setup slot')
+    : hsActive ? ' · slot HangSeng M15 SELL · entry acuan ' + f2(hs.entry)
+    : mode < 0 ? ' · BUY flat · HangSeng armed (HK50 Headway)' : ' · belum ada setup slot')
     + (spreadBlock ? ' · spread ' + f2(spreadNow) + ' >0,60 jangan entry baru' : '');
   h += '<div class="smart-hero"><span class="sh-badge ' + heroCls + '">' + heroBadge + '</span>'
     + '<div class="sh-live"><div class="sh-px">' + (live != null ? f2(live) : '—') + '</div>'
     + '<div class="sh-sub">harga jalan · ' + heroSub + '</div></div></div>';
-  h += row('Keputusan struktur' + (slot ? ' — ' + slotName : ''), heroBadge,
-    slot ? det(slot.setup, slot.status, 'satu slot · risiko acuan 0,5%') : heroSub, false);
+  h += row('Keputusan struktur' + (slot ? ' — ' + slotName : hsActive ? ' — HangSeng M15' : ''), heroBadge,
+    slot ? det(slot.setup, slot.status, 'satu slot · risiko acuan 0,5%')
+    : hsActive ? 'entry acuan ' + f2(hs.entry) + ' · SL ' + f2(hs.sl) + ' · TP ' + f2(hs.tp)
+      + ' · tutup 22:00 WIB · satu slot · risiko acuan 0,5%'
+    : heroSub, false);
   h += row('Rezim D1 vs EMA200', mode > 0 ? 'BUY' : 'ANALIZE',
     reg && reg.ok ? 'close D1 tutup ' + f2(reg.close) + ' vs EMA200 ' + f2(reg.ema200)
       + ' (' + (reg.distPct >= 0 ? '+' : '') + reg.distPct.toFixed(2) + '%) · flip bila D1 tutup seberang EMA200'
@@ -5075,7 +5139,13 @@ function dtsSmartRender(A, box, tgt, st) {
   if (mode < 0) {
     h += row('1 EasyTrendline M15', 'ANALIZE', 'flat rezim turun', true);
     h += row('2 Keltner H4', 'ANALIZE', 'flat rezim turun', true);
-    h += row('3 HangSeng M15 SELL', 'ANALIZE', 'FLAT · data HK50 belum terhubung, sinyal SELL tidak dikarang', false);
+    h += row('3 HangSeng M15 SELL', hsActive && !spreadBlock ? 'SELL' : 'ANALIZE',
+      !hs || !hs.ok ? esc(hs ? hs.why : 'data HK50 belum terhubung')
+      : 'HK50 Headway ' + f2(hs.hkBid) + '/' + f2(hs.hkAsk) + ' · bar M15 terakhir ' + dtsSmartWib(hs.hkLastT)
+        + ' · z rasio ' + hs.z.toFixed(2) + ' (SELL &lt;-1,50) · ulcer ' + hs.ulcer.toFixed(2) + '%'
+        + (hsActive ? ' · SINYAL SELL entry acuan ' + f2(hs.entry) + ' SL ' + f2(hs.sl) + ' TP ' + f2(hs.tp) + ' tutup 22:00 WIB'
+          : hs.cond ? ' · syarat split terpenuhi, di luar sesi sinyal 17:00-21:45 WIB'
+          : ' · armed, menunggu split + sesi 17:00-21:45 WIB'), false);
   } else {
     h += row('1 EasyTrendline M15', easy && easy.status === 'TERPICU' ? 'BUY' : 'ANALIZE',
       !et || !et.ok ? esc(et ? et.why : 'belum terhubung')
@@ -5096,8 +5166,8 @@ function dtsSmartRender(A, box, tgt, st) {
     e5 ? det(e5.setup, e5.status, 'pantauan saja, tidak ambil slot') : 'belum ada setup M5', true);
   h += row('Bukti struktur', 'ANALIZE', 'tick train PF 2,13 · test 4,17 · caveat bias seleksi, bull emas, HangSeng test n5, belum forward', true);
   try {
-    window.dtsSmartHeat = { buyAct: heroBadge === 'BUY' ? 1 : 0, sellAct: 0,
-      buyWait: slot && slot.status === 'MENUNGGU SENTUH' ? 1 : 0, sellWait: 0,
+    window.dtsSmartHeat = { buyAct: heroBadge === 'BUY' ? 1 : 0, sellAct: heroBadge === 'SELL' ? 1 : 0,
+      buyWait: slot && slot.status === 'MENUNGGU SENTUH' ? 1 : 0, sellWait: mode < 0 && hs && hs.ok && hs.cond ? 1 : 0,
       buyScore: null, sellScore: null, at: now };
     if (typeof dtsSmartHeatSwUpdate === 'function') dtsSmartHeatSwUpdate();
   } catch (e) {}
