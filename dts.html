@@ -356,10 +356,40 @@ img,svg{-webkit-user-drag:none;user-drag:none}
 .sm-card .neo-badge{font-size:12px;padding:3px 12px}
 .sm-card.sm-buy .neo-badge{background:#16a34a;color:#fff;border-color:#22c55e}
 .sm-card.sm-sell .neo-badge{background:#dc2626;color:#fff;border-color:#ef4444}
-.sm-plan{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
-.sm-lvl{background:rgba(0,0,0,.22);border-radius:8px;padding:6px 9px;min-width:0}
-.sm-lvl span{display:block;font-size:10px;font-weight:800;letter-spacing:1px;opacity:.85}
-.sm-lvl b{display:block;font-size:18px;font-weight:900;line-height:1.25;color:var(--txt);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* Tangga harga (Dody 20 Des 2026 13:07, koreksi warna 13:09):
+   urutan atas-ke-bawah = urutan harga: SELL SL>ENTRY>TP, BUY TP>ENTRY>SL.
+   Satu keluarga warna per kartu, ukuran sedang nyaman:
+   SELL semua nuansa merah (tanpa hijau), BUY semua nuansa hijau (tanpa merah). */
+.sm-ladder{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.sm-step{display:flex;align-items:center;gap:8px;border-radius:9px;padding:5px 10px;min-width:0}
+.sm-step .sm-ico{flex:0 0 auto;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900}
+.sm-step .sm-lab{flex:1 1 auto;font-size:11px;font-weight:900;letter-spacing:1.1px;white-space:nowrap}
+.sm-step b{flex:0 0 auto;font-size:16px;font-weight:900;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sm-step .sm-dist{flex:0 0 52px;text-align:right;font-size:11px;font-weight:700;opacity:.85;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sm-step.sm-entry{padding:7px 10px;border-width:2px;border-style:solid}
+.sm-step.sm-entry .sm-ico{width:24px;height:24px;font-size:14px}
+.sm-step.sm-entry .sm-lab{font-size:12.5px;letter-spacing:1.4px}
+.sm-step.sm-entry b{font-size:20px}
+/* SELL: merah gelap SL, merah tegas ENTRY, merah muda TP */
+.sm-card.sm-sell .sm-step.sm-sl{background:linear-gradient(90deg,#7f1d1d,#991b1b);border:1px solid #b91c1c;color:#fecaca}
+.sm-card.sm-sell .sm-step.sm-sl .sm-ico{background:#ef4444;color:#fff}
+.sm-card.sm-sell .sm-step.sm-sl b{color:#fff}
+.sm-card.sm-sell .sm-step.sm-entry{background:linear-gradient(90deg,#dc2626,#ef4444);border-color:#fca5a5;color:#fff;box-shadow:0 0 10px rgba(220,38,38,.35)}
+.sm-card.sm-sell .sm-step.sm-entry .sm-ico{background:#fff;color:#dc2626}
+.sm-card.sm-sell .sm-step.sm-entry b{color:#fff}
+.sm-card.sm-sell .sm-step.sm-tp{background:linear-gradient(90deg,#fee2e2,#fecaca);border:1px solid #f87171;color:#991b1b}
+.sm-card.sm-sell .sm-step.sm-tp .sm-ico{background:#dc2626;color:#fff}
+.sm-card.sm-sell .sm-step.sm-tp b{color:#7f1d1d}
+/* BUY: hijau terang TP, hijau tegas ENTRY, hijau gelap SL */
+.sm-card.sm-buy .sm-step.sm-tp{background:linear-gradient(90deg,#dcfce7,#bbf7d0);border:1px solid #4ade80;color:#166534}
+.sm-card.sm-buy .sm-step.sm-tp .sm-ico{background:#16a34a;color:#fff}
+.sm-card.sm-buy .sm-step.sm-tp b{color:#14532d}
+.sm-card.sm-buy .sm-step.sm-entry{background:linear-gradient(90deg,#16a34a,#22c55e);border-color:#86efac;color:#fff;box-shadow:0 0 10px rgba(22,163,74,.35)}
+.sm-card.sm-buy .sm-step.sm-entry .sm-ico{background:#fff;color:#16a34a}
+.sm-card.sm-buy .sm-step.sm-entry b{color:#fff}
+.sm-card.sm-buy .sm-step.sm-sl{background:linear-gradient(90deg,#052e16,#14532d);border:1px solid #16a34a;color:#bbf7d0}
+.sm-card.sm-buy .sm-step.sm-sl .sm-ico{background:#22c55e;color:#052e16}
+.sm-card.sm-buy .sm-step.sm-sl b{color:#fff}
 .sm-note{font-size:11.5px;color:var(--mut);line-height:1.45;margin-top:7px;overflow-wrap:anywhere}
 .smart-best{padding:8px 4px;border-bottom:1px solid var(--line)}
 .smart-best .sb-h{font-size:12px;font-weight:900;letter-spacing:.8px}
@@ -5526,13 +5556,25 @@ function dtsSmartRender(A, box, tgt, st) {
       + (plan || '')
       + (detail ? '<div class="sm-note">' + detail + '</div>' : '') + '</div>';
   }
-  function lvl(lbl, val) {
-    return '<div class="sm-lvl"><span>' + lbl + '</span><b>' + val + '</b></div>';
+  /* Tangga harga: urutan baris = urutan harga di chart.
+     SELL: SL (atas) → ENTRY → TP1 → TP2 (bawah).
+     BUY: TP2 (atas) → TP1 → ENTRY → SL (bawah). */
+  function step(kind, ico, lbl, val, entry) {
+    var dist = (val != null && isFinite(val) && entry != null)
+      ? ((val - entry >= 0 ? '+' : '') + f2(val - entry)) : '';
+    return '<div class="sm-step sm-' + kind + '"><span class="sm-ico">' + ico + '</span>'
+      + '<span class="sm-lab">' + lbl + '</span><b>' + (val != null ? f2(val) : 'trail') + '</b>'
+      + '<span class="sm-dist">' + dist + '</span></div>';
   }
-  function plan(entry, sl, tp1, tp2) {
-    return '<div class="sm-plan">' + lvl('ENTRY', f2(entry)) + lvl('SL', f2(sl))
-      + lvl('TP1', tp1 != null ? f2(tp1) : 'trail')
-      + (tp2 !== undefined ? lvl('TP2', tp2 != null ? f2(tp2) : '—') : '') + '</div>';
+  function plan(dir, entry, sl, tp1, tp2) {
+    var sell = dir < 0;
+    var e = '<div class="sm-step sm-entry"><span class="sm-ico">' + (sell ? '▼' : '▲') + '</span>'
+      + '<span class="sm-lab">ENTRY ' + (sell ? 'SELL' : 'BUY') + '</span><b>' + f2(entry) + '</b>'
+      + '<span class="sm-dist">di sini</span></div>';
+    var s = step('sl', '✕', 'STOP LOSS', sl, entry);
+    var t1 = step('tp', '✓', 'TAKE PROFIT 1', tp1, entry);
+    var t2 = tp2 !== undefined ? step('tp', '✓', 'TAKE PROFIT 2', tp2, entry) : '';
+    return '<div class="sm-ladder">' + (sell ? s + e + t1 + t2 : t2 + t1 + e + s) + '</div>';
   }
   if (typeof INS !== 'undefined' && INS !== 'XAU_USD') {
     tgt.innerHTML = h + row('Smart', 'ANALIZE', 'Mesin Smart khusus XAUUSD.');
@@ -5588,7 +5630,7 @@ function dtsSmartRender(A, box, tgt, st) {
   else if (easySetup) eDet = det(easySetup, easyStatus, 'buy-stop persisten · SL awal 1,5×ATR5-D1 · trail 2,0×ATR5-D1 · BE 0,7/0,3 · pivot6/6 · RSI-SMA>48');
   else eDet = 'garis tutup ' + (et.trigger != null ? f2(et.trigger) : '—') + ' · belum ada setup M15';
   h += row('EasyTrendline Default M15', easyBadge, eDet,
-    easySetup ? plan(easySetup.entry, easySetup.sl, easySetup.tp) : '');
+    easySetup ? plan(1, easySetup.entry, easySetup.sl, easySetup.tp) : '');
   /* Kartu 3: M5 Break12+Bias dua arah (Dody 20 Des 2026 12:13) */
   var b12 = null;
   try { b12 = dtsSmartBreak12(st.m5, st.d1, now); } catch (e) {}
@@ -5606,7 +5648,7 @@ function dtsSmartRender(A, box, tgt, st) {
       + (b12.last ? ' · terakhir ' + (b12.last.dir > 0 ? 'BUY' : 'SELL') + ' ' + f2(b12.last.entry) + ' ' + b12.last.status + ' ' + dtsSmartWib(b12.last.bornT) : ' · belum ada sinyal');
   }
   h += row('M5 Break12+Bias EMA50', bBadge, bDet,
-    b12 && b12.ok && b12.pos ? plan(b12.pos.entry, b12.pos.sl, b12.pos.tp1, b12.pos.tp2) : '');
+    b12 && b12.ok && b12.pos ? plan(b12.pos.dir, b12.pos.entry, b12.pos.sl, b12.pos.tp1, b12.pos.tp2) : '');
   /* Kartu 4: Z-Score Re-entry M5 dua arah (Dody 20 Des 2026 12:18) */
   var zs = null;
   try { zs = dtsSmartZScore(st.m5, st.d1, now); } catch (e) {}
@@ -5624,7 +5666,7 @@ function dtsSmartRender(A, box, tgt, st) {
       + (zs.last ? ' · terakhir ' + (zs.last.dir > 0 ? 'BUY' : 'SELL') + ' ' + f2(zs.last.entry) + ' ' + zs.last.status + ' ' + dtsSmartWib(zs.last.bornT) : ' · belum ada sinyal');
   }
   h += row('Z-Score Re-entry M5+Bias', zBadge, zDet,
-    zs && zs.ok && zs.pos ? plan(zs.pos.entry, zs.pos.sl, zs.pos.tp1, zs.pos.tp2) : '');
+    zs && zs.ok && zs.pos ? plan(zs.pos.dir, zs.pos.entry, zs.pos.sl, zs.pos.tp1, zs.pos.tp2) : '');
   /* Kartu 5: Tyson Compression M5 dua arah (Dody 20 Des 2026 12:18) */
   var ty = null;
   try { ty = dtsSmartTyson(st.m5, st.d1, now); } catch (e) {}
@@ -5642,7 +5684,7 @@ function dtsSmartRender(A, box, tgt, st) {
       + (ty.last ? ' · terakhir ' + (ty.last.dir > 0 ? 'BUY' : 'SELL') + ' ' + f2(ty.last.entry) + ' ' + ty.last.status + ' ' + dtsSmartWib(ty.last.bornT) : ' · belum ada sinyal');
   }
   h += row('Tyson Compression M5+Bias', tBadge, tDet,
-    ty && ty.ok && ty.pos ? plan(ty.pos.entry, ty.pos.sl, ty.pos.tp1, ty.pos.tp2) : '');
+    ty && ty.ok && ty.pos ? plan(ty.pos.dir, ty.pos.entry, ty.pos.sl, ty.pos.tp1, ty.pos.tp2) : '');
   try {
     window.dtsSmartHeat = { buyAct: heroBadge === 'BUY' ? 1 : 0, sellAct: 0,
       buyWait: easySetup && easyStatus === 'MENUNGGU SENTUH' ? 1 : 0, sellWait: 0,
