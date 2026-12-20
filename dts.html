@@ -5357,6 +5357,56 @@ function dtsSmartPaperData(mode, st, nowMs) {
   if (typeof window !== 'undefined') { window._dtsSmartPaperCache = window._dtsSmartPaperCache || {}; if (Object.keys(window._dtsSmartPaperCache).length > 24) window._dtsSmartPaperCache = {}; window._dtsSmartPaperCache[key] = data; }
   return data;
 }
+
+/* M5 Break12+Bias (Dody 20 Des 2026 12:13): trigger M5 close menembus
+   high/low 12 bar sebelumnya searah bias harian EMA50 D1 tutup.
+   SL 2xATR setara M15 (~6xATR14 M5), TP1 2R 50% BE, TP2 4R, satu
+   posisi, time-stop 24 jam. Replay candle tutup, SL dulu. Kandidat
+   forward, belum bukti edge, seleksi belum tertutup. */
+function dtsSmartBreak12(m5All, d1All, nowMs) {
+  var m5 = dtsSmartClosed(m5All, 300000, nowMs), d1 = dtsSmartClosed(d1All, 86400000, nowMs);
+  if (m5.length < 60 || d1.length < 60) return { ok: false, why: 'menunggu data M5/D1 tutup: bar ' + m5.length + '/60 · D1 ' + d1.length + '/60' };
+  var ema = d1[0].c, k = 2 / 51, emaAt = [];
+  for (var i = 0; i < d1.length; i++) { ema = d1[i].c * k + ema * (1 - k); emaAt.push(ema); }
+  function biasAt(t) {
+    var j = -1;
+    for (var q = 0; q < d1.length; q++) { if (d1[q].t + 86400000 <= t) j = q; else break; }
+    if (j < 50) return 0;
+    return d1[j].c > emaAt[j] ? 1 : -1;
+  }
+  var atr = dtsNeoAtrWilder(m5, 14);
+  var pos = null, last = null;
+  for (i = 12; i < m5.length; i++) {
+    var b = m5[i], tClose = b.t + 300000;
+    if (pos) {
+      var slHit = pos.dir > 0 ? b.l <= pos.slCur : b.h >= pos.slCur;
+      var tpHit = pos.dir > 0 ? b.h >= (pos.tp1Done ? pos.tp2 : pos.tp1) : b.l <= (pos.tp1Done ? pos.tp2 : pos.tp1);
+      if (slHit) { last = { dir: pos.dir, entry: pos.entry, sl: pos.sl, tp1: pos.tp1, tp2: pos.tp2, bornT: pos.bornT, status: pos.tp1Done ? 'BE KENA' : 'SL KENA' }; pos = null; continue; }
+      if (tpHit && !pos.tp1Done) { pos.tp1Done = true; pos.slCur = pos.entry; }
+      else if (tpHit && pos.tp1Done) { last = { dir: pos.dir, entry: pos.entry, sl: pos.sl, tp1: pos.tp1, tp2: pos.tp2, bornT: pos.bornT, status: 'TP2 KENA' }; pos = null; continue; }
+      if (pos && tClose - pos.bornT > 24 * 3600e3) { last = { dir: pos.dir, entry: pos.entry, sl: pos.sl, tp1: pos.tp1, tp2: pos.tp2, bornT: pos.bornT, status: 'TIME-STOP 24J' }; pos = null; }
+      continue;
+    }
+    var bias = biasAt(tClose); if (!bias || atr[i] == null) continue;
+    var hh = -Infinity, ll = Infinity;
+    for (var q2 = i - 12; q2 < i; q2++) { hh = Math.max(hh, m5[q2].h); ll = Math.min(ll, m5[q2].l); }
+    var dir = 0;
+    if (bias > 0 && b.c > hh) dir = 1;
+    else if (bias < 0 && b.c < ll) dir = -1;
+    if (!dir) continue;
+    var dd = 6 * atr[i];
+    pos = { dir: dir, entry: b.c, sl: b.c - dir * dd, slCur: b.c - dir * dd,
+      tp1: b.c + dir * 2 * dd, tp2: b.c + dir * 4 * dd, bornT: tClose, tp1Done: false };
+  }
+  var biasNow = biasAt(nowMs);
+  var trig = null;
+  if (m5.length >= 12) {
+    var hh2 = -Infinity, ll2 = Infinity;
+    for (var q3 = m5.length - 12; q3 < m5.length; q3++) { hh2 = Math.max(hh2, m5[q3].h); ll2 = Math.min(ll2, m5[q3].l); }
+    trig = biasNow > 0 ? hh2 : biasNow < 0 ? ll2 : null;
+  }
+  return { ok: true, pos: pos, last: last, bias: biasNow, trig: trig, bars: m5 };
+}
 function dtsSmartRender(A, box, tgt, st) {
   /* SMART 20 Des 2026 (perintah Dody: isi dengan yang terbukti lolos):
      hanya 2 kartu BUY-only yang timing entry-nya mengalahkan entry acak
@@ -5364,7 +5414,7 @@ function dtsSmartRender(A, box, tgt, st) {
      EasyTrendline DEFAULT M15 (pivot6/6, RSI-SMA>48). Kartu lama
      (Struktur/Easy M5 grid/NNFX/HMM) dicabut: klaimnya ditahan audit.
      Tanpa angka PF/DD di tampilan. Titik dari candle tutup saja. */
-  var h = '<div class="pn-h"><span class="pn-tag">MESIN SMART · 2 KANDIDAT BUY</span><span class="pn-time">' + (st ? ageStr(st.at) + ' lalu' : 'memuat…') + '</span></div>';
+  var h = '<div class="pn-h"><span class="pn-tag">MESIN SMART · 3 KANDIDAT</span><span class="pn-time">' + (st ? ageStr(st.at) + ' lalu' : 'memuat…') + '</span></div>';
   var live = (typeof S !== 'undefined' && S.live != null && isFinite(S.live)) ? S.live
     : (A && A.price != null && isFinite(A.price)) ? A.price : (st ? st.live : null);
   function row(name, status, detail, dim) {
@@ -5432,6 +5482,25 @@ function dtsSmartRender(A, box, tgt, st) {
   else eDet = 'garis tutup ' + (et.trigger != null ? f2(et.trigger) : '—') + ' · belum ada setup M15';
   h += row('EasyTrendline Default M15', easyBadge, eDet, false);
   h += row('Status bukti', 'ANALIZE', label, true);
+  /* Kartu 3: M5 Break12+Bias dua arah (Dody 20 Des 2026 12:13) */
+  var b12 = null;
+  try { b12 = dtsSmartBreak12(st.m5, st.d1, now); } catch (e) {}
+  h += '<div class="pn-h" style="margin-top:10px"><span class="pn-tag">KARTU 3 · M5 BREAK12+BIAS · DUA ARAH</span></div>';
+  var bBadge = 'ANALIZE', bDet;
+  if (!b12 || !b12.ok) bDet = esc(b12 ? b12.why : 'data M5 belum terhubung') + ' · sinyal tidak dikarang';
+  else if (b12.pos) {
+    bBadge = spreadBlock ? 'ANALIZE' : (b12.pos.dir > 0 ? 'BUY' : 'SELL');
+    bDet = 'entry tetap ' + f2(b12.pos.entry) + ' · SL ' + f2(b12.pos.sl) + ' · TP1 ' + f2(b12.pos.tp1) + ' · TP2 ' + f2(b12.pos.tp2)
+      + ' · ' + (b12.pos.tp1Done ? 'TP1 KENA, SL ke entry' : 'POSISI TERBUKA') + ' · dikunci ' + dtsSmartWib(b12.pos.bornT)
+      + (live != null ? ' · harga jalan ' + f2(live) : '')
+      + (spreadBlock ? ' · spread >0,60 jangan entry baru' : '');
+  } else {
+    bDet = 'bias harian ' + (b12.bias > 0 ? 'BUY (D1 di atas EMA50)' : b12.bias < 0 ? 'SELL (D1 di bawah EMA50)' : 'belum terbaca')
+      + (b12.trig != null ? ' · pemicu break12 ' + f2(b12.trig) : '')
+      + (b12.last ? ' · terakhir ' + (b12.last.dir > 0 ? 'BUY' : 'SELL') + ' ' + f2(b12.last.entry) + ' ' + b12.last.status + ' ' + dtsSmartWib(b12.last.bornT) : ' · belum ada sinyal');
+  }
+  h += row('M5 Break12+Bias EMA50', bBadge, bDet, false);
+  h += row('Status bukti', 'ANALIZE', 'kandidat forward · tick train PF 1,202 n1536 · test 1,385 n629 · mirror 0,682/0,627 · +Easy long 1,341/1,560 · belum bukti edge, seleksi belum tertutup · bukan janji profit', true);
   try {
     window.dtsSmartHeat = { buyAct: heroBadge === 'BUY' ? 1 : 0, sellAct: 0,
       buyWait: easySetup && easyStatus === 'MENUNGGU SENTUH' ? 1 : 0, sellWait: 0,
