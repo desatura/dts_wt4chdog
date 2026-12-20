@@ -5407,6 +5407,93 @@ function dtsSmartBreak12(m5All, d1All, nowMs) {
   }
   return { ok: true, pos: pos, last: last, bias: biasNow, trig: trig, bars: m5 };
 }
+
+/* Mesin bersama kartu M5 dua arah (Z-Score/Tyson, Dody 20 Des 2026
+   12:18): bias harian EMA50 D1 tutup, SL 2xATR setara M15
+   (~6xATR14 M5), TP1 2R 50% BE, TP2 4R, satu posisi, time-stop
+   24 jam. Replay candle tutup, SL dulu. Trigger per kartu. */
+function dtsSmartM5BiasReplay(m5All, d1All, nowMs, trigger) {
+  var m5 = dtsSmartClosed(m5All, 300000, nowMs), d1 = dtsSmartClosed(d1All, 86400000, nowMs);
+  if (m5.length < 120 || d1.length < 60) return { ok: false, why: 'menunggu data M5/D1 tutup: bar ' + m5.length + '/120 · D1 ' + d1.length + '/60' };
+  var ema = d1[0].c, k = 2 / 51, emaAt = [];
+  for (var i = 0; i < d1.length; i++) { ema = d1[i].c * k + ema * (1 - k); emaAt.push(ema); }
+  function biasAt(t) {
+    var j = -1;
+    for (var q = 0; q < d1.length; q++) { if (d1[q].t + 86400000 <= t) j = q; else break; }
+    if (j < 50) return 0;
+    return d1[j].c > emaAt[j] ? 1 : -1;
+  }
+  var atr = dtsNeoAtrWilder(m5, 14);
+  var pos = null, last = null;
+  for (i = 60; i < m5.length; i++) {
+    var b = m5[i], tClose = b.t + 300000;
+    if (pos) {
+      var slHit = pos.dir > 0 ? b.l <= pos.slCur : b.h >= pos.slCur;
+      var tpHit = pos.dir > 0 ? b.h >= (pos.tp1Done ? pos.tp2 : pos.tp1) : b.l <= (pos.tp1Done ? pos.tp2 : pos.tp1);
+      if (slHit) { last = { dir: pos.dir, entry: pos.entry, sl: pos.sl, tp1: pos.tp1, tp2: pos.tp2, bornT: pos.bornT, status: pos.tp1Done ? 'BE KENA' : 'SL KENA' }; pos = null; continue; }
+      if (tpHit && !pos.tp1Done) { pos.tp1Done = true; pos.slCur = pos.entry; }
+      else if (tpHit && pos.tp1Done) { last = { dir: pos.dir, entry: pos.entry, sl: pos.sl, tp1: pos.tp1, tp2: pos.tp2, bornT: pos.bornT, status: 'TP2 KENA' }; pos = null; continue; }
+      if (pos && tClose - pos.bornT > 24 * 3600e3) { last = { dir: pos.dir, entry: pos.entry, sl: pos.sl, tp1: pos.tp1, tp2: pos.tp2, bornT: pos.bornT, status: 'TIME-STOP 24J' }; pos = null; }
+      continue;
+    }
+    var bias = biasAt(tClose); if (!bias || atr[i] == null) continue;
+    var dir = trigger(i, m5, bias, atr);
+    if (!dir) continue;
+    var dd = 6 * atr[i];
+    pos = { dir: dir, entry: b.c, sl: b.c - dir * dd, slCur: b.c - dir * dd,
+      tp1: b.c + dir * 2 * dd, tp2: b.c + dir * 4 * dd, bornT: tClose, tp1Done: false };
+  }
+  return { ok: true, pos: pos, last: last, bias: biasAt(nowMs), bars: m5 };
+}
+/* Kartu 4 Z-Score Re-entry M5: z=(close-SMA50)/SD50 KAUSAL, SMA/SD
+   dari 50 bar SEBELUMNYA saja (tanpa bar berjalan, tanpa masa depan).
+   Long bias naik dan z tutup balik dari <-2,5 ke >=-2,5; short
+   cermin dari >2,5 ke <=2,5. Kandidat forward, belum bukti edge. */
+function dtsSmartZScore(m5All, d1All, nowMs) {
+  var m5 = dtsSmartClosed(m5All, 300000, nowMs);
+  var z = [];
+  for (var i = 0; i < m5.length; i++) {
+    if (i < 50) { z.push(null); continue; }
+    var mu = 0, q;
+    for (q = i - 50; q < i; q++) mu += m5[q].c;
+    mu /= 50;
+    var v = 0;
+    for (q = i - 50; q < i; q++) v += (m5[q].c - mu) * (m5[q].c - mu);
+    var sd = Math.sqrt(v / 50);
+    z.push(sd > 0 ? (m5[i].c - mu) / sd : null);
+  }
+  var r = dtsSmartM5BiasReplay(m5All, d1All, nowMs, function (i, bars, bias) {
+    if (z[i] == null || z[i - 1] == null) return 0;
+    if (bias > 0 && z[i - 1] < -2.5 && z[i] >= -2.5) return 1;
+    if (bias < 0 && z[i - 1] > 2.5 && z[i] <= 2.5) return -1;
+    return 0;
+  });
+  r.zNow = z.length ? z[z.length - 1] : null;
+  return r;
+}
+/* Kartu 5 Tyson Compression M5: range 12 bar sebelumnya sempit
+   (<=6xATR14 M5), lalu bar lebar (>1,5xATR) close menembus
+   high/low 12 bar itu searah bias harian. Kandidat forward. */
+function dtsSmartTyson(m5All, d1All, nowMs) {
+  var r = dtsSmartM5BiasReplay(m5All, d1All, nowMs, function (i, bars, bias, atr) {
+    var hh = -Infinity, ll = Infinity;
+    for (var q = i - 12; q < i; q++) { hh = Math.max(hh, bars[q].h); ll = Math.min(ll, bars[q].l); }
+    if (hh - ll > 6 * atr[i]) return 0;
+    if ((bars[i].h - bars[i].l) <= 1.5 * atr[i]) return 0;
+    if (bias > 0 && bars[i].c > hh) return 1;
+    if (bias < 0 && bars[i].c < ll) return -1;
+    return 0;
+  });
+  var m5 = dtsSmartClosed(m5All, 300000, nowMs);
+  r.trig = null;
+  if (r.ok && m5.length >= 12) {
+    var hh2 = -Infinity, ll2 = Infinity;
+    for (var q2 = m5.length - 12; q2 < m5.length; q2++) { hh2 = Math.max(hh2, m5[q2].h); ll2 = Math.min(ll2, m5[q2].l); }
+    r.trig = r.bias > 0 ? hh2 : r.bias < 0 ? ll2 : null;
+    r.compRange = hh2 - ll2;
+  }
+  return r;
+}
 function dtsSmartRender(A, box, tgt, st) {
   /* SMART 20 Des 2026 (perintah Dody: isi dengan yang terbukti lolos):
      hanya 2 kartu BUY-only yang timing entry-nya mengalahkan entry acak
@@ -5414,7 +5501,7 @@ function dtsSmartRender(A, box, tgt, st) {
      EasyTrendline DEFAULT M15 (pivot6/6, RSI-SMA>48). Kartu lama
      (Struktur/Easy M5 grid/NNFX/HMM) dicabut: klaimnya ditahan audit.
      Tanpa angka PF/DD di tampilan. Titik dari candle tutup saja. */
-  var h = '<div class="pn-h"><span class="pn-tag">MESIN SMART · 3 KANDIDAT</span><span class="pn-time">' + (st ? ageStr(st.at) + ' lalu' : 'memuat…') + '</span></div>';
+  var h = '<div class="pn-h"><span class="pn-tag">MESIN SMART · 5 KANDIDAT</span><span class="pn-time">' + (st ? ageStr(st.at) + ' lalu' : 'memuat…') + '</span></div>';
   var live = (typeof S !== 'undefined' && S.live != null && isFinite(S.live)) ? S.live
     : (A && A.price != null && isFinite(A.price)) ? A.price : (st ? st.live : null);
   function row(name, status, detail, dim) {
@@ -5501,6 +5588,44 @@ function dtsSmartRender(A, box, tgt, st) {
   }
   h += row('M5 Break12+Bias EMA50', bBadge, bDet, false);
   h += row('Status bukti', 'ANALIZE', 'kandidat forward · tick train PF 1,202 n1536 · test 1,385 n629 · mirror 0,682/0,627 · +Easy long 1,341/1,560 · belum bukti edge, seleksi belum tertutup · bukan janji profit', true);
+  /* Kartu 4: Z-Score Re-entry M5 dua arah (Dody 20 Des 2026 12:18) */
+  var zs = null;
+  try { zs = dtsSmartZScore(st.m5, st.d1, now); } catch (e) {}
+  h += '<div class="pn-h" style="margin-top:10px"><span class="pn-tag">KARTU 4 · Z-SCORE RE-ENTRY M5 · DUA ARAH</span></div>';
+  var zBadge = 'ANALIZE', zDet;
+  if (!zs || !zs.ok) zDet = esc(zs ? zs.why : 'data M5 belum terhubung') + ' · sinyal tidak dikarang';
+  else if (zs.pos) {
+    zBadge = spreadBlock ? 'ANALIZE' : (zs.pos.dir > 0 ? 'BUY' : 'SELL');
+    zDet = 'entry tetap ' + f2(zs.pos.entry) + ' · SL ' + f2(zs.pos.sl) + ' · TP1 ' + f2(zs.pos.tp1) + ' · TP2 ' + f2(zs.pos.tp2)
+      + ' · ' + (zs.pos.tp1Done ? 'TP1 KENA, SL ke entry' : 'POSISI TERBUKA') + ' · dikunci ' + dtsSmartWib(zs.pos.bornT)
+      + (live != null ? ' · harga jalan ' + f2(live) : '')
+      + (spreadBlock ? ' · spread >0,60 jangan entry baru' : '');
+  } else {
+    zDet = 'bias harian ' + (zs.bias > 0 ? 'BUY (D1 di atas EMA50)' : zs.bias < 0 ? 'SELL (D1 di bawah EMA50)' : 'belum terbaca')
+      + (zs.zNow != null ? ' · z sekarang ' + f2(zs.zNow) + ' · pemicu tutup balik ' + (zs.bias > 0 ? 'dari <-2,5' : zs.bias < 0 ? 'dari >2,5' : '±2,5') : '')
+      + (zs.last ? ' · terakhir ' + (zs.last.dir > 0 ? 'BUY' : 'SELL') + ' ' + f2(zs.last.entry) + ' ' + zs.last.status + ' ' + dtsSmartWib(zs.last.bornT) : ' · belum ada sinyal');
+  }
+  h += row('Z-Score Re-entry M5+Bias', zBadge, zDet, false);
+  h += row('Status bukti', 'ANALIZE', 'kandidat forward · tick kausal train PF 1,159 n1211 · test 1,333 n341 · long 1,252 short 1,210 · belum bukti edge · bukan janji profit', true);
+  /* Kartu 5: Tyson Compression M5 dua arah (Dody 20 Des 2026 12:18) */
+  var ty = null;
+  try { ty = dtsSmartTyson(st.m5, st.d1, now); } catch (e) {}
+  h += '<div class="pn-h" style="margin-top:10px"><span class="pn-tag">KARTU 5 · TYSON COMPRESSION M5 · DUA ARAH</span></div>';
+  var tBadge = 'ANALIZE', tDet;
+  if (!ty || !ty.ok) tDet = esc(ty ? ty.why : 'data M5 belum terhubung') + ' · sinyal tidak dikarang';
+  else if (ty.pos) {
+    tBadge = spreadBlock ? 'ANALIZE' : (ty.pos.dir > 0 ? 'BUY' : 'SELL');
+    tDet = 'entry tetap ' + f2(ty.pos.entry) + ' · SL ' + f2(ty.pos.sl) + ' · TP1 ' + f2(ty.pos.tp1) + ' · TP2 ' + f2(ty.pos.tp2)
+      + ' · ' + (ty.pos.tp1Done ? 'TP1 KENA, SL ke entry' : 'POSISI TERBUKA') + ' · dikunci ' + dtsSmartWib(ty.pos.bornT)
+      + (live != null ? ' · harga jalan ' + f2(live) : '')
+      + (spreadBlock ? ' · spread >0,60 jangan entry baru' : '');
+  } else {
+    tDet = 'bias harian ' + (ty.bias > 0 ? 'BUY (D1 di atas EMA50)' : ty.bias < 0 ? 'SELL (D1 di bawah EMA50)' : 'belum terbaca')
+      + (ty.trig != null ? ' · pemicu break kompresi ' + f2(ty.trig) + ' · range12 ' + f2(ty.compRange) : '')
+      + (ty.last ? ' · terakhir ' + (ty.last.dir > 0 ? 'BUY' : 'SELL') + ' ' + f2(ty.last.entry) + ' ' + ty.last.status + ' ' + dtsSmartWib(ty.last.bornT) : ' · belum ada sinyal');
+  }
+  h += row('Tyson Compression M5+Bias', tBadge, tDet, false);
+  h += row('Status bukti', 'ANALIZE', 'kandidat forward · tick train PF 1,148 n1387 · test 1,370 n454 · belum bukti edge · bukan janji profit', true);
   try {
     window.dtsSmartHeat = { buyAct: heroBadge === 'BUY' ? 1 : 0, sellAct: 0,
       buyWait: easySetup && easyStatus === 'MENUNGGU SENTUH' ? 1 : 0, sellWait: 0,
