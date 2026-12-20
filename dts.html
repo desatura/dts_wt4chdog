@@ -4425,17 +4425,22 @@ var dtsNeoFetchAt = 0, dtsNeoFetching = false;
 function dtsNeoMaybeFetch(force) {
   if (!dtsNeoIs() && !(typeof dtsHmIndNeedNeo === 'function' && dtsHmIndNeedNeo())
     && !(typeof window !== 'undefined' && (['STRUKTUR','ETM5','NNFX','ETHMM'].indexOf(window._dtsPtMode) >= 0 || window._dtsPtSmartSummary))) return; /* heatmap toggle Donchian/ET di skin lain ikut memicu fetch mesin yang sama */
-  if (typeof INS !== 'undefined' && INS !== 'XAU_USD' && INS !== 'BTC_USD') return;
+  if (typeof INS !== 'undefined' && INS !== 'XAU_USD' && INS !== 'BTC_USD' && INS !== 'EUR_USD') return;
   if (dtsNeoFetching) return;
   if (!force && Date.now() - dtsNeoFetchAt < 5 * 60e3 && typeof window !== 'undefined' && window.dtsNeoState && window.dtsNeoState.ins === INS) return;
   dtsNeoFetching = true; dtsNeoFetchAt = Date.now();
   (async function () {
     var st = { at: Date.now(), ins: (typeof INS !== 'undefined' ? INS : 'XAU_USD'), src: '', don: null, mom: null, dxy: null, et: null, err: '' };
     try {
+      var eur = st.ins === 'EUR_USD';
       var res = await Promise.all([
-        dtsNeoXauLong('M15', 1500).catch(function () { return null; }), dtsNeoXauLong('H4', 400).catch(function () { return null; }), dtsNeoXauLong('D', 1000).catch(function () { return null; }),
-        (st.ins === 'BTC_USD' ? Promise.resolve({ dxy: null, src: 'basket khusus XAU' }) : dtsNeoBasketFetch().catch(function (e) { return { dxy: null, src: 'basket gagal: ' + e.message }; })),
-        (st.ins === 'XAU_USD' ? dtsNeoXauLong('M5', 3000).catch(function () { return null; }) : Promise.resolve(null)),
+        eur ? Promise.resolve(null) : dtsNeoXauLong('M15', 1500).catch(function () { return null; }),
+        eur ? Promise.resolve(null) : dtsNeoXauLong('H4', 400).catch(function () { return null; }),
+        eur ? dtsNeoWorkerCandles('EUR_USD', 'D', 400).then(function (b) { return { bars: b, src: 'Worker OANDA EUR D1' }; }).catch(function () { return null; })
+            : dtsNeoXauLong('D', 1000).catch(function () { return null; }),
+        (st.ins === 'BTC_USD' || eur ? Promise.resolve({ dxy: null, src: 'basket khusus XAU' }) : dtsNeoBasketFetch().catch(function (e) { return { dxy: null, src: 'basket gagal: ' + e.message }; })),
+        eur ? dtsNeoWorkerCandles('EUR_USD', 'M5', 3000).then(function (b) { return { bars: b, src: 'Worker OANDA EUR M5' }; }).catch(function () { return null; })
+            : (st.ins === 'XAU_USD' ? dtsNeoXauLong('M5', 3000).catch(function () { return null; }) : Promise.resolve(null)),
         (st.ins === 'XAU_USD' ? dtsNeoXauLong('H1', 1000).catch(function () { return null; }) : Promise.resolve(null)),
         (st.ins === 'XAU_USD' ? dtsNeoWorkerCandles('XAG_USD', 'M15', 600).then(function (b) { return { bars: b, src: 'Worker OANDA' }; }).catch(function () { return dtsNeoYahooSeries('SI=F').then(function (b) { return { bars: b, src: 'Yahoo SI=F' }; }).catch(function () { return null; }); }) : Promise.resolve(null))
       ]);
@@ -4444,9 +4449,9 @@ function dtsNeoMaybeFetch(force) {
       st.don = (res[1] && res[2]) ? dtsNeoDonchian(res[1].bars, res[2].bars, live) : null;
       st.mom = (st.ins === 'XAU_USD' && res[2]) ? dtsNeoMomentum(res[2].bars, live) : null;
       st.et = (res[0] && res[2]) ? dtsNeoET(res[0].bars, res[2].bars, live) : null;
-      st.m15 = (st.ins === 'XAU_USD' && res[0]) ? res[0].bars : null;
+      st.m15 = (st.ins === 'XAU_USD' && res[0]) ? res[0].bars : null; /* EUR: m5+d1 saja */
       st.h4 = res[1] ? res[1].bars : null; st.d1 = res[2] ? res[2].bars : null; st.live = live;
-      if (!res[0] || !res[1] || !res[2]) st.err = 'sebagian TF gagal dimuat, mencoba lagi';
+      if (eur ? (!res[2] || !res[4]) : (!res[0] || !res[1] || !res[2])) st.err = 'sebagian TF gagal dimuat, mencoba lagi';
       st.m5 = res[4] ? res[4].bars : null; st.h1 = res[5] ? res[5].bars : null; /* Goto/Lynx/Quantum XAU saja */
       st.xag = res[6] ? res[6].bars : null; st.xagSrc = res[6] ? res[6].src : ''; /* Silver Momentum XAU saja */
       var h1 = (typeof S !== 'undefined' && S.candles && S.candles.H1) ? S.candles.H1.asc : null;
@@ -5539,6 +5544,66 @@ function dtsSmartTyson(m5All, d1All, nowMs) {
   }
   return r;
 }
+/* Kartu khusus EURUSD nearC M5 (Dody 20 Des 2026 21:19): definisi beku
+   lane2, verifikasi tick Dukascopy 2021-2026 PF train 1,412 test 1,224.
+   Hanya rezim dekat EMA50 D1 (<1,5xATR14 D1), bias close D1 kemarin vs
+   EMA50 D1, trigger z-score20 M5 berbalik dari ekstrem (bias naik:
+   z kemarin <-2 lalu z naik; bias turun cermin), SL 10xATR14 M5,
+   TP1 2R tutup 50% SL ke entry, TP2 4R, time-stop 3 hari, satu posisi.
+   Replay candle tutup, SL dulu, entry close bar sinyal. */
+function dtsSmartEurNearC(m5All, d1All, nowMs) {
+  var m5 = dtsSmartClosed(m5All, 300000, nowMs), d1 = dtsSmartClosed(d1All, 86400000, nowMs);
+  if (m5.length < 120 || d1.length < 70) return { ok: false, why: 'menunggu data EUR M5/D1 tutup: bar ' + m5.length + '/120 · D1 ' + d1.length + '/70' };
+  var ema = d1[0].c, k = 2 / 51, emaAt = [];
+  for (var i = 0; i < d1.length; i++) { ema = d1[i].c * k + ema * (1 - k); emaAt.push(ema); }
+  var atrD1 = dtsNeoAtrWilder(d1, 14);
+  function dayAt(t) {
+    var j = -1;
+    for (var q = 0; q < d1.length; q++) { if (d1[q].t + 86400000 <= t) j = q; else break; }
+    if (j < 60 || atrD1[j] == null) return null;
+    return { bias: d1[j].c > emaAt[j] ? 1 : -1,
+      near: Math.abs(d1[j].c - emaAt[j]) < 1.5 * atrD1[j],
+      distAtr: Math.abs(d1[j].c - emaAt[j]) / atrD1[j] };
+  }
+  var z = [];
+  for (i = 0; i < m5.length; i++) {
+    if (i < 19) { z.push(null); continue; }
+    var mu = 0, q2;
+    for (q2 = i - 19; q2 <= i; q2++) mu += m5[q2].c;
+    mu /= 20;
+    var v = 0;
+    for (q2 = i - 19; q2 <= i; q2++) v += (m5[q2].c - mu) * (m5[q2].c - mu);
+    var sd = Math.sqrt(v / 20);
+    z.push(sd > 0 ? (m5[i].c - mu) / sd : null);
+  }
+  var atr = dtsNeoAtrWilder(m5, 14);
+  var pos = null, last = null;
+  for (i = 60; i < m5.length; i++) {
+    var b = m5[i], tClose = b.t + 300000;
+    if (pos) {
+      var slHit = pos.dir > 0 ? b.l <= pos.slCur : b.h >= pos.slCur;
+      var tpHit = pos.dir > 0 ? b.h >= (pos.tp1Done ? pos.tp2 : pos.tp1) : b.l <= (pos.tp1Done ? pos.tp2 : pos.tp1);
+      if (slHit) { last = { dir: pos.dir, entry: pos.entry, sl: pos.sl, tp1: pos.tp1, tp2: pos.tp2, bornT: pos.bornT, status: pos.tp1Done ? 'BE KENA' : 'SL KENA' }; pos = null; continue; }
+      if (tpHit && !pos.tp1Done) { pos.tp1Done = true; pos.slCur = pos.entry; }
+      else if (tpHit && pos.tp1Done) { last = { dir: pos.dir, entry: pos.entry, sl: pos.sl, tp1: pos.tp1, tp2: pos.tp2, bornT: pos.bornT, status: 'TP2 KENA' }; pos = null; continue; }
+      if (pos && tClose - pos.bornT > 3 * 86400e3) { last = { dir: pos.dir, entry: pos.entry, sl: pos.sl, tp1: pos.tp1, tp2: pos.tp2, bornT: pos.bornT, status: 'TIME-STOP 3H' }; pos = null; }
+      continue;
+    }
+    var day = dayAt(tClose);
+    if (!day || !day.near || atr[i] == null || z[i] == null || z[i - 1] == null) continue;
+    var dir = 0;
+    if (day.bias > 0 && z[i - 1] < -2 && z[i] > z[i - 1]) dir = 1;
+    else if (day.bias < 0 && z[i - 1] > 2 && z[i] < z[i - 1]) dir = -1;
+    if (!dir) continue;
+    var dd = 10 * atr[i];
+    pos = { dir: dir, entry: b.c, sl: b.c - dir * dd, slCur: b.c - dir * dd,
+      tp1: b.c + dir * 2 * dd, tp2: b.c + dir * 4 * dd, bornT: tClose, tp1Done: false };
+  }
+  var dayNow = dayAt(nowMs);
+  return { ok: true, pos: pos, last: last, bias: dayNow ? dayNow.bias : 0,
+    near: dayNow ? dayNow.near : false, distAtr: dayNow ? dayNow.distAtr : null,
+    zNow: z.length ? z[z.length - 1] : null, bars: m5 };
+}
 function dtsSmartRender(A, box, tgt, st) {
   /* SMART 20 Des 2026 (perintah Dody: isi dengan yang terbukti lolos):
      hanya 2 kartu BUY-only yang timing entry-nya mengalahkan entry acak
@@ -5576,8 +5641,40 @@ function dtsSmartRender(A, box, tgt, st) {
     var t2 = tp2 !== undefined ? step('tp', '✓', 'TAKE PROFIT 2', tp2, entry) : '';
     return '<div class="sm-ladder">' + (sell ? s + e + t1 + t2 : t2 + t1 + e + s) + '</div>';
   }
+  if (typeof INS !== 'undefined' && INS === 'EUR_USD') {
+    /* Smart khusus EUR (Dody 20 Des 2026 21:19): satu kartu nearC,
+       selalu tampil supaya status rezim/z terbaca walau belum entry. */
+    var eh = '<div class="pn-h"><span class="pn-tag">MESIN SMART · EURUSD</span><span class="pn-time">' + (st ? ageStr(st.at) + ' lalu' : 'memuat…') + '</span></div>';
+    if (!st || (st.ins && st.ins !== INS)) {
+      tgt.innerHTML = eh + '<div class="neo-master">Memuat data candle EUR…</div>';
+      box._neoKey = tgt.innerHTML; return;
+    }
+    var eu = null;
+    try { eu = dtsSmartEurNearC(st.m5, st.d1, Date.now()); } catch (e) {}
+    var eBadge = 'ANALIZE', eDet;
+    if (!eu || !eu.ok) eDet = esc(eu ? eu.why : 'data EUR M5 belum terhubung') + ' · sinyal tidak dikarang';
+    else if (eu.pos) {
+      eBadge = eu.pos.dir > 0 ? 'BUY' : 'SELL';
+      eDet = (eu.pos.tp1Done ? 'TP1 KENA, SL ke entry' : 'POSISI TERBUKA') + ' · dikunci ' + dtsSmartWib(eu.pos.bornT)
+        + (live != null ? ' · harga jalan ' + f2(live) : '') + ' · SL 10×ATR M5 · TP1 2R · TP2 4R · time-stop 3 hari';
+    } else {
+      eDet = 'bias harian ' + (eu.bias > 0 ? 'BUY (D1 di atas EMA50)' : eu.bias < 0 ? 'SELL (D1 di bawah EMA50)' : 'belum terbaca')
+        + ' · rezim ' + (eu.near ? 'DEKAT EMA50 (' + f2(eu.distAtr, 2) + '×ATR D1, syarat <1,5)' : 'JAUH dari EMA50 (' + f2(eu.distAtr, 2) + '×ATR D1) — mesin diam')
+        + (eu.zNow != null ? ' · z20 sekarang ' + f2(eu.zNow, 2) + ' · pemicu z berbalik dari ' + (eu.bias > 0 ? '<-2' : '>2') : '')
+        + (eu.last ? ' · terakhir ' + (eu.last.dir > 0 ? 'BUY' : 'SELL') + ' ' + f2(eu.last.entry) + ' ' + eu.last.status + ' ' + dtsSmartWib(eu.last.bornT) : ' · belum ada sinyal');
+    }
+    var eCls = eBadge === 'BUY' ? 'buy' : eBadge === 'SELL' ? 'sell' : 'wait';
+    eh += '<div class="smart-hero"><span class="sh-badge ' + eCls + '">' + (eBadge === 'ANALIZE' ? 'TUNGGU' : eBadge) + '</span>'
+      + '<div class="sh-live"><div class="sh-px">' + (live != null ? f2(live) : '—') + '</div>'
+      + '<div class="sh-sub">harga jalan · EURUSD nearC M5</div></div></div>';
+    eh += '<div class="pn-h" style="margin-top:8px"><span class="pn-tag">KARTU 1 · EURUSD NEARC M5 · DUA ARAH</span></div>';
+    eh += row('EURUSD nearC M5+Bias', eBadge, eDet,
+      eu && eu.ok && eu.pos ? plan(eu.pos.dir, eu.pos.entry, eu.pos.sl, eu.pos.tp1, eu.pos.tp2) : '');
+    if (box._neoKey !== eh) { tgt.innerHTML = eh; box._neoKey = eh; }
+    return;
+  }
   if (typeof INS !== 'undefined' && INS !== 'XAU_USD') {
-    tgt.innerHTML = h + '<div class="neo-master">Belum ada entry · mesin Smart khusus XAUUSD.</div>';
+    tgt.innerHTML = h + '<div class="neo-master">Belum ada entry · mesin Smart khusus XAUUSD dan EURUSD.</div>';
     box._neoKey = tgt.innerHTML; return;
   }
   if (!st || (st.ins && typeof INS !== 'undefined' && st.ins !== INS)) {
