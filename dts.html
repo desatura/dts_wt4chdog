@@ -5619,6 +5619,29 @@ function dtsSmartEurNearC(m5All, d1All, nowMs) {
     near: dayNow ? dayNow.near : false, distAtr: dayNow ? dayNow.distAtr : null,
     zNow: z.length ? z[z.length - 1] : null, bars: m5 };
 }
+/* Entry tetap di harga lahirnya (Dody 21 Des 2026): entry/SL/TP
+   TIDAK ikut harga jalan. Harga jalan hanya dicek menembus SL/TP
+   di tengah candle: tembus = kena saat itu juga, tidak menunggu
+   candle tutup. */
+function dtsSmartLiveExit(r, live) {
+  if (!r || !r.ok || !r.pos || live == null || !isFinite(live)) return r;
+  var p = r.pos;
+  var slHit = p.dir > 0 ? live <= p.slCur : live >= p.slCur;
+  if (slHit) {
+    r.last = { dir: p.dir, entry: p.entry, sl: p.sl, tp1: p.tp1, tp2: p.tp2,
+      bornT: p.bornT, status: p.tp1Done ? 'BE KENA' : 'SL KENA' };
+    r.pos = null; return r;
+  }
+  var tpHit = p.dir > 0 ? live >= (p.tp1Done ? p.tp2 : p.tp1)
+                        : live <= (p.tp1Done ? p.tp2 : p.tp1);
+  if (tpHit && !p.tp1Done) { p.tp1Done = true; p.slCur = p.entry; }
+  else if (tpHit && p.tp1Done) {
+    r.last = { dir: p.dir, entry: p.entry, sl: p.sl, tp1: p.tp1, tp2: p.tp2,
+      bornT: p.bornT, status: 'TP2 KENA' };
+    r.pos = null;
+  }
+  return r;
+}
 function dtsSmartRender(A, box, tgt, st) {
   /* SMART 20 Des 2026 (perintah Dody: isi dengan yang terbukti lolos):
      hanya 2 kartu BUY-only yang timing entry-nya mengalahkan entry acak
@@ -5742,7 +5765,7 @@ function dtsSmartRender(A, box, tgt, st) {
     easySetup ? plan(1, easySetup.entry, easySetup.sl, easySetup.tp) : '') });
   /* Kartu 3: M5 Break12+Bias dua arah (Dody 20 Des 2026 12:13) */
   var b12 = null;
-  try { b12 = dtsSmartBreak12(st.m5, st.d1, now); } catch (e) {}
+  try { b12 = dtsSmartLiveExit(dtsSmartBreak12(st.m5, st.d1, now), live); } catch (e) {}
   var bBadge = 'ANALIZE', bDet;
   if (!b12 || !b12.ok) bDet = esc(b12 ? b12.why : 'data M5 belum terhubung') + ' · sinyal tidak dikarang';
   else if (b12.pos) {
@@ -5760,7 +5783,7 @@ function dtsSmartRender(A, box, tgt, st) {
     b12 && b12.ok && b12.pos ? plan(b12.pos.dir, b12.pos.entry, b12.pos.sl, b12.pos.tp1, b12.pos.tp2) : '') });
   /* Kartu 4: Z-Score Re-entry M5 dua arah (Dody 20 Des 2026 12:18) */
   var zs = null;
-  try { zs = dtsSmartZScore(st.m5, st.d1, now); } catch (e) {}
+  try { zs = dtsSmartLiveExit(dtsSmartZScore(st.m5, st.d1, now), live); } catch (e) {}
   var zBadge = 'ANALIZE', zDet;
   if (!zs || !zs.ok) zDet = esc(zs ? zs.why : 'data M5 belum terhubung') + ' · sinyal tidak dikarang';
   else if (zs.pos) {
@@ -5778,7 +5801,7 @@ function dtsSmartRender(A, box, tgt, st) {
     zs && zs.ok && zs.pos ? plan(zs.pos.dir, zs.pos.entry, zs.pos.sl, zs.pos.tp1, zs.pos.tp2) : '') });
   /* Kartu 5: Tyson Compression M5 dua arah (Dody 20 Des 2026 12:18) */
   var ty = null;
-  try { ty = dtsSmartTyson(st.m5, st.d1, now); } catch (e) {}
+  try { ty = dtsSmartLiveExit(dtsSmartTyson(st.m5, st.d1, now), live); } catch (e) {}
   var tBadge = 'ANALIZE', tDet;
   if (!ty || !ty.ok) tDet = esc(ty ? ty.why : 'data M5 belum terhubung') + ' · sinyal tidak dikarang';
   else if (ty.pos) {
