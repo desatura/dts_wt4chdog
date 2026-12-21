@@ -5689,6 +5689,57 @@ function dtsSmartLockPos(name, r, live, nowMs) {
   if (r.pos) save(r.pos);
   return r;
 }
+
+/* Limit Wall/VWAP (Dody 21 Des 2026 19:12, dari daemon Syarifah):
+   SELL bila ask wall di atas harga + harga di bawah VWAP + M5 tutup
+   merah + bias D1 bear; BUY cermin. Entry limit di harga lahir sinyal
+   (bukan market sesudah candle tutup yang sudah lari), SL 1xATR M5,
+   TP 2xATR (RR 2,00), valid 60 detik, batas slippage POC-+1,5ATR.
+   Level Swiftedge disinkron offset live ke harga MT5. Kunci 60 detik
+   di localStorage supaya entry tidak lari tiap render. */
+function dtsSmartWallLimit(st, live, nowMs) {
+  var sw = (typeof dtsSwiftCurrent === 'function') ? dtsSwiftCurrent() : null;
+  if (!sw || !(sw.price > 0) || !(sw.bidWall > 0) || !(sw.askWall > 0) || !(sw.vwap > 0) || !(sw.poc > 0)) return null;
+  if (nowMs - sw.updated > 300000) return null;
+  var m5 = dtsSmartClosed(st.m5, 300000, nowMs), d1 = dtsSmartClosed(st.d1, 86400000, nowMs);
+  if (m5.length < 30 || d1.length < 55) return null;
+  var atrArr = dtsNeoAtrWilder(m5, 14), atr = atrArr[atrArr.length - 1];
+  if (!(atr > 0)) return null;
+  var last = m5[m5.length - 1], green = last.c > last.o;
+  var ema = d1[0].c, k = 2 / 51;
+  for (var i = 0; i < d1.length; i++) ema = d1[i].c * k + ema * (1 - k);
+  var bias = d1[d1.length - 1].c > ema ? 1 : -1;
+  var gains = 0, losses = 0;
+  for (var j = m5.length - 14; j < m5.length; j++) {
+    var ch = m5[j].c - m5[j - 1].c;
+    if (ch > 0) gains += ch; else losses -= ch;
+  }
+  var rsi = losses > 0 ? 100 - 100 / (1 + (gains / 14) / (losses / 14)) : 100;
+  var off = (live != null && isFinite(live)) ? live - sw.price : 0;
+  var px = sw.price + off, bidW = sw.bidWall + off, askW = sw.askWall + off;
+  var poc = sw.poc + off, vwap = sw.vwap + off;
+  var dir = 0;
+  if (bias < 0 && askW > px && px < vwap && !green) dir = -1;
+  else if (bias > 0 && bidW < px && px > vwap && green) dir = 1;
+  var key = 'dtsSmartWallLimitV1', lock = null;
+  try { lock = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+  if (lock && lock.bornT && nowMs - lock.bornT <= 60000 && lock.dir === dir && dir !== 0) {
+    lock.atr = atr; lock.rsi = rsi; lock.bidW = bidW; lock.askW = askW;
+    lock.poc = poc; lock.vwap = vwap; lock.px = px;
+    return lock;
+  }
+  try { localStorage.removeItem(key); } catch (e) {}
+  if (!dir) return null;
+  var entry = px;
+  var maxPx = dir < 0 ? poc - 1.5 * atr : poc + 1.5 * atr;
+  if (dir < 0 && entry < maxPx) return null;
+  if (dir > 0 && entry > maxPx) return null;
+  var sig = { dir: dir, entry: entry, sl: entry - dir * atr, tp: entry + dir * 2 * atr,
+    bornT: nowMs, atr: atr, rsi: rsi, bidW: bidW, askW: askW, poc: poc, vwap: vwap,
+    px: px, maxPx: maxPx, bias: bias };
+  try { localStorage.setItem(key, JSON.stringify(sig)); } catch (e) {}
+  return sig;
+}
 function dtsSmartRender(A, box, tgt, st) {
   /* SMART 20 Des 2026 (perintah Dody: isi dengan yang terbukti lolos):
      hanya 2 kartu BUY-only yang timing entry-nya mengalahkan entry acak
@@ -5696,7 +5747,7 @@ function dtsSmartRender(A, box, tgt, st) {
      EasyTrendline DEFAULT M15 (pivot6/6, RSI-SMA>48). Kartu lama
      (Struktur/Easy M5 grid/NNFX/HMM) dicabut: klaimnya ditahan audit.
      Tanpa angka PF/DD di tampilan. Titik dari candle tutup saja. */
-  var h = '<div class="pn-h"><span class="pn-tag">MESIN SMART · 5 KANDIDAT</span><span class="pn-time">' + (st ? ageStr(st.at) + ' lalu' : 'memuat…') + '</span></div>';
+  var h = '<div class="pn-h"><span class="pn-tag">MESIN SMART · 6 KANDIDAT</span><span class="pn-time">' + (st ? ageStr(st.at) + ' lalu' : 'memuat…') + '</span></div>';
   var live = (typeof S !== 'undefined' && S.live != null && isFinite(S.live)) ? S.live
     : (A && A.price != null && isFinite(A.price)) ? A.price : (st ? st.live : null);
   function row(name, status, detail, plan) {
@@ -5864,6 +5915,23 @@ function dtsSmartRender(A, box, tgt, st) {
   smCards.push({ rank: 2, badge: tBadge, tag: 'TYSON COMPRESSION M5 · DUA ARAH',
     html: row('Tyson Compression M5+Bias', tBadge, tDet,
     ty && ty.ok && ty.pos ? plan(ty.pos.dir, ty.pos.entry, ty.pos.sl, ty.pos.tp1, ty.pos.tp2) : '') });
+
+  /* Kartu Limit Wall/VWAP (Dody 21 Des 2026 19:12): paling atas,
+     limit lahir sebelum harga lari, valid 60 detik. */
+  var wl = null;
+  try { wl = dtsSmartWallLimit(st, live, now); } catch (e) {}
+  if (wl && !spreadBlock) {
+    var wBadge = wl.dir > 0 ? 'BUY' : 'SELL';
+    var wSisa = Math.max(0, Math.round((60000 - (now - wl.bornT)) / 1000));
+    var wDet = 'LIMIT valid ' + wSisa + ' detik · ' + (wl.dir < 0 ? 'jangan entry di bawah ' : 'jangan entry di atas ') + f2(wl.maxPx)
+      + ' · tembok beli ' + f2(wl.bidW) + ' · tembok jual ' + f2(wl.askW)
+      + ' · POC ' + f2(wl.poc) + ' · VWAP ' + f2(wl.vwap)
+      + ' · ATR M5 ' + f2(wl.atr) + ' · RSI ' + f2(wl.rsi, 1)
+      + ' · bias D1 ' + (wl.bias > 0 ? 'BUY' : 'SELL') + ' · RR 2,00';
+    smCards.push({ rank: 0, badge: wBadge, tag: 'LIMIT WALL/VWAP · 60 DETIK',
+      html: row('Limit Wall/VWAP Swiftedge', wBadge, wDet,
+      plan(wl.dir, wl.entry, wl.sl, wl.tp)) });
+  }
   /* Koreksi Dody 20 Des 2026 13:19: kartu non-entry tidak ditampilkan.
      Yang tampil hanya entry aktif, terkuat paling atas. */
   smCards = smCards.filter(function (c) { return c.badge !== 'ANALIZE'; });
