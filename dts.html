@@ -371,6 +371,13 @@ img,svg{-webkit-user-drag:none;user-drag:none}
 .sm-card .neo-badge{font-size:12px;padding:3px 12px}
 .sm-card.sm-buy .neo-badge{background:#16a34a;color:#fff;border-color:#22c55e}
 .sm-card.sm-sell .neo-badge{background:#dc2626;color:#fff;border-color:#ef4444}
+/* Status entry Smart M5 (Dody 22 Des 2026 06:14): WAIT / EXE NOW / RUNNING */
+.sm-state{display:inline-block;margin-top:6px;font-size:11px;font-weight:900;letter-spacing:.8px;padding:3px 11px;border-radius:999px;border:1px solid;font-variant-numeric:tabular-nums}
+.sm-state.wait{color:#f59e0b;border-color:rgba(245,158,11,.65);background:rgba(245,158,11,.14)}
+.sm-state.exe.buy{color:#fff;border-color:#22c55e;background:#16a34a}
+.sm-state.exe.sell{color:#fff;border-color:#ef4444;background:#dc2626}
+.sm-state.running.buy{color:#22c55e;border-color:rgba(34,197,94,.7);background:rgba(34,197,94,.12)}
+.sm-state.running.sell{color:#ef4444;border-color:rgba(239,68,68,.7);background:rgba(239,68,68,.12)}
 /* Tangga harga (Dody 20 Des 2026 13:07, koreksi warna 13:09):
    urutan atas-ke-bawah = urutan harga: SELL SL>ENTRY>TP, BUY TP>ENTRY>SL.
    Satu keluarga warna per kartu, ukuran sedang nyaman:
@@ -5826,10 +5833,11 @@ function dtsSmartRender(A, box, tgt, st) {
   var h = '<div class="pn-h"><span class="pn-tag">MESIN SMART · 6 KANDIDAT</span><span class="pn-time">' + (st ? ageStr(st.at) + ' lalu' : 'memuat…') + '</span></div>';
   var live = (typeof S !== 'undefined' && S.live != null && isFinite(S.live)) ? S.live
     : (A && A.price != null && isFinite(A.price)) ? A.price : (st ? st.live : null);
-  function row(name, status, detail, plan) {
+  function row(name, status, detail, plan, stateHtml) {
     var cls = status === 'BUY' ? 'buy' : status === 'SELL' ? 'sell' : 'wait';
     return '<div class="neo-row sm-card sm-' + cls + '"><div class="neo-top"><span class="neo-name">' + esc(name) + '</span>'
       + '<span class="neo-badge ' + cls + '">' + status + '</span></div>'
+      + (stateHtml ? '<div>' + stateHtml + '</div>' : '')
       + (plan || '')
       + (detail ? '<div class="sm-note">' + detail + '</div>' : '') + '</div>';
   }
@@ -5852,6 +5860,28 @@ function dtsSmartRender(A, box, tgt, st) {
     var t1 = step('tp', '✓', 'TAKE PROFIT 1', tp1, entry);
     var t2 = tp2 !== undefined ? step('tp', '✓', 'TAKE PROFIT 2', tp2, entry) : '';
     return '<div class="sm-ladder">' + (sell ? s + e + t1 + t2 : t2 + t1 + e + s) + '</div>';
+  }
+  /* Status kartu Break/Tyson/Z-Score (Dody 22 Des 2026 06:14):
+     WAIT = belum ada posisi, tunggu pemicu. EXE NOW = sinyal baru
+     lahir <=5 menit dan harga jalan masih dekat entry (<= $2), boleh
+     eksekusi sekarang. RUNNING = posisi sudah jalan / harga sudah
+     lari dari entry, jangan kejar sebagai entry baru. */
+  function m5State(r) {
+    if (!r || !r.ok || !r.pos) return { key: 'WAIT', html: '<span class="sm-state wait">WAIT</span>' };
+    var p = r.pos, cls = p.dir > 0 ? 'buy' : 'sell';
+    var ageMs = Math.max(0, now - p.bornT);
+    var dist = live != null && isFinite(live) ? Math.abs(live - p.entry) : 0;
+    if (!p.tp1Done && ageMs <= 5 * 60e3 && dist <= 2) {
+      if (spreadBlock) return { key: 'WAIT', html: '<span class="sm-state wait">WAIT · SPREAD &gt;0,60</span>' };
+      return { key: 'EXE NOW', html: '<span class="sm-state exe ' + cls + '">EXE NOW'
+        + (live != null && isFinite(live) ? ' ' + f2(live) : '') + '</span>' };
+    }
+    var floatTxt = '';
+    if (live != null && isFinite(live)) {
+      var fl = p.dir * (live - p.entry);
+      floatTxt = ' · ' + f2(live) + ' · ' + (fl >= 0 ? '+' : '') + f2(fl);
+    }
+    return { key: 'RUNNING', html: '<span class="sm-state running ' + cls + '">RUNNING' + floatTxt + '</span>' };
   }
   if (typeof INS !== 'undefined' && INS === 'EUR_USD') {
     /* Smart khusus EUR (Dody 20 Des 2026 21:19): satu kartu nearC,
@@ -5940,10 +5970,10 @@ function dtsSmartRender(A, box, tgt, st) {
   /* Kartu 3: M5 Break12+Bias dua arah (Dody 20 Des 2026 12:13) */
   var b12 = null;
   try { b12 = dtsSmartLockPos('break12', dtsSmartBreak12(st.m5, st.d1, now), live, now); } catch (e) {}
-  var bBadge = 'ANALIZE', bDet;
+  var bBadge = 'WAIT', bDet, bState = m5State(b12);
   if (!b12 || !b12.ok) bDet = esc(b12 ? b12.why : 'data M5 belum terhubung') + ' · sinyal tidak dikarang';
   else if (b12.pos) {
-    bBadge = spreadBlock ? 'ANALIZE' : (b12.pos.dir > 0 ? 'BUY' : 'SELL');
+    bBadge = b12.pos.dir > 0 ? 'BUY' : 'SELL';
     bDet = (b12.pos.tp1Done ? 'TP1 KENA, SL ke entry' : 'POSISI TERBUKA') + ' · dikunci ' + dtsSmartWib(b12.pos.bornT)
       + (live != null ? ' · harga jalan ' + f2(live) : '')
       + (spreadBlock ? ' · spread >0,60 jangan entry baru' : '');
@@ -5952,16 +5982,16 @@ function dtsSmartRender(A, box, tgt, st) {
       + (b12.trig != null ? ' · pemicu break12 ' + f2(b12.trig) : '')
       + (b12.last ? ' · terakhir ' + (b12.last.dir > 0 ? 'BUY' : 'SELL') + ' ' + f2(b12.last.entry) + ' ' + b12.last.status + ' ' + dtsSmartWib(b12.last.bornT) : ' · belum ada sinyal');
   }
-  smCards.push({ rank: 1, badge: bBadge, tag: 'M5 BREAK12+BIAS · DUA ARAH',
+  smCards.push({ rank: 1, badge: bBadge, keepWait: true, state: bState.key, tag: 'M5 BREAK12+BIAS · DUA ARAH',
     html: row('M5 Break12+Bias EMA50', bBadge, bDet,
-    b12 && b12.ok && b12.pos ? plan(b12.pos.dir, b12.pos.entry, b12.pos.sl, b12.pos.tp1, b12.pos.tp2) : '') });
+    b12 && b12.ok && b12.pos ? plan(b12.pos.dir, b12.pos.entry, b12.pos.sl, b12.pos.tp1, b12.pos.tp2) : '', bState.html) });
   /* Kartu 4: Z-Score Re-entry M5 dua arah (Dody 20 Des 2026 12:18) */
   var zs = null;
   try { zs = dtsSmartLockPos('zscore', dtsSmartZScore(st.m5, st.d1, now), live, now); } catch (e) {}
-  var zBadge = 'ANALIZE', zDet;
+  var zBadge = 'WAIT', zDet, zState = m5State(zs);
   if (!zs || !zs.ok) zDet = esc(zs ? zs.why : 'data M5 belum terhubung') + ' · sinyal tidak dikarang';
   else if (zs.pos) {
-    zBadge = spreadBlock ? 'ANALIZE' : (zs.pos.dir > 0 ? 'BUY' : 'SELL');
+    zBadge = zs.pos.dir > 0 ? 'BUY' : 'SELL';
     zDet = (zs.pos.tp1Done ? 'TP1 KENA, SL ke entry' : 'POSISI TERBUKA') + ' · dikunci ' + dtsSmartWib(zs.pos.bornT)
       + (live != null ? ' · harga jalan ' + f2(live) : '')
       + (spreadBlock ? ' · spread >0,60 jangan entry baru' : '');
@@ -5970,16 +6000,16 @@ function dtsSmartRender(A, box, tgt, st) {
       + (zs.zNow != null ? ' · z sekarang ' + f2(zs.zNow) + ' · pemicu tutup balik ' + (zs.bias > 0 ? 'dari <-2,5' : zs.bias < 0 ? 'dari >2,5' : '±2,5') : '')
       + (zs.last ? ' · terakhir ' + (zs.last.dir > 0 ? 'BUY' : 'SELL') + ' ' + f2(zs.last.entry) + ' ' + zs.last.status + ' ' + dtsSmartWib(zs.last.bornT) : ' · belum ada sinyal');
   }
-  smCards.push({ rank: 3, badge: zBadge, tag: 'Z-SCORE RE-ENTRY M5 · DUA ARAH',
+  smCards.push({ rank: 3, badge: zBadge, keepWait: true, state: zState.key, tag: 'Z-SCORE RE-ENTRY M5 · DUA ARAH',
     html: row('Z-Score Re-entry M5+Bias', zBadge, zDet,
-    zs && zs.ok && zs.pos ? plan(zs.pos.dir, zs.pos.entry, zs.pos.sl, zs.pos.tp1, zs.pos.tp2) : '') });
+    zs && zs.ok && zs.pos ? plan(zs.pos.dir, zs.pos.entry, zs.pos.sl, zs.pos.tp1, zs.pos.tp2) : '', zState.html) });
   /* Kartu 5: Tyson Compression M5 dua arah (Dody 20 Des 2026 12:18) */
   var ty = null;
   try { ty = dtsSmartLockPos('tyson', dtsSmartTyson(st.m5, st.d1, now), live, now); } catch (e) {}
-  var tBadge = 'ANALIZE', tDet;
+  var tBadge = 'WAIT', tDet, tState = m5State(ty);
   if (!ty || !ty.ok) tDet = esc(ty ? ty.why : 'data M5 belum terhubung') + ' · sinyal tidak dikarang';
   else if (ty.pos) {
-    tBadge = spreadBlock ? 'ANALIZE' : (ty.pos.dir > 0 ? 'BUY' : 'SELL');
+    tBadge = ty.pos.dir > 0 ? 'BUY' : 'SELL';
     tDet = (ty.pos.tp1Done ? 'TP1 KENA, SL ke entry' : 'POSISI TERBUKA') + ' · dikunci ' + dtsSmartWib(ty.pos.bornT)
       + (live != null ? ' · harga jalan ' + f2(live) : '')
       + (spreadBlock ? ' · spread >0,60 jangan entry baru' : '');
@@ -5988,9 +6018,9 @@ function dtsSmartRender(A, box, tgt, st) {
       + (ty.trig != null ? ' · pemicu break kompresi ' + f2(ty.trig) + ' · range12 ' + f2(ty.compRange) : '')
       + (ty.last ? ' · terakhir ' + (ty.last.dir > 0 ? 'BUY' : 'SELL') + ' ' + f2(ty.last.entry) + ' ' + ty.last.status + ' ' + dtsSmartWib(ty.last.bornT) : ' · belum ada sinyal');
   }
-  smCards.push({ rank: 2, badge: tBadge, tag: 'TYSON COMPRESSION M5 · DUA ARAH',
+  smCards.push({ rank: 2, badge: tBadge, keepWait: true, state: tState.key, tag: 'TYSON COMPRESSION M5 · DUA ARAH',
     html: row('Tyson Compression M5+Bias', tBadge, tDet,
-    ty && ty.ok && ty.pos ? plan(ty.pos.dir, ty.pos.entry, ty.pos.sl, ty.pos.tp1, ty.pos.tp2) : '') });
+    ty && ty.ok && ty.pos ? plan(ty.pos.dir, ty.pos.entry, ty.pos.sl, ty.pos.tp1, ty.pos.tp2) : '', tState.html) });
 
   /* Kartu Limit Wall/VWAP (Dody 21 Des 2026 19:12): paling atas,
      limit lahir sebelum harga lari, valid 60 detik. */
@@ -6009,14 +6039,23 @@ function dtsSmartRender(A, box, tgt, st) {
       html: row('Limit Wall/VWAP Swiftedge', wBadge, wDet,
       plan(wl.dir, wl.entry, wl.sl, wl.tp)) });
   }
-  /* Koreksi Dody 20 Des 2026 13:19: kartu non-entry tidak ditampilkan.
-     Yang tampil hanya entry aktif, terkuat paling atas. */
-  smCards = smCards.filter(function (c) { return c.badge !== 'ANALIZE'; });
-  smCards.sort(function (a, b) { return a.rank - b.rank; });
-  var topCard = smCards[0] || null;
+  /* Koreksi Dody 20 Des 2026 13:19: kartu non-entry tidak ditampilkan,
+     kecuali Break/Tyson/Z-Score yang sejak 22 Des 2026 06:14 selalu
+     tampil dengan status WAIT / EXE NOW / RUNNING. Entry aktif tetap
+     paling atas, kartu WAIT sesudahnya. */
+  smCards = smCards.filter(function (c) {
+    return c.badge !== 'ANALIZE' && (c.badge !== 'WAIT' || c.keepWait);
+  });
+  smCards.sort(function (a, b) {
+    var aw = a.badge === 'WAIT' ? 1 : 0, bw = b.badge === 'WAIT' ? 1 : 0;
+    return aw - bw || a.rank - b.rank;
+  });
+  var topCard = smCards.filter(function (c) { return c.badge === 'BUY' || c.badge === 'SELL'; })[0] || null;
   var heroBadge = topCard ? topCard.badge : 'TUNGGU';
   var heroCls = heroBadge === 'BUY' ? 'buy' : heroBadge === 'SELL' ? 'sell' : 'wait';
-  var heroSub = (topCard ? 'terkuat: ' + topCard.tag.split(' ·')[0] : 'belum ada entry')
+  var heroSub = (topCard ? 'terkuat: ' + topCard.tag.split(' ·')[0]
+      + (topCard.state ? ' · ' + topCard.state : '')
+      : 'belum ada entry · Break/Tyson/Z-Score WAIT')
     + (spreadBlock ? ' · spread ' + f2(spreadNow) + ' >0,60 jangan entry baru' : '');
   h += '<div class="smart-hero"><span class="sh-badge ' + heroCls + '">' + heroBadge + '</span>'
     + '<div class="sh-live"><div class="sh-px">' + (live != null ? f2(live) : '—') + '</div>'
