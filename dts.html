@@ -12921,7 +12921,10 @@ function dtsEntryMapDraw(cv, o, fit) {   /* gambar peta entry heatmap; false bil
     var pxArrow = pxFlat ? '—' : (pxMove > 0 ? '▲' : '▼');
     x.strokeStyle = 'rgba(215,230,238,.4)'; x.setLineDash([4, 4]);
     x.beginPath(); x.moveTo(0, ly2); x.lineTo(right, ly2); x.stroke(); x.setLineDash([]);
-    x.fillStyle = pxFlat ? (lastC >= all[n - 1].o ? '#34d399' : '#f87171') : (pxMove > 0 ? '#34d399' : '#f87171');
+    /* Background tag harga running oranye terang (Dody 23 Des 2026 12:44:
+       harus beda warna dari chip tembok hijau/merah supaya langsung kelihatan).
+       Arah tetap dibaca dari panah ▲/▼/—. */
+    x.fillStyle = '#f59e0b';
     x.fillRect(right + 2, ly2 - 9, RW - 4, 18);
     x.fillStyle = '#04070a'; x.font = "bold 10.5px ui-monospace,Menlo,Consolas,monospace";
     x.fillText(pxArrow + ' ' + fx(lastC), right + 7, ly2 + 3.5);
