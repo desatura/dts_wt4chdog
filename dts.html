@@ -12907,7 +12907,10 @@ function dtsEntryMapDraw(cv, o, fit) {   /* gambar peta entry heatmap; false bil
        Arah dari gerak harga ±60 detik terakhir (sampel tiap redraw),
        bukan warna candle TF besar: ▲ naik, ▼ turun, — datar.
        Ambang datar 0,01% harga supaya tick kecil tidak kedip panah. */
-    var lastC = all[n - 1].c, ly2 = Y(lastC);
+    /* Harga tag WAJIB harga live (S.live MT5/PAXG), bukan close candle TF
+       besar: close H4/D1 diam lama = tag terlihat stuck (Dody 23 Des 2026
+       11:58, tag 3598,77 padahal bid live 3583). Candle hanya fallback. */
+    var lastC = (typeof S !== 'undefined' && S.live > 0 && S.live >= min && S.live <= max) ? S.live : all[n - 1].c, ly2 = Y(lastC);
     var pxHist = window.__dtsPxHist || (window.__dtsPxHist = []);
     var nowMs = Date.now();
     if (!pxHist.length || pxHist[pxHist.length - 1].p !== lastC || nowMs - pxHist[pxHist.length - 1].t > 5000) pxHist.push({ t: nowMs, p: lastC });
