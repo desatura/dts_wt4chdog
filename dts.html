@@ -12902,14 +12902,26 @@ function dtsEntryMapDraw(cv, o, fit) {   /* gambar peta entry heatmap; false bil
       }
       x.lineWidth = 1;
     }
-    /* 7. garis + tag harga terakhir */
+    /* 7. garis + tag harga terakhir + panah arah gerak (Dody 23 Des 2026:
+       trader harus langsung tahu harga running masih naik atau turun).
+       Arah dari gerak harga ±60 detik terakhir (sampel tiap redraw),
+       bukan warna candle TF besar: ▲ naik, ▼ turun, — datar.
+       Ambang datar 0,01% harga supaya tick kecil tidak kedip panah. */
     var lastC = all[n - 1].c, ly2 = Y(lastC);
+    var pxHist = window.__dtsPxHist || (window.__dtsPxHist = []);
+    var nowMs = Date.now();
+    if (!pxHist.length || pxHist[pxHist.length - 1].p !== lastC || nowMs - pxHist[pxHist.length - 1].t > 5000) pxHist.push({ t: nowMs, p: lastC });
+    while (pxHist.length > 2 && nowMs - pxHist[0].t > 90000) pxHist.shift();
+    var refP = pxHist[0].p;
+    for (var hi = pxHist.length - 1; hi >= 0; hi--) { if (nowMs - pxHist[hi].t >= 45000) { refP = pxHist[hi].p; break; } }
+    var pxMove = lastC - refP, pxFlat = Math.abs(pxMove) < lastC * 0.0001;
+    var pxArrow = pxFlat ? '—' : (pxMove > 0 ? '▲' : '▼');
     x.strokeStyle = 'rgba(215,230,238,.4)'; x.setLineDash([4, 4]);
     x.beginPath(); x.moveTo(0, ly2); x.lineTo(right, ly2); x.stroke(); x.setLineDash([]);
-    x.fillStyle = lastC >= all[n - 1].o ? '#34d399' : '#f87171';
+    x.fillStyle = pxFlat ? (lastC >= all[n - 1].o ? '#34d399' : '#f87171') : (pxMove > 0 ? '#34d399' : '#f87171');
     x.fillRect(right + 2, ly2 - 9, RW - 4, 18);
     x.fillStyle = '#04070a'; x.font = "bold 10.5px ui-monospace,Menlo,Consolas,monospace";
-    x.fillText(fx(lastC), right + 7, ly2 + 3.5);
+    x.fillText(pxArrow + ' ' + fx(lastC), right + 7, ly2 + 3.5);
     /* 8. tembok besar BID/ASK (sama seperti chart Default): garis putus + chip qty di kolom label kanan (di luar plot, tidak menutup chart); chip digeser bila bertabrakan dengan chip level */
     x.font = fs + 'px ui-monospace,Menlo,Consolas,monospace'; x.textAlign = 'left'; x.textBaseline = 'middle';
     var taken = [];
