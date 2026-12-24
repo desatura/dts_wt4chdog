@@ -5930,8 +5930,9 @@ function dtsSmartRender(A, box, tgt, st) {
      saja. Tanpa posisi aktif tampil cek potensi arah lawan dari
      status mesin (potensi); fallback payload lama: arah zona
      terdekat saja, tidak dua arah bersamaan. */
-  var pot = (!pos && m.potensi && m.potensi.side) ? m.potensi : null;
-  if (!pos && !pot) {
+  var lim = (!pos && m.limit_paper && m.limit_paper.side) ? m.limit_paper : null;
+  var pot = (!pos && !lim && m.potensi && m.potensi.side) ? m.potensi : null;
+  if (!pos && !lim && !pot) {
     var _zb = m.zona_bawah_terdekat, _za = m.zona_atas_terdekat, _px = (_live != null ? _live : m.bid);
     var _db = _zb && _px != null ? Math.max(0, _px - _zb.hi) : 1e9;
     var _da = _za && _px != null ? Math.max(0, _za.lo - _px) : 1e9;
@@ -5939,10 +5940,11 @@ function dtsSmartRender(A, box, tgt, st) {
     pot = { side: _sd, zona: _sd === 'BUY' ? _zb : _za,
       jarak: Math.min(_db, _da), syarat: {}, belum: ['menunggu status potensi mesin'], lolos: false };
   }
-  var _dir = pos ? pos.side : pot.side;
-  var badge = pos ? pos.side : 'ANALISA ' + pot.side;
+  var _dir = pos ? pos.side : (lim ? lim.side : pot.side);
+  var badge = pos ? pos.side : (lim ? lim.side + ' LIMIT' : 'ANALISA ' + pot.side);
   var cls = _dir === 'BUY' ? 'buy' : 'sell';
   var judul = pos ? (pos.side === 'BUY' ? '🟢 BUY di zona hijau (paper)' : '🔴 SELL di zona merah (paper)')
+    : lim ? (lim.side === 'BUY' ? '🟢 BUY LIMIT di zona hijau (paper)' : '🔴 SELL LIMIT di zona merah (paper)')
     : (pot.side === 'BUY' ? '🟢 Analisa potensi BUY di zona hijau' : '🔴 Analisa potensi SELL di zona merah');
   _h += '<div class="smart-hero"><span class="sh-badge ' + cls + '">' + badge + '</span>'
     + '<div class="sh-live"><div class="sh-px">' + _arrow + ' ' + (_live != null ? f2(_live) : f2(m.bid)) + '</div>'
@@ -5974,7 +5976,29 @@ function dtsSmartRender(A, box, tgt, st) {
       ? _step('sl', '✕', 'STOP LOSS', pos.sl) + _e + _step('tp', '✓', 'TAKE PROFIT', pos.tp)
       : _step('tp', '✓', 'TAKE PROFIT', pos.tp) + _e + _step('sl', '✕', 'STOP LOSS', pos.sl)) + '</div>';
   }
-  if (!pos && pot) {
+  if (pos && m.pending_flip) _h += '<div class="sm-note">flip ' + esc(m.pending_flip.side)
+    + ' LIMIT siap ' + f2(m.pending_flip.entry) + ' · SL ' + f2(m.pending_flip.sl)
+    + ' · TP ' + f2(m.pending_flip.tp) + ' — aktif begitu posisi ini TP/SL</div>';
+  if (!pos && lim) {
+    var _lrr = lim.rr != null ? lim.rr : Math.abs(lim.tp - lim.entry) / Math.max(0.01, Math.abs(lim.entry - lim.sl));
+    _h += '<div><span class="sm-state running ' + cls + '">LIMIT MENUNGGU TERISI · jarak $'
+      + f2(Math.abs((_live != null ? _live : m.bid) - lim.entry)) + '</span></div>';
+    var _lstep = function (kind, ico, lbl, val) {
+      return '<div class="sm-step sm-' + kind + '"><span class="sm-ico">' + ico + '</span>'
+        + '<span class="sm-lab">' + lbl + '</span><b>' + f2(val) + '</b>'
+        + '<span class="sm-dist">' + ((val - lim.entry >= 0 ? '+' : '') + f2(val - lim.entry)) + '</span></div>';
+    };
+    var _le2 = '<div class="sm-step sm-entry"><span class="sm-ico">' + (lim.side === 'SELL' ? '▼' : '▲')
+      + '</span><span class="sm-lab">ENTRY ' + lim.side + ' LIMIT</span><b>' + f2(lim.entry)
+      + '</b><span class="sm-dist">RR ' + f2(_lrr) + '</span></div>';
+    _h += '<div class="sm-ladder">' + (lim.side === 'SELL'
+      ? _lstep('sl', '✕', 'STOP LOSS', lim.sl) + _le2 + _lstep('tp', '✓', 'TAKE PROFIT', lim.tp)
+      : _lstep('tp', '✓', 'TAKE PROFIT', lim.tp) + _le2 + _lstep('sl', '✕', 'STOP LOSS', lim.sl)) + '</div>'
+      + '<div class="sm-note">batal: M15 tutup ' + (lim.side === 'BUY' ? 'di bawah ' : 'di atas ')
+      + f2(lim.batal_level) + (lim.zona ? ' · zona ' + f2(lim.zona.lo) + '–' + f2(lim.zona.hi)
+      + ' ' + esc(lim.zona.kind || '') + ' ' + esc(lim.zona.tf || '') + ' skor ' + Math.round(lim.zona.skor || 0) : '') + '</div>';
+  }
+  if (!pos && !lim && pot) {
     var _pz = pot.zona || {}, _sy = pot.syarat || {};
     var _ck = function (ok, lbl) {
       return '<span class="' + (ok ? 'ok' : 'no') + '">' + (ok ? '✓ ' : '○ ') + lbl + '</span>'; };
