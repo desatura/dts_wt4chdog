@@ -190,7 +190,15 @@ html[data-skin="smart"] #ofFlNote{display:none}
 #ofTop .sm-step.sm-entry{padding:3px 7px}
 #ofTop .sm-step.sm-entry .sm-ico{width:16px;height:16px;font-size:10px}
 #ofTop .sm-step.sm-entry .sm-lab{font-size:10.5px;letter-spacing:.8px}
-#ofTop .sm-step.sm-entry b{font-size:14px}
+#ofTop .sm-step.sm-entry b{font-size:16px}
+#ofTop .of-entryladder .sm-step{padding:5px 9px}
+#ofTop .of-entryladder .sm-step b{font-size:15px}
+#ofTop .of-entryladder .sm-step .sm-lab{font-size:11px}
+#ofTop .of-sep{margin:10px 0 6px;border-top:2px dashed rgba(148,163,184,.55);padding-top:5px;font-size:9px;letter-spacing:1.5px;opacity:.55;text-align:center}
+#ofTop .of-plan{opacity:.62}
+#ofTop .of-plan .sm-step{padding:2px 8px}
+#ofTop .of-plan .sm-step .sm-lab{font-size:10px}
+#ofTop .of-plan .sm-step b{font-size:11.5px;font-weight:600}
 #ofTop .of-zones{margin:4px 0 0;gap:4px}
 #ofTop .of-zone{padding:2px 8px;font-size:10.5px;border-radius:7px}
 #ofTop .of-zone b{font-size:11.5px}
@@ -6086,7 +6094,7 @@ function dtsSmartRender(A, box, tgt, st) {
     var _e = '<div class="sm-step sm-entry"><span class="sm-ico">' + (pos.side === 'SELL' ? '▼' : '▲')
       + '</span><span class="sm-lab">ENTRY ' + pos.side + '</span><b>' + f2(pos.entry)
       + '</b><span class="sm-dist">RR ' + f2(rr) + '</span></div>';
-    _h += '<div class="sm-ladder">' + (pos.side === 'SELL'
+    _h += '<div class="sm-ladder of-entryladder">' + (pos.side === 'SELL'
       ? _step('sl', '✕', 'STOP LOSS', pos.sl) + _e + _step('tp', '✓', 'TAKE PROFIT', pos.tp)
       : _step('tp', '✓', 'TAKE PROFIT', pos.tp) + _e + _step('sl', '✕', 'STOP LOSS', pos.sl)) + '</div>';
   }
@@ -6104,7 +6112,7 @@ function dtsSmartRender(A, box, tgt, st) {
     var _le2 = '<div class="sm-step sm-entry"><span class="sm-ico">' + (lim.side === 'SELL' ? '▼' : '▲')
       + '</span><span class="sm-lab">ENTRY ' + lim.side + ' LIMIT</span><b>' + f2(lim.entry)
       + '</b><span class="sm-dist">RR ' + f2(_lrr) + '</span></div>';
-    _h += '<div class="sm-ladder">' + (lim.side === 'SELL'
+    _h += '<div class="sm-ladder of-entryladder">' + (lim.side === 'SELL'
       ? _lstep('sl', '✕', 'STOP LOSS', lim.sl) + _le2 + _lstep('tp', '✓', 'TAKE PROFIT', lim.tp)
       : _lstep('tp', '✓', 'TAKE PROFIT', lim.tp) + _le2 + _lstep('sl', '✕', 'STOP LOSS', lim.sl)) + '</div>'
       + '<div class="sm-note">batal: M15 tutup ' + (lim.side === 'BUY' ? 'di bawah ' : 'di atas ')
@@ -6208,9 +6216,9 @@ function dtsSmartRender(A, box, tgt, st) {
       + (harga != null ? f2(harga) : '—') + '</b></td><td>' + status + '</td><td>—</td></tr>';
   };
   /* Zona Hijau/Merah asli (gabungan) di atas, jangan diganti harga wall. */
-  _h += '<div class="sm-ladder">'
-    + '<div class="sm-step sm-tp" style="padding:7px 10px"><span class="sm-ico">🟢</span><span class="sm-lab" style="font-size:13px">Plan Buy</span><b>' + (hijau != null ? f2(hijau) : '—') + '</b><span class="sm-dist"></span></div>'
-    + '<div class="sm-step sm-sl" style="padding:7px 10px"><span class="sm-ico">🔴</span><span class="sm-lab" style="font-size:13px">Plan Sell</span><b>' + (merah != null ? f2(merah) : '—') + '</b><span class="sm-dist"></span></div></div>';
+  _h += '<div class="of-sep">— PLAN ZONA —</div><div class="sm-ladder of-plan">'
+    + '<div class="sm-step sm-tp"><span class="sm-ico">🟢</span><span class="sm-lab">Plan Buy</span><b>' + (hijau != null ? f2(hijau) : '—') + '</b><span class="sm-dist"></span></div>'
+    + '<div class="sm-step sm-sl"><span class="sm-ico">🔴</span><span class="sm-lab">Plan Sell</span><b>' + (merah != null ? f2(merah) : '—') + '</b><span class="sm-dist"></span></div></div>';
   var _wallTbl = '<table class="of-walltbl"><tbody>'
     + '<tr class="wn"><td>🟢 Wall Naik</td><td><b>' + (_wNaik.harga != null ? f2(_wNaik.harga) : '—') + '</b></td><td>' + (_dir === 'BUY' ? _wStatus + ' · RR ' + _wRR : '') + '</td></tr>'
     + '<tr class="wt"><td>🔴 Wall Turun</td><td><b>' + (_wTurun.harga != null ? f2(_wTurun.harga) : '—') + '</b></td><td>' + (_dir === 'SELL' ? _wStatus + ' · RR ' + _wRR : '') + '</td></tr>'
