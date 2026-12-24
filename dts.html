@@ -6009,7 +6009,7 @@ function dtsSmartRender(A, box, tgt, st) {
     _write(_h, '');
     return;
   }
-  var pos = m.posisi_paper, fl = m.flow || {};
+  var pos = m.posisi_paper || m.position || null, fl = m.flow || {};
   /* Transisi TP/SL (Dody 08:05 WIB): entry lama hilang, satu arah
      saja. Tanpa posisi aktif tampil cek potensi arah lawan dari
      status mesin (potensi); fallback payload lama: arah zona
@@ -6505,7 +6505,7 @@ function dtsNeoRender(A) {
      Tanpa PF/penjelasan/sejarah di UI. */
   var h = '<div class="pn-h"><span class="pn-tag">MESIN NEO</span><span class="pn-time">' + (st ? ageStr(st.at) + ' lalu' : 'memuat…') + '</span></div>';
   try { var _mm=(typeof S!=='undefined'&&!S._mesinBasi&&!(S._mesinValidUntil!=null&&Date.now()>S._mesinValidUntil))?S._mesin:null; if (_mm && _mm.arah_terkunci) {
-    var _q=_mm.posisi_paper||_mm.limit_paper, _l=_mm.posisi_paper?'RUNNING':(_mm.limit_paper?'LIMIT':'BATAL');
+    var _q=_mm.posisi_paper||_mm.position||_mm.limit_paper, _l=(_mm.posisi_paper||_mm.position)?'RUNNING':(_mm.limit_paper?'LIMIT':'BATAL');
     h += '<div class="neo-master"><b>Verdict mesin orderflow: ' + _l + ' ' + _mm.arah_terkunci.side + '</b>'
       + (_q ? ' · entry ' + f2(_q.entry) + ' · SL ' + f2(_q.sl) + ' · TP ' + f2(_q.tp) : ' · belum entry') + '</div>'; } } catch (e) {}
   function line(txt, prio) {
@@ -12278,7 +12278,7 @@ function hmDraw(cv,lev,extra){if(!cv)return;var x=cv.getContext('2d'),W=cv.width
 function hm(){hmDraw(g('smcHm'),null)}
 function mapLv(){var L=[]; /* v2.9: garis entry hanya verdict mesin, KN/verdict lama dibuang */
  try{var m=(typeof S!=='undefined'&&!S._mesinBasi&&!(S._mesinValidUntil!=null&&Date.now()>S._mesinValidUntil))?S._mesin:null;if(m){var lk=m.arah_terkunci&&m.arah_terkunci.side;
-  var pos=m.posisi_paper&&(!lk||m.posisi_paper.side===lk)?m.posisi_paper:null;
+  var _pp=m.posisi_paper||m.position;var pos=_pp&&(!lk||_pp.side===lk)?_pp:null;
   var lim=!pos&&m.limit_paper&&(!lk||m.limit_paper.side===lk)?m.limit_paper:null;
   if(lim){var px=S.live!=null?S.live:m.bid,w=m.wall||{};
    if(px==null||Math.abs(px-lim.entry)>5||!w.lolos||w.rr_sebelum_tembok_lawan==null||w.rr_sebelum_tembok_lawan<1.5)lim=null;}
@@ -12325,7 +12325,7 @@ function flowDraw(){if(!g('flNote'))return;var on=SMC.on&&typeof BIN_SYM!=='unde
  /* ringkasan */
  /* v2.9 Dody 14:44: satu verdict mesin orderflow di semua permukaan */
  var _mm=(typeof S!=='undefined'&&!S._mesinBasi&&!(S._mesinValidUntil!=null&&Date.now()>S._mesinValidUntil))?S._mesin:null,_lk=_mm&&_mm.arah_terkunci?_mm.arah_terkunci.side:null;
- var _lbl2=_mm?(_mm.posisi_paper?'RUNNING':(_mm.limit_paper?'LIMIT':'BATAL')):'BATAL';
+ var _lbl2=_mm?((_mm.posisi_paper||_mm.position)?'RUNNING':(_mm.limit_paper?'LIMIT':'BATAL')):'BATAL';
  var c=_lk==='BUY'?'ok':_lk==='SELL'?'bad':'idle',t=_lk?(_lbl2+' '+_lk):'menunggu mesin';
  var nt=g('flNote');if(nt){nt.className='sig-agree '+c;nt.textContent=t;nt.style.display=(typeof dtsSmartIs==='function'&&dtsSmartIs())?'none':''}
  [['obi','flObi'],['ofi','flOfi'],['cvd','flCvd']].forEach(function(k){var e=g(k[1]),r=g(k[0]+'R'),d=g(k[0]+'S');if(e)e.title=((r?r.textContent:'')+(d&&d.textContent?' · '+d.textContent:'')).trim()})
