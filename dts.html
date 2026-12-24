@@ -310,6 +310,10 @@ header h1{font-size:15px}
 .ctl-title{font-weight:700;color:var(--acc);font-size:13px}
 .pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700;border:1px solid}
 .pill.on{color:var(--grn);border-color:var(--grn);background:var(--grnbg)}
+/* Titik Live kedap-kedip halus (Dody 24 Des 2026): tanda aplikasi aktif */
+.pill .live-dot{display:inline-block;animation:liveDotPulse 1.6s ease-in-out infinite}
+@keyframes liveDotPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.25;transform:scale(.78)}}
+@media(prefers-reduced-motion:reduce){.pill .live-dot{animation:none}}
 .pill.off{color:var(--red);border-color:var(--red);background:var(--redbg)}
 .ctl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px 12px}
 .fld label{display:block;font-weight:700;color:var(--ink);font-size:12px;margin-bottom:4px}
@@ -560,7 +564,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
 <main>
   <div class="sbar" id="sbar" title="Klik untuk buka pengaturan dasar">
     <span class="chipx" id="sbPair">—</span><span class="chipx" id="sbTf">—</span><span class="chipx" id="sbTier">—</span>
-    <span id="runPill" class="pill on">● Live</span>
+    <span id="runPill" class="pill on"><span class="live-dot">●</span> Live</span>
     <span style="flex:1"></span><span class="sb-go">⚙ Pengaturan</span>
   </div>
   
@@ -12339,7 +12343,7 @@ var bs=g('btnStart');
    dan pill macet di "■ Dijeda" padahal S.running=true. Sumber kebenaran
    adalah S.running — teks pill ditulis Bahasa Indonesia ('■ Dijeda') supaya
    observer bahasa menerjemahkannya via map ('■ Dijeda' -> '■ Paused'). */
-function syncRun(){var on=!!(typeof S!=='undefined'&&S.running),p=g('runPill');bs.classList.toggle('run',on);bs.classList.toggle('go',!on);p.className='pill '+(on?'on':'off');p.textContent=on?'● Live':'■ Dijeda'}
+function syncRun(){var on=!!(typeof S!=='undefined'&&S.running),p=g('runPill');bs.classList.toggle('run',on);bs.classList.toggle('go',!on);p.className='pill '+(on?'on':'off');p.innerHTML=on?'<span class="live-dot">●</span> Live':'■ Dijeda'}
 new MutationObserver(syncRun).observe(bs,{childList:true,characterData:true,subtree:true});syncRun();
 g('btnHelp').onclick=function(){g('helpModal').classList.add('on');try{dtsTidyHelp()}catch(e){}};
 g('helpX').onclick=function(){g('helpModal').classList.remove('on')};
