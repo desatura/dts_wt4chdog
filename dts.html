@@ -1039,7 +1039,7 @@ function startPaxgWs(){ /* tick websocket beneran: gerak PAXG, level dijangkar s
 var MT5_RELAY = ''; /* opsional Worker+KV. Jalur utama 15 Des 2026: MQTT publik retained, job per menit baca WebTrader Valetax -> publish; dts subscribe WSS. Tanpa akun, tanpa approval berkala. */
 var MT5_MQTT_TOPIC = 'desatura/mt5/xauusd-vxc/v1';
 function startMt5Mqtt() {
-  if (!S._mesinTtlTimer) { /* TTL 45 dtk: heartbeat berhenti -> DATA BASI, bukan verdict lama */
+  if (!S._mesinTtlTimer) { /* TTL 45 dtk: heartbeat berhenti -> Analyzing ... Wait, bukan verdict lama */
     S._mesinTtlTimer = setInterval(function () {
       if (S._mesin && !S._mesinBasi && S._mesinValidUntil != null
           && Date.now() > S._mesinValidUntil) {
@@ -1129,7 +1129,7 @@ function startMt5Mqtt() {
                  heartbeat publish 15 dtk) + position_id + status.
                  Seq lama/kedaluwarsa DITOLAK: verdict basi (retained
                  membeku 11:35 WIB, SELL 39 sudah SL) tidak boleh tampil
-                 lagi; tampil DATA BASI sampai publish segar tiba. */
+                 lagi; tampil Analyzing ... Wait sampai publish segar tiba. */
               var _seq = (j.seq != null ? +j.seq : (j.mesin && j.mesin.seq != null ? +j.mesin.seq : null));
               var _vu = (j.valid_until != null ? +j.valid_until * 1000
                 : (j.mesin && j.mesin.valid_until != null ? +j.mesin.valid_until * 1000 : null));
@@ -5954,10 +5954,7 @@ function dtsSmartRender(A, box, tgt, st) {
      Kartu teknik lama tidak dirender di Smart; kode + Neo utuh. */
   var _live = (typeof S !== 'undefined' && S.live != null && isFinite(S.live)) ? S.live
     : (A && A.price != null && isFinite(A.price)) ? A.price : null;
-  var _arrow = '—';
-  if (_live != null && box._ofPrevPx != null && _live !== box._ofPrevPx)
-    _arrow = _live > box._ofPrevPx ? '▲' : '▼';
-  if (_live != null) box._ofPrevPx = _live;
+  /* Dody 24 Des 2026: tanpa tanda minus/panah sebelum harga MT5. */
   try { dtsOfLayout('smart'); } catch (e) {}
   var _topEl = document.getElementById('ofTop'), _entryEl = document.getElementById('ofEntry');
   var _write = function (topHtml, entryHtml) {
@@ -5968,7 +5965,7 @@ function dtsSmartRender(A, box, tgt, st) {
     box._neoKey = key;
   };
   var _h = '<div class="pn-h"><span class="pn-tag">MESIN ORDERFLOW · TEKNIK TUNGGAL</span>'
-    + '<span class="pn-time">' + (_live != null ? _arrow + ' ' + f2(_live) + ' · MT5 live' : 'memuat harga…') + '</span></div>';
+    + '<span class="pn-time">' + (_live != null ? f2(_live) + ' · MT5 live' : 'memuat harga…') + '</span></div>';
   if (typeof INS !== 'undefined' && INS !== 'XAU_USD') {
     _h += '<div class="neo-master">Mesin orderflow khusus XAUUSD · pair ini orderflow tidak tersedia, tidak dikarang.</div>';
     _write(_h, '');
@@ -5976,11 +5973,11 @@ function dtsSmartRender(A, box, tgt, st) {
   }
   var m = (typeof S !== 'undefined') ? S._mesin : null;
   /* v3.0 TTL 45 dtk: verdict kedaluwarsa tidak ditampilkan sebagai
-     sinyal; DATA BASI terang-terangan sampai heartbeat segar tiba. */
+     sinyal; Analyzing ... Wait terang-terangan sampai heartbeat segar tiba. */
   var _basi = (typeof S !== 'undefined') && (S._mesinBasi
     || (S._mesinValidUntil != null && Date.now() > S._mesinValidUntil));
   if (_basi) {
-    _h += '<div class="neo-master">⚠ DATA BASI — verdict mesin kedaluwarsa (TTL 45 detik), tidak ditampilkan. Menunggu publish segar… (heartbeat tiap 15 detik)</div>';
+    _h += '<div class="neo-master">Analyzing ... Wait</div>';
     _write(_h, '');
     return;
   }
@@ -6044,7 +6041,7 @@ function dtsSmartRender(A, box, tgt, st) {
       + '<div class="of-amd">' + esc(_langkah[3]) + '</div>';
   }
   _h += '<div class="smart-hero"><span class="sh-badge ' + cls + '">' + badge + '</span>'
-    + '<div class="sh-live"><div class="sh-px">' + _arrow + ' ' + (_live != null ? f2(_live) : f2(m.bid)) + '</div>'
+    + '<div class="sh-live"><div class="sh-px">' + (_live != null ? f2(_live) : f2(m.bid)) + '</div>'
     + '<div class="sh-sub">harga MT5 · mesin ' + esc(m.updated_wib || '') + ' WIB</div></div></div>';
   /* Estetik simpel 07:58 WIB: ENTRY/TP/SL/RR+floating di blok ATAS
      bersama keadaan+harga (tanpa scroll); FLOW + detail zona dilipat
@@ -10356,7 +10353,7 @@ function dtsPtJournalHtml(mode, feed) {
   var stale = '';
   if (sys.lastUpdate) {
     var ageH = (Date.now() - Date.parse(sys.lastUpdate)) / 3600000;
-    if (ageH > 168) stale = '<br><span class="r">⚠️ DATA BASI — runner terakhir jalan ' + esc(wibDT(Date.parse(sys.lastUpdate))) + ' WIB (' + Math.round(ageH / 24) + ' hari lalu).</span>';
+    if (ageH > 168) stale = '<br><span class="r">Analyzing ... Wait</span>';
   }
   var pairBanner = (sys.pair && typeof PC !== 'undefined' && PC && PC.label && sys.pair !== PC.label) ? '<div class="small y" style="margin-bottom:6px">⚠️ Hasil paper-test ' + esc(sys.pair) + ' — bukan pair aktif (' + esc(PC.label) + '); runner sistem ini hanya jalan di ' + esc(sys.pair) + '.</div>' : '';
   var setup = pairBanner + '<b>' + esc(sys.name) + '</b> · ' + esc(sys.pair) + ' · ' + esc(sys.variant) + '<br><span class="mut">' + esc(sys.rules) + '</span><br>Vonis: ' + vBadge(sys.verdict) + ' — <span class="mut">' + esc(sys.verdictReason || '') + '</span>' + stale;
@@ -11237,7 +11234,7 @@ function dtsDonchianAgeHtml(sys) {
   else if (ageMin < 1440) ageTxt = Math.floor(ageMin / 60) + ' jam ' + Math.floor(ageMin % 60) + ' mnt lalu';
   else ageTxt = Math.floor(ageMin / 1440) + ' hari lalu';
   var h = '<span class="mut">feed runner: ' + esc(wibDT(ms)) + ' WIB (' + ageTxt + ')</span>';
-  if ((Date.now() - ms) / 3600000 > 168) h += '<br><span class="r">⚠️ DATA BASI — runner terakhir jalan ' + esc(wibDT(ms)) + ' WIB.</span>';
+  if ((Date.now() - ms) / 3600000 > 168) h += '<br><span class="r">Analyzing ... Wait</span>';
   return h;
 }
 
@@ -11464,8 +11461,8 @@ function dtsDxyFoot(j) {
   var age = (j && j.generated_at_utc) ? dtsDxyAgeMin(j.generated_at_utc) : null;
   var ageTxt = (age == null) ? 'feed: umur tak diketahui' : ('feed ' + age + ' mnt lalu · candle terakhir ' + dtsDxyWib(j.last_candle_utc));
   var stale = '';
-  if (j && j.data_age_min != null && j.data_age_min > 120) stale = ' <span class="r">DATA BASI &gt;2 jam — pasar mungkin tutup / feed macet, jangan entry dari kartu ini.</span>';
-  else if (j && j.market === 'closed_or_stale') stale = ' <span class="r">Pasar tutup / data basi — candle terakhir Jumat 21:45 UTC itu NORMAL di akhir pekan.</span>';
+  if (j && j.data_age_min != null && j.data_age_min > 120) stale = ' <span class="r">Analyzing ... Wait</span>';
+  else if (j && j.market === 'closed_or_stale') stale = ' <span class="r">Analyzing ... Wait</span>';
   return '<div class="small mut" style="padding:2px 14px 8px">' + ageTxt + stale +
     '<br>' + DTS_DXY_V9 +
     '<br>' + DTS_DXY_LONGONLY +
@@ -13321,7 +13318,7 @@ function dtsEntryMapDraw(cv, o, fit) {   /* gambar peta entry heatmap; false bil
     x.fillStyle = '#f59e0b';
     x.fillRect(right + 2, ly2 - 9, RW - 4, 18);
     x.fillStyle = '#04070a'; x.font = "bold 10.5px ui-monospace,Menlo,Consolas,monospace";
-    x.fillText(pxArrow + ' ' + fx(lastC), right + 7, ly2 + 3.5);
+    x.fillText(fx(lastC), right + 7, ly2 + 3.5);
     /* 8. tembok besar BID/ASK (sama seperti chart Default): garis putus + chip qty di kolom label kanan (di luar plot, tidak menutup chart); chip digeser bila bertabrakan dengan chip level */
     x.font = fs + 'px ui-monospace,Menlo,Consolas,monospace'; x.textAlign = 'left'; x.textBaseline = 'middle';
     var taken = [];
