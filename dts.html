@@ -161,6 +161,13 @@ html[data-skin="smart"] #ofFlNote{display:none}
 .of-detail{margin-top:4px;font-size:11px;opacity:.9}
 .of-detail summary{cursor:pointer;color:var(--mut);padding:6px 2px;font-size:11.5px}
 .of-wall1,.of-flow1{font-size:11px;line-height:1.45;margin-top:4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.of-walltbl{width:100%;border-collapse:collapse;margin:6px 0 2px;font-size:11.5px;font-variant-numeric:tabular-nums}
+.of-walltbl th,.of-walltbl td{padding:5px 7px;text-align:right;border-bottom:1px solid rgba(148,163,184,.25)}
+.of-walltbl th:first-child,.of-walltbl td:first-child{text-align:left}
+.of-walltbl th{font-size:10px;letter-spacing:.6px;opacity:.75;text-transform:uppercase}
+.of-walltbl .wn{background:rgba(34,197,94,.14)}
+.of-walltbl .wt{background:rgba(239,68,68,.14)}
+.of-walltbl td b{font-size:13px}
 .of-hist{font-size:10.5px;opacity:.65;margin:2px 0}
 .of-syarat{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;margin:4px 0 2px}
 .of-syarat .ok{color:#22c55e}.of-syarat .no{opacity:.55}
@@ -6114,10 +6121,8 @@ function dtsSmartRender(A, box, tgt, st) {
   var hijau = fl.zona_hijau_terendah_gabungan_mt5, merah = fl.zona_merah_tertinggi_gabungan_mt5;
   /* v2.3 (Dody 12:12 WIB jangan hapus-hapus tapi wajib analisa):
      zona hijau + merah dua-duanya tampil; verdict satu arah. */
-  _h += '<div class="of-zones">'
-    + '<div class="of-zone of-green"><span>🟢 Hijau</span><b>' + (hijau != null ? f2(hijau) : '—') + '</b></div>'
-    + '<div class="of-zone of-red"><span>🔴 Merah</span><b>' + (merah != null ? f2(merah) : '—') + '</b></div>'
-    + '</div>';
+  /* Tabel Wall Naik/Turun dibangun di bawah sesudah data wall
+     dibaca (baris Hijau/Merah + harga + status + RR). */
   /* Analisa 1-5 level + lock (Dody 09:08-09:09 WIB): hijau level di
      area/dibawahnya + kekuatan rebound, merah cermin reject; satu
      harga lock terkuat disebut, limit mesin di harga lock itu. */
@@ -6161,7 +6166,7 @@ function dtsSmartRender(A, box, tgt, st) {
     + ' · AMD/kekuatan penyesuai skor saja, bukan pembatal'
     + (_pend17.risiko_amd ? ' · risiko: ' + esc(_pend17.risiko_amd) : '')
     + '</div>'
-    + '<div class="of-amd">' + esc(m.wall_baris || (m.wall && m.wall.baris) || 'WALL: tidak tersedia · verdict wall TAHAN') + '</div>'
+    + '<div class="of-amd">' + esc(String(m.wall_baris || (m.wall && m.wall.baris) || 'WALL: tidak tersedia · verdict wall TAHAN').replace(/tembok beli searah/g,'Wall Naik').replace(/tembok jual lawan/g,'Wall Turun').replace(/tembok jual searah/g,'Wall Turun').replace(/tembok beli lawan/g,'Wall Naik')) + '</div>'
     + '<div class="of-amd">' + esc(m.divergence_baris || 'DIVERGENCE: tidak tersedia · poin net +0') + '</div>'
     + '<div class="of-amd">' + esc(m.ema_baris || 'EMA 30/75/200/550: tidak tersedia (sumber MT5 Valetax, bridge 2000 candle M15/H1)') + '</div>';
   /* v2.3: rebound BUY + reject SELL dua kolom analisa lengkap;
@@ -6179,13 +6184,17 @@ function dtsSmartRender(A, box, tgt, st) {
     + ' — entry lawan hanya sesudah verdict terkunci selesai</div>';
   /* WALL satu baris ringkas + FLOW ringkas di atas. */
   var _w = m.wall || {}, _ws = _w.tembok_searah || {}, _wl = _w.tembok_lawan || {};
-  var _wall1 = (_ws.harga != null && _wl.harga != null)
-    ? 'WALL: searah ' + f2(_ws.harga) + ' · lawan ' + f2(_wl.harga)
-      + ' · ' + (_w.lolos ? 'LOLOS' : 'TAHAN')
-      + (_w.rr_sebelum_tembok_lawan != null ? ' · RR ' + f2(_w.rr_sebelum_tembok_lawan) : '')
-    : 'WALL: tidak tersedia · TAHAN';
+  var _wNaik = _dir === 'SELL' ? _wl : _ws;
+  var _wTurun = _dir === 'SELL' ? _ws : _wl;
+  var _wStatus = (_ws.harga != null && _wl.harga != null)
+    ? (_w.lolos ? 'LOLOS' : 'TAHAN') : 'TAHAN';
+  var _wRR = _w.rr_sebelum_tembok_lawan != null ? f2(_w.rr_sebelum_tembok_lawan) : '—';
+  var _wallTbl = '<table class="of-walltbl"><thead><tr><th>Wall</th><th>Harga</th><th>Status</th><th>RR</th></tr></thead><tbody>'
+    + '<tr class="wn"><td>🟢 Hijau · Wall Naik</td><td><b>' + (_wNaik.harga != null ? f2(_wNaik.harga) : '—') + '</b></td><td>' + _wStatus + '</td><td>' + _wRR + '</td></tr>'
+    + '<tr class="wt"><td>🔴 Merah · Wall Turun</td><td><b>' + (_wTurun.harga != null ? f2(_wTurun.harga) : '—') + '</b></td><td>' + _wStatus + '</td><td>' + _wRR + '</td></tr>'
+    + '</tbody></table>';
   var _sw1 = fl.swiftedge || {};
-  _h += '<div class="of-wall1">' + esc(_wall1) + '</div>'
+  _h += _wallTbl
     + '<div class="of-flow1">FLOW Binance hijau ' + (fl.zona_hijau_terkuat ? f2(fl.zona_hijau_terkuat.mt5) : '—')
     + ' · merah ' + (fl.zona_merah_terkuat ? f2(fl.zona_merah_terkuat.mt5) : '—')
     + ' · Swiftedge beli ' + (_sw1.bid_wall ? f2(_sw1.bid_wall.mt5) : '—')
