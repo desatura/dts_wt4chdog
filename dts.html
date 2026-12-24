@@ -5955,6 +5955,16 @@ function dtsSmartRender(A, box, tgt, st) {
   if (_locked && pos && pos.side !== _locked) pos = null;
   var lim = (!pos && m.limit_paper && m.limit_paper.side
     && (!_locked || m.limit_paper.side === _locked)) ? m.limit_paper : null;
+  /* v2.7 Dody 12:35 WIB: LIMIT hanya tampil bila harga <=$5 dari
+     limit DAN wall lolos RR>=1,5 saat ini; jauh/tahan = ANALISA
+     saja, limit tidak ditampilkan. EXE NOW harga di zona. */
+  if (lim) {
+    var _pxLim = (_live != null ? _live : m.bid);
+    var _wLim = m.wall || {};
+    if (_pxLim == null || Math.abs(_pxLim - lim.entry) > 5
+        || !_wLim.lolos || _wLim.rr_sebelum_tembok_lawan == null
+        || _wLim.rr_sebelum_tembok_lawan < 1.5) lim = null;
+  }
   var pot = (!pos && !lim && m.potensi && m.potensi.side
     && (!_locked || m.potensi.side === _locked)) ? m.potensi : null;
   if (!pos && !lim && !pot) {
