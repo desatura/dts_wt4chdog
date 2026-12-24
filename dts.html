@@ -133,9 +133,17 @@ html[data-skin="smart"] #neoEnginesBox{display:none!important}
 #ofTop,#ofEntry{padding:2px 2px 6px}
 /* Estetik simpel Smart (Dody 24 Des 2026 07:58 WIB + panel GPT-OSS/Qwen):
    keadaan+harga -> ENTRY/TP/SL/RR -> chart -> strip OBI/OFI/CVD ->
-   FLOW 2 baris -> detail dilipat. Kepala globe/minyak/DXY/footer/
-   ticker disembunyikan khusus Smart supaya TP/SL terlihat tanpa scroll. */
-html[data-skin="smart"] #ticker,html[data-skin="smart"] #globeCard>.pn-h,html[data-skin="smart"] #globeCard>.dts-globe-px,html[data-skin="smart"] #globeCard>.globe-foot{display:none!important}
+   FLOW 2 baris -> detail dilipat. Kepala globe/footer/ticker disembunyikan khusus Smart;
+   strip minyak+DXY tampil ringkas satu baris (08:09 WIB). */
+html[data-skin="smart"] #ticker,html[data-skin="smart"] #globeCard>.pn-h,html[data-skin="smart"] #globeCard>.globe-foot{display:none!important}
+/* DXY+minyak kembali ringkas di Smart (Dody 24 Des 2026 08:09 WIB:
+   "hijaunya ilang, dxy dan oil ikut ilang"): strip satu baris
+   MINYAK WTI + DXY saja, baris harga live dobel disembunyikan. */
+html[data-skin="smart"] #globeCard>.dts-globe-px{padding:3px 8px;gap:0;border-bottom:0;background:transparent}
+html[data-skin="smart"] .dts-gpx-row1{display:none}
+html[data-skin="smart"] .dts-gpx-row2{padding-top:0;border-top:0;gap:3px 8px}
+html[data-skin="smart"] .dts-gpx-row2 .dts-gpx-v{font-size:12px}
+html[data-skin="smart"] .dts-gpx-l{font-size:9px;letter-spacing:1px}
 html[data-skin="smart"] #globeCard{padding-top:6px}
 html[data-skin="smart"] #mapCard #smcHm2{height:clamp(190px,52vw,250px)}
 html[data-skin="smart"] #mapCard .lg,html[data-skin="smart"] #mapCard .ema-lg{display:none}
@@ -5983,11 +5991,12 @@ function dtsSmartRender(A, box, tgt, st) {
         : 'belum: ' + esc((pot.belum || []).join(', ') || 'syarat belum lengkap')) + '</div>';
   }
   var hijau = fl.zona_hijau_terendah_gabungan_mt5, merah = fl.zona_merah_tertinggi_gabungan_mt5;
-  /* Satu zona saja sesuai arah tampil, jangan hijau+merah bersamaan. */
-  _h += '<div class="of-zones" style="grid-template-columns:1fr">'
-    + (_dir === 'BUY'
-      ? '<div class="of-zone of-green"><span>🟢 Hijau</span><b>' + (hijau != null ? f2(hijau) : '—') + '</b></div>'
-      : '<div class="of-zone of-red"><span>🔴 Merah</span><b>' + (merah != null ? f2(merah) : '—') + '</b></div>')
+  /* Hijau+merah dua-duanya tampil sebaris kecil selalu (Dody 24 Des
+     2026 08:09 WIB: "hijaunya ilang"); arah aktif tetap satu,
+     zona lawan hanya level, bukan sinyal kedua. */
+  _h += '<div class="of-zones">'
+    + '<div class="of-zone of-green"><span>🟢 Hijau</span><b>' + (hijau != null ? f2(hijau) : '—') + '</b></div>'
+    + '<div class="of-zone of-red"><span>🔴 Merah</span><b>' + (merah != null ? f2(merah) : '—') + '</b></div>'
     + '</div></div>';
   var sw = fl.swiftedge || {};
   var _e2 = '<div class="of-flow">FLOW Binance: hijau ' + (fl.zona_hijau_terkuat ? f2(fl.zona_hijau_terkuat.mt5) : '—')
