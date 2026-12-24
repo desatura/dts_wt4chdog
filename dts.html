@@ -843,7 +843,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
 <label class="k"><input type="checkbox" id="azOn"> 🔔 Bunyikan saat waktu adzan tiba</label>
 <label class="k"><input type="checkbox" id="azPre"> ⏰ Ingatkan 10 menit sebelum adzan</label>
 <label class="k"><input type="checkbox" id="azVoice"> 🗣 Suara pengumuman “Waktu adzan … telah tiba”</label>
-<button id="azTest" class="ghost" type="button">▶ Tes suara</button> <button id="azStop" class="ghost" type="button">⏹ Stop</button>
+<button id="azTest" class="ghost" type="button">▶ Tes adzan</button> <button id="azStop" class="ghost" type="button">⏹ Stop</button>
 <div class="small mut" style="margin-top:8px">Dihitung otomatis dari koordinat kota (metode Kemenag RI: Subuh 20°, Isya 18°, Ashar standar, +2 menit ihtiyath). Bisa selisih 1–2 menit dengan jadwal masjid — cocokkan dengan jadwal resmi setempat. Tab/halaman ini harus tetap terbuka agar pengingat berbunyi.</div>
 </div>
 <div class="dxb" id="dx-nw">
@@ -12348,13 +12348,14 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')g('helpModal
 /* ── v2: ADZAN ── */
 var AZC=[['Jakarta',-6.2088,106.8456,7],['Bogor',-6.5971,106.806,7],['Bekasi',-6.2383,106.9756,7],['Tangerang',-6.1783,106.6319,7],['Depok',-6.4025,106.7942,7],['Bandung',-6.9175,107.6191,7],['Semarang',-6.9667,110.4167,7],['Yogyakarta',-7.7956,110.3695,7],['Surabaya',-7.2575,112.7521,7],['Malang',-7.9666,112.6326,7],['Medan',3.5952,98.6722,7],['Palembang',-2.9761,104.7754,7],['Pekanbaru',0.5071,101.4478,7],['Padang',-0.9471,100.4172,7],['Batam',1.0456,104.0305,7],['Lampung (Bandar Lampung)',-5.4292,105.2610,7],['Pontianak',-0.0263,109.3425,7],['Banda Aceh',5.5483,95.3238,7],['Denpasar',-8.6705,115.2126,8],['Mataram',-8.5833,116.1167,8],['Makassar',-5.1477,119.4327,8],['Balikpapan',-1.2379,116.8529,8],['Banjarmasin',-3.3194,114.5908,8],['Manado',1.4748,124.8421,8],['Kupang',-10.1772,123.607,8],['Ambon',-3.6954,128.1814,9],['Jayapura',-2.5337,140.7181,9]];
 var AZN=['Subuh','Dzuhur','Ashar','Maghrib','Isya'];
-var AZ={cfg:{city:'Jakarta',on:true,pre:false,voice:true},fired:{},cache:{}};
+var AZ={cfg:{city:'Bogor',on:true,pre:false,voice:true},fired:{},cache:{}};
+try{AZ.fired=JSON.parse(localStorage.getItem('dts_adzan_fired')||'{}')||{}}catch(e){AZ.fired={}}
 var AZ_DEFAULT_AUDIO='https://cdn.aladhan.com/audio/adhans/a1.mp3';
 try{var _az=JSON.parse(localStorage.getItem('dts_adzan')||'null');if(_az)for(var _k in _az)AZ.cfg[_k]=_az[_k]}catch(e){}
 function azSave(){try{localStorage.setItem('dts_adzan',JSON.stringify(AZ.cfg))}catch(e){}}
-/* Adzan default wajib ON (Dody 14 Des 2026): paksa ON sekali kunci versi sama dts_alert_v=2,
-   kota/metode pilihan user tidak ditimpa; sesudah itu pilihan manual dihormati. */
-try{if(localStorage.getItem('dts_alert_v')!=='2'){AZ.cfg.on=true;AZ.cfg.voice=true;azSave();localStorage.setItem('dts_alert_v','2')}}catch(e){}
+/* Adzan default wajib ON (Dody 14 Des 2026, diulang 24 Des 2026 adzan tidak bersuara):
+   paksa ON + kota Bogor sekali kunci dts_adzan_v=3; sesudah itu pilihan manual dihormati. */
+try{if(localStorage.getItem('dts_adzan_v')!=='3'){AZ.cfg.on=true;AZ.cfg.voice=true;if(!AZ.cfg.city||AZ.cfg.city==='Jakarta')AZ.cfg.city='Bogor';azSave();localStorage.setItem('dts_adzan_v','3');localStorage.setItem('dts_alert_v','2')}}catch(e){}
 function azCityObj(){for(var i=0;i<AZC.length;i++)if(AZC[i][0]===AZ.cfg.city)return AZC[i];return AZC[0]}
 function azTzName(c){return c[3]===7?'WIB':c[3]===8?'WITA':'WIT'}
 var RAD=Math.PI/180;
@@ -12380,7 +12381,12 @@ AZ.audioSrc=_azStored||AZ_DEFAULT_AUDIO;AZ.audioIsDefault=!_azStored;if(AZ.audio
 function azVolume(){return AZ.cfg.vol==null?1:Math.max(.1,Math.min(1,+AZ.cfg.vol))}
 async function azChime(){try{unl();if(!AC)return;if(AC.state!=='running'){try{await AC.resume()}catch(e){}}var vol=azVolume(),t0=AC.currentTime+.08;[523,659,784,988,784,659,523,659,784,1047].forEach(function(hz,i){var o=AC.createOscillator(),v=AC.createGain(),a=t0+i*.5;o.type='triangle';o.frequency.value=hz;v.gain.setValueAtTime(.0001,a);v.gain.exponentialRampToValueAtTime(.9*vol,a+.04);v.gain.exponentialRampToValueAtTime(.0001,a+.95);o.connect(v);v.connect(AC.destination);o.start(a);o.stop(a+1)})}catch(e){}}
 function azStopAud(){if(AZA){try{AZA.pause();AZA.currentTime=0}catch(e){}}}
-function azSound(){if(AZ.audioSrc){try{azStopAud();AZA=new Audio(AZ.audioSrc);AZA.volume=azVolume();var pr=AZA.play();if(pr&&pr.catch)pr.catch(function(){azChime()});return}catch(e){}}azChime()}
+var AZ_PRIMED=false;
+function azEl(){if(!AZA){AZA=new Audio();AZA.preload='auto'}if(AZA.getAttribute('data-src')!==AZ.audioSrc){AZA.src=AZ.audioSrc;AZA.setAttribute('data-src',AZ.audioSrc);AZ_PRIMED=false}return AZA}
+/* Unlock elemen audio adzan pada gesture pertama (muted, tidak bersuara) agar play()
+   saat waktu tiba tidak ditolak autoplay policy browser HP. */
+function azPrime(){unl();if(AZ_PRIMED||!AZ.audioSrc)return;try{var a=azEl();a.muted=true;var pr=a.play();if(pr&&pr.then)pr.then(function(){if(a.muted){try{a.pause();a.currentTime=0}catch(e){}a.muted=false}AZ_PRIMED=true}).catch(function(){a.muted=false});else{a.pause();a.muted=false;AZ_PRIMED=true}}catch(e){}}
+function azSound(){if(AZ.audioSrc){try{var a=azEl();azStopAud();a.muted=false;a.volume=azVolume();var pr=a.play();if(pr&&pr.catch)pr.catch(function(){AZ_PRIMED=false;azChime()});return}catch(e){}}azChime()}
 function azSay(t){if(!window.speechSynthesis)return;try{var u=new SpeechSynthesisUtterance(t),v=pickVoice();u.lang='id-ID';if(v)u.voice=v;u.rate=.95;setTimeout(function(){speechSynthesis.speak(u)},2600)}catch(e){}}
 function azFire(name,pre,force){var c=azCityObj();
   alertP(pre?'⏰ 10 menit lagi adzan '+name+' ('+c[0]+')':'🕌 Waktu adzan '+name+' telah tiba ('+c[0]+')','y');
@@ -12391,26 +12397,31 @@ function azTick(){
   for(i=0;i<5;i++)if(T[AZN[i]]>now){nx=[AZN[i],T[AZN[i]]];break}
   if(!nx)nx=['Subuh',tm.t.Subuh];
   for(i=0;i<5;i++){var n=AZN[i],dt=now-T[n],k1=td.k+n,k2=td.k+n+'p';
-    if(dt>=0&&dt<9e4&&!AZ.fired[k1]){AZ.fired[k1]=1;azFire(n,false)}
-    if(AZ.cfg.pre&&dt>=-6e5&&dt<-6e5+9e4&&!AZ.fired[k2]){AZ.fired[k2]=1;azFire(n,true)}}
+    /* Jendela 5 menit SESUDAH waktu (tidak pernah sebelum): tab background/HP tidur
+       men-throttle setInterval, jendela 90 detik lama sering kelewat. fired persisten
+       agar reload di jendela yang sama tidak membunyikan ulang. */
+    if(dt>=0&&dt<3e5&&!AZ.fired[k1]){AZ.fired[k1]=1;try{localStorage.setItem('dts_adzan_fired',JSON.stringify(AZ.fired))}catch(e){}azFire(n,false)}
+    if(AZ.cfg.pre&&dt>=-6e5&&dt<-3e5&&!AZ.fired[k2]){AZ.fired[k2]=1;try{localStorage.setItem('dts_adzan_fired',JSON.stringify(AZ.fired))}catch(e){}azFire(n,true)}}
   var cd=nx[1]-now;
   g('azNext').innerHTML='<div class="small mut">Adzan berikutnya</div><div class="n">'+nx[0]+' · '+azFmt(nx[1],c)+' '+azTzName(c)+'</div><div class="c">⏳ '+azCd(cd,true)+' lagi</div>';
   var dn=new Date(now+c[3]*36e5),HR=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
   g('azDate').textContent=HR[dn.getUTCDay()]+', '+pad(dn.getUTCDate())+'/'+pad(dn.getUTCMonth()+1)+'/'+dn.getUTCFullYear()+' · '+c[0]+' ('+azTzName(c)+')';
-  g('azSnd').innerHTML=(AC&&AC.state==='running')?'<span class="g">🔊 Suara siap</span>':'<span class="y">🔇 Ketuk/klik halaman sekali agar browser mengizinkan suara</span>';
+  g('azSnd').innerHTML=(AZ.cfg.on?'<span class="g">🔔 Adzan ON</span>':'<span class="y">🔕 Adzan OFF</span>')+' · '+((AZ_PRIMED||(AC&&AC.state==='running'))?'<span class="g">🔊 Suara siap</span>':'<span class="y">🔇 Ketuk/klik halaman sekali agar browser mengizinkan suara</span>');
   var rows=['Imsak','Subuh','Terbit','Dzuhur','Ashar','Maghrib','Isya'].map(function(n){var minor=n==='Imsak'||n==='Terbit',t=T[n],cls='az-row'+(minor?' minor':'')+(t<now?' past':'')+(!minor&&n===nx[0]&&nx[1]===t?' nx':'');return'<div class="'+cls+'"><span>'+(n==='Terbit'?'Terbit matahari':n)+'</span><span>'+azFmt(t,c)+' '+azTzName(c)+'</span></div>'}).join('');
   if(g('azList').getAttribute('data-h')!==rows){g('azList').innerHTML=rows;g('azList').setAttribute('data-h',rows)}
 }
 (function(){var sel=g('azCity');sel.innerHTML=AZC.map(function(c){return'<option value="'+c[0]+'">'+c[0]+' ('+azTzName(c)+')</option>'}).join('');sel.value=azCityObj()[0];
   sel.onchange=function(){AZ.cfg.city=sel.value;azSave();azTick()};
   [['azOn','on'],['azPre','pre'],['azVoice','voice']].forEach(function(p){var e=g(p[0]);e.checked=!!AZ.cfg[p[1]];e.onchange=function(){AZ.cfg[p[1]]=e.checked;azSave();if(e.checked&&p[1]!=='pre')unl()}});
-  g('azTest').onclick=function(){unl();azFire('Dzuhur',false,true)};
+  g('azTest').onclick=function(){unl();AZ_PRIMED=true;azFire('Maghrib',false,true)};
+  ['pointerdown','touchstart','click','keydown'].forEach(function(ev){document.addEventListener(ev,azPrime,{passive:true})});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)azTick()});window.addEventListener('focus',azTick);
   g('azStop').onclick=function(){azStopAud();try{speechSynthesis.cancel()}catch(e){}};
   var vl=g('azVol');vl.value=azVolume();vl.oninput=function(){AZ.cfg.vol=+vl.value;azSave();if(AZA)AZA.volume=azVolume()};
   function audSt(){g('azAudSt').innerHTML=AZ.audioSrc?(AZ.audioIsDefault?'✅ Memakai suara adzan bawaan (Aladhan a1) — bisa diganti file sendiri di bawah':'✅ Memakai file adzan kamu'+(AZ.audioName?' · '+esc(AZ.audioName):'')):'Bawaan: nada lonceng + pengumuman suara. Pilih file adzan (mp3/m4a/wav) agar yang terdengar adzan sungguhan.'}
   audSt();
-  g('azFile').onchange=function(){var f=this.files&&this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){AZ.audioSrc=r.result;AZ.audioName=f.name;AZ.audioIsDefault=false;var ok=true;try{localStorage.setItem('dts_adzan_audio',r.result)}catch(e){ok=false}audSt();if(!ok)g('azAudSt').innerHTML+='<br><span class="y">File terlalu besar untuk disimpan — hanya berlaku sampai halaman ditutup. Pakai file ≤ 3 MB agar tersimpan.</span>'};r.readAsDataURL(f)};
-  g('azDel').onclick=function(){AZ.audioSrc=AZ_DEFAULT_AUDIO;AZ.audioName='Adzan Aladhan a1 (bawaan)';AZ.audioIsDefault=true;azStopAud();try{localStorage.removeItem('dts_adzan_audio')}catch(e){}audSt()};
+  g('azFile').onchange=function(){var f=this.files&&this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){AZ.audioSrc=r.result;AZ.audioName=f.name;AZ.audioIsDefault=false;AZ_PRIMED=false;if(AZA)AZA.removeAttribute('data-src');var ok=true;try{localStorage.setItem('dts_adzan_audio',r.result)}catch(e){ok=false}audSt();if(!ok)g('azAudSt').innerHTML+='<br><span class="y">File terlalu besar untuk disimpan — hanya berlaku sampai halaman ditutup. Pakai file ≤ 3 MB agar tersimpan.</span>'};r.readAsDataURL(f)};
+  g('azDel').onclick=function(){AZ.audioSrc=AZ_DEFAULT_AUDIO;AZ.audioName='Adzan Aladhan a1 (bawaan)';AZ.audioIsDefault=true;AZ_PRIMED=false;azStopAud();if(AZA)AZA.removeAttribute('data-src');try{localStorage.removeItem('dts_adzan_audio')}catch(e){}audSt()};
 })();
 azTick();setInterval(azTick,1000);
 uShow();stIcons();jrRender();ptInit();ptRender();fetchNews();setInterval(fetchNews,18e5);setInterval(checkNews,1e4);setInterval(check,4e3);setInterval(ptCheck,4e3);
