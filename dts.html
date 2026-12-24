@@ -6052,7 +6052,9 @@ function dtsSmartRender(A, box, tgt, st) {
       + _ck(_sy.divergence, 'divergence') + _ck(_sy.reject, 'reject tutup') + '</div>'
       + '<div class="sm-note">' + (pot.lolos
         ? 'syarat lolos — mesin menempatkan ' + pot.side + ' paper'
-        : 'belum: ' + esc((pot.belum || []).join(', ') || 'syarat belum lengkap')) + '</div>';
+        /* v2.6 Dody 12:21 WIB tanpa kuota: saring alasan kuota/stop
+           dari payload lama, jurnal harian tidak memblokir entry. */
+        : 'belum: ' + esc((pot.belum || []).filter(function(b){return !/kuota|stop 2 SL/i.test(b)}).join(', ') || 'syarat belum lengkap')) + '</div>';
   }
   var hijau = fl.zona_hijau_terendah_gabungan_mt5, merah = fl.zona_merah_tertinggi_gabungan_mt5;
   /* v2.3 (Dody 12:12 WIB jangan hapus-hapus tapi wajib analisa):
