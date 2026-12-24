@@ -6305,7 +6305,7 @@ function dtsOfGeneric(price) {
       + ' · Rebound BUY ' + rebound + '/100 Reject SELL ' + reject + '/100 · ' + amdTxt
       + ' · divergence ' + (divTxt.join(', ') || 'tidak ada') + ' · ' + emaTxt.join(' · '),
     '4) WALL ' + (wallLolos ? 'LOLOS' : 'TAHAN') + (alasan ? ' (' + alasan + ')' : '')
-      + ' · verdict ' + label + ' ' + side + ' · paper lokal, bukan janji profit'
+      + ' · verdict ' + label + ' ' + side + ' · bukan janji profit'
   ];
   return { side: side, label: label, entry: wallLolos ? entry : null, sl: sl, tp: tp, rr: rr,
     wallLolos: wallLolos, alasan: alasan, naik: naik, turun: turun,
@@ -6325,8 +6325,8 @@ function dtsOfGenericRender(price, arrow) {
     + '<div class="sh-live"><div class="sh-px ' + (arrow === '▲' ? 'up' : arrow === '▼' ? 'down' : 'flat') + '">' + arrow + ' ' + f2(price) + '</div>'
     + '<div class="sh-sub">' + esc(src) + ' · ' + wib() + ' WIB</div></div></div>';
   h += '<div class="neo-row sm-card sm-' + cls + '"><div class="neo-top"><span class="neo-name">'
-    + (r.label === 'RUNNING' ? (r.side === 'BUY' ? '🟢 BUY jalan (paper)' : '🔴 SELL jalan (paper)')
-      : r.entry != null ? (r.side === 'BUY' ? '🟢 BUY LIMIT di zona hijau (paper)' : '🔴 SELL LIMIT di zona merah (paper)')
+    + (r.label === 'RUNNING' ? (r.side === 'BUY' ? '🟢 BUY jalan' : '🔴 SELL jalan')
+      : r.entry != null ? (r.side === 'BUY' ? '🟢 BUY LIMIT di zona hijau' : '🔴 SELL LIMIT di zona merah')
       : (r.side === 'BUY' ? '🟢 Analisa potensi BUY di zona hijau' : '🔴 Analisa potensi SELL di zona merah'))
     + '</span></div>';
   if (r.entry != null) {
@@ -6442,8 +6442,8 @@ function dtsSmartRender(A, box, tgt, st) {
   var _lbl = pos ? 'RUNNING' : (lim ? (_limDiZona ? 'EXE NOW' : 'LIMIT') : 'BATAL');
   var badge = _lbl + ' ' + _dir;
   var cls = _dir === 'BUY' ? 'buy' : 'sell';
-  var judul = pos ? (pos.side === 'BUY' ? '🟢 BUY di zona hijau (paper)' : '🔴 SELL di zona merah (paper)')
-    : lim ? (lim.side === 'BUY' ? '🟢 BUY LIMIT di zona hijau (paper)' : '🔴 SELL LIMIT di zona merah (paper)')
+  var judul = pos ? (pos.side === 'BUY' ? '🟢 BUY di zona hijau' : '🔴 SELL di zona merah')
+    : lim ? (lim.side === 'BUY' ? '🟢 BUY LIMIT di zona hijau' : '🔴 SELL LIMIT di zona merah')
     : (pot.side === 'BUY' ? '🟢 Analisa potensi BUY di zona hijau' : '🔴 Analisa potensi SELL di zona merah');
   /* v2.4 urutan wajib Dody 12:16-12:18 WIB: 1 Binance terbesar+
      terjauh, 2 Swiftedge, 3 level/zona di level itu, 4 verdict. */
@@ -6464,10 +6464,7 @@ function dtsSmartRender(A, box, tgt, st) {
   /* v3.5 ANTI-KOMPROMI (Dody 25 Des 01:30 WIB): satu baris komitmen
      dominan di bawah verdict + profil VWAP/VAH/VAL/PDH/PDL ringkas.
      Plan zona lain tetap redup di bawah. */
-  if (m.baris_komitmen)
-    _h += '<div class="of-komit ' + cls + '">' + esc(m.baris_komitmen) + '</div>';
-  if (m.profil_sesi_baris)
-    _h += '<div class="of-profil">' + esc(String(m.profil_sesi_baris).replace(/\s*\(tick volume[^)]*\)/, '')) + '</div>';
+  // v3.6 Dody 25 Des 01:41 WIB: baris komitmen + profil VWAP/VAH/VAL/PDH/PDL background saja, tidak dirender Smart
   /* Estetik simpel 07:58 WIB: ENTRY/TP/SL/RR+floating di blok ATAS
      bersama keadaan+harga (tanpa scroll); FLOW + detail zona dilipat
      di blok bawah chart. */
