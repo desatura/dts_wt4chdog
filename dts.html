@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#f59e0b">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1038,6 +1039,16 @@ function startPaxgWs(){ /* tick websocket beneran: gerak PAXG, level dijangkar s
 var MT5_RELAY = ''; /* opsional Worker+KV. Jalur utama 15 Des 2026: MQTT publik retained, job per menit baca WebTrader Valetax -> publish; dts subscribe WSS. Tanpa akun, tanpa approval berkala. */
 var MT5_MQTT_TOPIC = 'desatura/mt5/xauusd-vxc/v1';
 function startMt5Mqtt() {
+  if (!S._mesinTtlTimer) { /* TTL 45 dtk: heartbeat berhenti -> DATA BASI, bukan verdict lama */
+    S._mesinTtlTimer = setInterval(function () {
+      if (S._mesin && !S._mesinBasi && S._mesinValidUntil != null
+          && Date.now() > S._mesinValidUntil) {
+        S._mesinBasi = true;
+        try { if (typeof dtsNeoRender === 'function') dtsNeoRender(S.analysis); } catch (e) {}
+        try { if (typeof mapDraw === 'function') mapDraw(); } catch (e) {}
+      }
+    }, 5000);
+  }
   if (S._mt5Ws) return;
   try {
     var ws = new WebSocket('wss://broker.emqx.io:8084/mqtt', 'mqtt');
@@ -1111,16 +1122,37 @@ function startMt5Mqtt() {
               try { if (typeof mapDraw === 'function') mapDraw(); } catch (e) {}
             }
             if (topic === 'desatura/mt5/xauusd-vxc/candles/v1' && j.candles) {
-              /* Candle MT5 Valetax 300 bar/TF (Dody 17 Des 2026: sumber utama).
-                 Baris [tDetikEpoch,o,h,l,c,v,complete]; t sudah epoch asli. */
-              var _upd = (+j.updated > 1e12 ? +j.updated : +j.updated * 1000), _cs = {};
+              /* Candle MT5 Valetax (Dody 17 Des 2026: sumber utama).
+                 Baris [tDetikEpoch,o,h,l,c,v,complete]; t sudah epoch asli.
+                 v3.0 seq/TTL (24 Des 2026 14:51 WIB): satu objek atomik
+                 seq monoton + generated_at + valid_until (TTL 45 dtk,
+                 heartbeat publish 15 dtk) + position_id + status.
+                 Seq lama/kedaluwarsa DITOLAK: verdict basi (retained
+                 membeku 11:35 WIB, SELL 39 sudah SL) tidak boleh tampil
+                 lagi; tampil DATA BASI sampai publish segar tiba. */
+              var _seq = (j.seq != null ? +j.seq : (j.mesin && j.mesin.seq != null ? +j.mesin.seq : null));
+              var _vu = (j.valid_until != null ? +j.valid_until * 1000
+                : (j.mesin && j.mesin.valid_until != null ? +j.mesin.valid_until * 1000 : null));
+              var _updRaw = (+j.updated > 1e12 ? +j.updated : +j.updated * 1000);
+              if (_vu == null) _vu = _updRaw + 45000; /* payload lama tanpa TTL: umur dari updated */
+              if (_seq != null && S._mesinSeq != null && _seq <= S._mesinSeq) {
+                /* seq lama/duplikat: abaikan seluruh objek, jangan timpa yang segar */
+              } else if (Date.now() > _vu) {
+                S._mesinBasi = true; S._mesinValidUntil = _vu;
+                if (_seq != null) S._mesinSeq = _seq;
+                try { if (typeof dtsNeoRender === 'function') dtsNeoRender(S.analysis); } catch (e) {}
+              } else {
+              var _upd = _updRaw, _cs = {};
               for (var _tf in j.candles) _cs[_tf] = (j.candles[_tf] || []).map(function (r) {
                 return { t: +r[0] * 1000, o: +r[1], h: +r[2], l: +r[3], c: +r[4], v: +(r[5] || 0), complete: !!r[6] };
               });
               var _first = !S._mt5Feed || !S._mt5Feed.candles;
               S._mt5Feed = { updated: _upd, bid: +j.bid, ask: +j.ask, candles: _cs };
               if (j.mesin) { S._mesin = j.mesin; S._mesinAt = Date.now();
+                S._mesinBasi = false; S._mesinValidUntil = _vu;
+                if (_seq != null) S._mesinSeq = _seq;
                 try { if (typeof dtsNeoRender === 'function') dtsNeoRender(S.analysis); } catch (e) {} }
+              }
               if (_first && INS === 'XAU_USD') { /* candle MT5 baru tiba: ganti seri fallback yang terlanjur dimuat */
                 S.cacheT = {};
                 try { refreshCandles(true); } catch (e) {}
@@ -1319,10 +1351,12 @@ async function oandaApiCandles(gran, limit) {
     return { t: Date.parse(x.time), o: +x.mid.o, h: +x.mid.h, l: +x.mid.l, c: +x.mid.c, v: +(x.volume || 0), complete: true };
   }).reverse();   /* terbaru di [0] */
 }
-async function binRest(path) {
+async function binRest(path, ms) {
+  /* Timeout Binance terpisah (v3.0): depth heatmap pakai timeout pendek
+     sendiri, tidak memblokir render verdict/publish penutupan. */
   var last = 'jaringan';
   for (var i = 0; i < BIN_HOSTS.length; i++) {
-    try { var r = await tFetch(BIN_HOSTS[i] + path, 6500); if (r.ok) { S.conn.binance = { st: 'ok', msg: BIN_HOSTS[i].replace('https://', '') }; return r; } last = BIN_HOSTS[i] + ' HTTP ' + r.status; }
+    try { var r = await tFetch(BIN_HOSTS[i] + path, ms || 6500); if (r.ok) { S.conn.binance = { st: 'ok', msg: BIN_HOSTS[i].replace('https://', '') }; return r; } last = BIN_HOSTS[i] + ' HTTP ' + r.status; }
     catch (e) { last = BIN_HOSTS[i] + ': ' + e.message; }
   }
   throw new Error('Binance/Mirror gagal (' + last + ')');
@@ -5941,6 +5975,15 @@ function dtsSmartRender(A, box, tgt, st) {
     return;
   }
   var m = (typeof S !== 'undefined') ? S._mesin : null;
+  /* v3.0 TTL 45 dtk: verdict kedaluwarsa tidak ditampilkan sebagai
+     sinyal; DATA BASI terang-terangan sampai heartbeat segar tiba. */
+  var _basi = (typeof S !== 'undefined') && (S._mesinBasi
+    || (S._mesinValidUntil != null && Date.now() > S._mesinValidUntil));
+  if (_basi) {
+    _h += '<div class="neo-master">⚠ DATA BASI — verdict mesin kedaluwarsa (TTL 45 detik), tidak ditampilkan. Menunggu publish segar… (heartbeat tiap 15 detik)</div>';
+    _write(_h, '');
+    return;
+  }
   if (!m) {
     _h += '<div class="neo-master">Menunggu status mesin orderflow… (publish tiap 15 detik)</div>';
     _write(_h, '');
@@ -6431,7 +6474,7 @@ function dtsNeoRender(A) {
   /* Ringkas saja (Dody 14 Des 2026): peringkat + status + angka tindak.
      Tanpa PF/penjelasan/sejarah di UI. */
   var h = '<div class="pn-h"><span class="pn-tag">MESIN NEO</span><span class="pn-time">' + (st ? ageStr(st.at) + ' lalu' : 'memuat…') + '</span></div>';
-  try { var _mm=(typeof S!=='undefined')?S._mesin:null; if (_mm && _mm.arah_terkunci) {
+  try { var _mm=(typeof S!=='undefined'&&!S._mesinBasi&&!(S._mesinValidUntil!=null&&Date.now()>S._mesinValidUntil))?S._mesin:null; if (_mm && _mm.arah_terkunci) {
     var _q=_mm.posisi_paper||_mm.limit_paper, _l=_mm.posisi_paper?'RUNNING':(_mm.limit_paper?'LIMIT':'ANALISA');
     h += '<div class="neo-master"><b>Verdict mesin orderflow: ' + _l + ' ' + _mm.arah_terkunci.side + '</b>'
       + (_q ? ' · entry ' + f2(_q.entry) + ' · SL ' + f2(_q.sl) + ' · TP ' + f2(_q.tp) : ' · belum entry') + '</div>'; } } catch (e) {}
@@ -12061,7 +12104,7 @@ async function flowK(){if(!BIN_SYM)return;var _sy=BIN_SYM,kk=await(await binRest
  SMC.cv=(function(){var c=0;return b.map(function(x){c+=x.dl;return{t:x.t,cv:c,p:x.c}})})();SMC.fl={cvd:cv,d1:L.dl,d3:b[n-1].dl+b[n-2].dl+b[n-3].dl,d12:s12,ab:ab,dv:dv,t:L.t,v:L.v}}
 function walls(m){var q=Object.keys(m).map(function(k){return m[k]});if(q.length<8)return[];var mu=q.reduce(function(a,b){return a+b},0)/q.length,sd=Math.sqrt(q.reduce(function(a,b){return a+(b-mu)*(b-mu)},0)/q.length);
  return Object.keys(m).filter(function(k){return m[k]>mu+3*sd}).map(Number)}
-async function depthP(){if(!BIN_SYM)return;var _sy=BIN_SYM,j=await(await binRest('/api/v3/depth?symbol='+encodeURIComponent(BIN_SYM)+'&limit=500')).json(),
+async function depthP(){if(!BIN_SYM)return;var _sy=BIN_SYM,j=await(await binRest('/api/v3/depth?symbol='+encodeURIComponent(BIN_SYM)+'&limit=500',3500)).json(),
  bb=+j.bids[0][0],ba=+j.asks[0][0],mid=(bb+ba)/2;if(_sy!==BIN_SYM)return;if(!SMC.bin)SMC.bin=Math.max(mid*1e-4,1e-8);var bn=SMC.bin,B={},A={};
  j.bids.forEach(function(x){var k=Math.round(+x[0]/bn);B[k]=(B[k]||0)+ +x[1]});j.asks.forEach(function(x){var k=Math.round(+x[0]/bn);A[k]=(A[k]||0)+ +x[1]});
  var now=Date.now(),wb=walls(B),wa=walls(A),pb=SMC.walls;
@@ -12204,7 +12247,7 @@ function hmDraw(cv,lev,extra){if(!cv)return;var x=cv.getContext('2d'),W=cv.width
 }
 function hm(){hmDraw(g('smcHm'),null)}
 function mapLv(){var L=[]; /* v2.9: garis entry hanya verdict mesin, KN/verdict lama dibuang */
- try{var m=(typeof S!=='undefined')?S._mesin:null;if(m){var lk=m.arah_terkunci&&m.arah_terkunci.side;
+ try{var m=(typeof S!=='undefined'&&!S._mesinBasi&&!(S._mesinValidUntil!=null&&Date.now()>S._mesinValidUntil))?S._mesin:null;if(m){var lk=m.arah_terkunci&&m.arah_terkunci.side;
   var pos=m.posisi_paper&&(!lk||m.posisi_paper.side===lk)?m.posisi_paper:null;
   var lim=!pos&&m.limit_paper&&(!lk||m.limit_paper.side===lk)?m.limit_paper:null;
   if(lim){var px=S.live!=null?S.live:m.bid,w=m.wall||{};
@@ -12251,7 +12294,7 @@ function flowDraw(){if(!g('flNote'))return;var on=SMC.on&&typeof BIN_SYM!=='unde
  var cv3=g('cvdCv');if(cv3){var C=SMC.cv||[];sp(cv3,C.map(function(q){return q.cv}),{s2:C.map(function(q){return q.p})})}
  /* ringkasan */
  /* v2.9 Dody 14:44: satu verdict mesin orderflow di semua permukaan */
- var _mm=(typeof S!=='undefined')?S._mesin:null,_lk=_mm&&_mm.arah_terkunci?_mm.arah_terkunci.side:null;
+ var _mm=(typeof S!=='undefined'&&!S._mesinBasi&&!(S._mesinValidUntil!=null&&Date.now()>S._mesinValidUntil))?S._mesin:null,_lk=_mm&&_mm.arah_terkunci?_mm.arah_terkunci.side:null;
  var _lbl2=_mm?(_mm.posisi_paper?'RUNNING':(_mm.limit_paper?'LIMIT':'ANALISA')):'ANALISA';
  var c=_lk==='BUY'?'ok':_lk==='SELL'?'bad':'idle',t=_lk?(_lbl2+' '+_lk):'menunggu mesin';
  var nt=g('flNote');if(nt){nt.className='sig-agree '+c;nt.textContent=t}
@@ -13374,8 +13417,9 @@ try {
   if (_mapCls) _mapCls.addEventListener('click', function () { dtsMapFs(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var c = g('mapCard'); if (c && c.classList.contains('fs')) dtsMapFs(false); } });
 } catch (e) {}
-var busy=0,kT=0;setInterval(async function(){if(!SMC.on||busy||typeof BIN_SYM==='undefined'||!BIN_SYM)return;busy=1;
- try{await depthP();if(Date.now()-kT>3e4){await flowK();kT=Date.now()}SMC.err=''}catch(e){SMC.err='Binance: '+e.message}busy=0;draw();mapDraw()},4000);
+var busy=0,kT=0,kBusy=0;setInterval(async function(){if(!SMC.on||busy||typeof BIN_SYM==='undefined'||!BIN_SYM)return;busy=1;
+ try{await depthP();SMC.err=''}catch(e){SMC.err='Binance: '+e.message}busy=0;draw();mapDraw();
+ if(Date.now()-kT>3e4&&!kBusy){kBusy=1;kT=Date.now();flowK().catch(function(){}).then(function(){kBusy=0})}},4000);
 setInterval(function(){try{calc();draw()}catch(e){}},5000);
 /* ══ PIVOT & CAMARILLA + MESIN ARAH ══
    Hari trading = 17:00 New York (dibentuk dari candle H1, otomatis ikut DST). Rumus Camarilla standar: Rn = C + range*1.1/{12,6,4,2}, R5 = R4+1.168*(R4-R3), R6 = H/L*C. */
