@@ -6189,16 +6189,22 @@ function dtsSmartRender(A, box, tgt, st) {
   var _wStatus = (_ws.harga != null && _wl.harga != null)
     ? (_w.lolos ? 'LOLOS' : 'TAHAN') : 'TAHAN';
   var _wRR = _w.rr_sebelum_tembok_lawan != null ? f2(_w.rr_sebelum_tembok_lawan) : '—';
-  var _wallTbl = '<table class="of-walltbl"><thead><tr><th>Wall</th><th>Harga</th><th>Status</th><th>RR</th></tr></thead><tbody>'
+  var _sw1 = fl.swiftedge || {};
+  var _frow = function (cls, nama, harga, status) {
+    return '<tr class="' + cls + '"><td>' + nama + '</td><td><b>'
+      + (harga != null ? f2(harga) : '—') + '</b></td><td>' + status + '</td><td>—</td></tr>';
+  };
+  var _wallTbl = '<table class="of-walltbl"><thead><tr><th>Wall / FLOW</th><th>Harga</th><th>Status</th><th>RR</th></tr></thead><tbody>'
     + '<tr class="wn"><td>🟢 Hijau · Wall Naik</td><td><b>' + (_wNaik.harga != null ? f2(_wNaik.harga) : '—') + '</b></td><td>' + _wStatus + '</td><td>' + _wRR + '</td></tr>'
     + '<tr class="wt"><td>🔴 Merah · Wall Turun</td><td><b>' + (_wTurun.harga != null ? f2(_wTurun.harga) : '—') + '</b></td><td>' + _wStatus + '</td><td>' + _wRR + '</td></tr>'
+    + _frow('wn', 'FLOW Binance · Hijau', fl.zona_hijau_terkuat ? fl.zona_hijau_terkuat.mt5 : null, '—')
+    + _frow('wt', 'FLOW Binance · Merah', fl.zona_merah_terkuat ? fl.zona_merah_terkuat.mt5 : null, '—')
+    + _frow('wn', 'FLOW Swiftedge · Beli', _sw1.bid_wall ? _sw1.bid_wall.mt5 : null,
+        _sw1.bid_wall && _sw1.bid_wall.qty_oz != null ? Math.round(_sw1.bid_wall.qty_oz) + ' oz' : '—')
+    + _frow('wt', 'FLOW Swiftedge · Jual', _sw1.ask_wall ? _sw1.ask_wall.mt5 : null,
+        _sw1.ask_wall && _sw1.ask_wall.qty_oz != null ? Math.round(_sw1.ask_wall.qty_oz) + ' oz' : '—')
     + '</tbody></table>';
-  var _sw1 = fl.swiftedge || {};
   _h += _wallTbl
-    + '<div class="of-flow1">FLOW Binance hijau ' + (fl.zona_hijau_terkuat ? f2(fl.zona_hijau_terkuat.mt5) : '—')
-    + ' · merah ' + (fl.zona_merah_terkuat ? f2(fl.zona_merah_terkuat.mt5) : '—')
-    + ' · Swiftedge beli ' + (_sw1.bid_wall ? f2(_sw1.bid_wall.mt5) : '—')
-    + ' · jual ' + (_sw1.ask_wall ? f2(_sw1.ask_wall.mt5) : '—') + '</div>'
     + '<details class="of-detail"><summary>Detail analisa</summary>' + _detail + '</details></div>';
   var _e2 = '<details class="of-detail"><summary>Detail zona sinkron · scan ' + (m.jumlah_zona_scan || '—') + ' zona</summary>';
   (m.zona_sinkron_terbaik || []).slice(0, 6).forEach(function (z) {
