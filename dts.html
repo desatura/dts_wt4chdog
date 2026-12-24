@@ -464,6 +464,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
 .smart-hero .sh-badge.wait{color:#f59e0b;border-color:#f59e0b;background:rgba(245,158,11,.14)}
 .smart-hero .sh-live{text-align:right;font-variant-numeric:tabular-nums}
 .smart-hero .sh-px{font-size:20px;font-weight:900;color:var(--txt)}
+.smart-hero .sh-px.up{color:#22c55e}.smart-hero .sh-px.down{color:#ef4444}.smart-hero .sh-px.flat{color:#eab308}
 .smart-hero .sh-sub{font-size:11px;color:var(--mut)}
 /* Kartu Smart (Dody 20 Des 2026 12:53): SELL gradasi merah terang,
    BUY gradasi hijau terang, ANALIZE netral; entry/SL/TP besar. */
@@ -6316,7 +6317,7 @@ function dtsOfGenericRender(price, arrow) {
   var cls = r.side === 'BUY' ? 'buy' : 'sell';
   var src = PC.binOnly ? 'harga Binance ' + (DTS_OF_BIN[INS] || '') : 'harga ' + PC.label + ' · Binance/Swiftedge sinkron';
   var h = '<div class="smart-hero"><span class="sh-badge ' + cls + '">' + r.label + ' ' + r.side + '</span>'
-    + '<div class="sh-live"><div class="sh-px">' + arrow + ' ' + f2(price) + '</div>'
+    + '<div class="sh-live"><div class="sh-px ' + (arrow === '▲' ? 'up' : arrow === '▼' ? 'down' : 'flat') + '">' + arrow + ' ' + f2(price) + '</div>'
     + '<div class="sh-sub">' + esc(src) + ' · ' + wib() + ' WIB</div></div></div>';
   h += '<div class="neo-row sm-card sm-' + cls + '"><div class="neo-top"><span class="neo-name">'
     + (r.label === 'RUNNING' ? (r.side === 'BUY' ? '🟢 BUY jalan (paper)' : '🔴 SELL jalan (paper)')
@@ -6453,7 +6454,7 @@ function dtsSmartRender(A, box, tgt, st) {
       + '<div class="of-amd">' + esc(_langkah[3]) + '</div>';
   }
   _h += '<div class="smart-hero"><span class="sh-badge ' + cls + '">' + badge + '</span>'
-    + '<div class="sh-live"><div class="sh-px">' + _arrow + ' ' + (_live != null ? f2(_live) : f2(m.bid)) + '</div>'
+    + '<div class="sh-live"><div class="sh-px ' + (_arrow === '▲' ? 'up' : _arrow === '▼' ? 'down' : 'flat') + '">' + _arrow + ' ' + (_live != null ? f2(_live) : f2(m.bid)) + '</div>'
     + '<div class="sh-sub">harga MT5 · mesin ' + esc(m.updated_wib || '') + ' WIB</div></div></div>';
   /* Estetik simpel 07:58 WIB: ENTRY/TP/SL/RR+floating di blok ATAS
      bersama keadaan+harga (tanpa scroll); FLOW + detail zona dilipat
