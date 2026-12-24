@@ -187,6 +187,21 @@ html[data-skin="smart"] #ofFlNote{display:none}
 #ofTop .of-zone b{font-size:11.5px}
 #ofTop .sm-note{font-size:10.5px;margin-top:3px;line-height:1.35}
 #ofTop .of-syarat{font-size:10px;margin:2px 0 0}
+/* Analisa level hijau/merah + lock rebound/reject (Dody 24 Des 2026
+   09:08-09:09 WIB): 1-5 level di area/dibawah hijau dan di area/
+   diatas merah, bar kekuatan, satu harga lock terkuat. */
+.of-levels{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:4px 0 0}
+.of-lv{border-radius:7px;padding:4px 6px;font-size:9.5px;line-height:1.45;font-variant-numeric:tabular-nums}
+.of-lv-g{background:rgba(34,197,94,.10);border:1px solid rgba(34,197,94,.45)}
+.of-lv-r{background:rgba(239,68,68,.10);border:1px solid rgba(239,68,68,.45)}
+.of-lv-h{display:flex;justify-content:space-between;gap:4px;font-weight:800;font-size:10px}
+.of-lv-bar{height:5px;border-radius:3px;background:rgba(148,163,184,.30);margin:2px 0 3px;overflow:hidden}
+.of-lv-bar i{display:block;height:100%;border-radius:3px}
+.of-lv-g .of-lv-bar i{background:#22c55e}.of-lv-r .of-lv-bar i{background:#ef4444}
+.of-lv-row{display:flex;justify-content:space-between;gap:4px;white-space:nowrap;overflow:hidden}
+.of-lv-row .lk{font-weight:800}
+.of-lv-lock{font-weight:800;font-size:10.5px;margin:1px 0}
+@media(max-width:430px){.of-levels{grid-template-columns:1fr 1fr}.of-lv{font-size:9px;padding:3px 5px}}
 /* Chart di atas bar heatmap Smart (Dody 18 Des 2026 09:01 WIB): node
    #mapCard dipindah JS ke dalam #globeCard tepat di atas #smartHeatSw
    hanya saat skin Smart; skin lain chart kembali ke posisi asal di
@@ -6021,6 +6036,32 @@ function dtsSmartRender(A, box, tgt, st) {
   _h += '<div class="of-zones">'
     + '<div class="of-zone of-green"><span>🟢 Hijau</span><b>' + (hijau != null ? f2(hijau) : '—') + '</b></div>'
     + '<div class="of-zone of-red"><span>🔴 Merah</span><b>' + (merah != null ? f2(merah) : '—') + '</b></div>'
+    + '</div>';
+  /* Analisa 1-5 level + lock (Dody 09:08-09:09 WIB): hijau level di
+     area/dibawahnya + kekuatan rebound, merah cermin reject; satu
+     harga lock terkuat disebut, limit mesin di harga lock itu. */
+  var _al = m.analisa_level || {};
+  var _lvHtml = function (a, cls, ikon, nama) {
+    if (!a || !a.level || !a.level.length)
+      return '<div class="of-lv ' + cls + '"><div class="of-lv-h"><span>' + ikon + ' ' + nama + '</span><span>—</span></div></div>';
+    var lk = a.lock || a.level[0];
+    var h = '<div class="of-lv ' + cls + '"><div class="of-lv-h"><span>' + ikon + ' ' + nama
+      + '</span><span>' + Math.round(a.kekuatan) + '/100 ' + esc(a.label || '') + '</span></div>'
+      + '<div class="of-lv-bar"><i style="width:' + Math.max(0, Math.min(100, a.kekuatan)) + '%"></i></div>'
+      + '<div class="of-lv-lock">🔒 Lock ' + f2(lk.harga) + ' · ' + esc(lk.jenis || lk.kind || '')
+      + ' ' + esc(lk.tf || '') + ' skor ' + Math.round(lk.skor || 0) + '</div>';
+    a.level.slice(0, 5).forEach(function (l) {
+      var isLock = Math.abs(l.harga - lk.harga) < 0.01;
+      h += '<div class="of-lv-row"><span class="' + (isLock ? 'lk' : '') + '">'
+        + (isLock ? '🔒 ' : '') + f2(l.harga) + ' ' + esc(l.jenis || l.kind || '')
+        + ((l.sinkron_heatmap && l.sinkron_heatmap.length) ? ' ⚡' : '')
+        + '</span><span>skor ' + Math.round(l.skor || 0) + ' · $' + f2(Math.abs(l.jarak_harga || 0)) + '</span></div>';
+    });
+    return h + '</div>';
+  };
+  _h += '<div class="of-levels">'
+    + _lvHtml(_al.hijau, 'of-lv-g', '🟢', 'Rebound BUY')
+    + _lvHtml(_al.merah, 'of-lv-r', '🔴', 'Reject SELL')
     + '</div></div>';
   var sw = fl.swiftedge || {};
   var _e2 = '<div class="of-flow">FLOW Binance: hijau ' + (fl.zona_hijau_terkuat ? f2(fl.zona_hijau_terkuat.mt5) : '—')
