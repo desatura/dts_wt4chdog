@@ -158,7 +158,8 @@ html[data-skin="smart"] #ofFlNote{display:none}
 .of-red{background:rgba(239,68,68,.16);border:1px solid rgba(239,68,68,.6)}
 .of-flow{font-size:11.5px;line-height:1.55;opacity:.92;font-variant-numeric:tabular-nums}
 .of-detail{margin-top:4px;font-size:11px;opacity:.9}
-.of-detail summary{cursor:pointer;color:var(--mut);padding:2px 0}
+.of-detail summary{cursor:pointer;color:var(--mut);padding:6px 2px;font-size:11.5px}
+.of-wall1,.of-flow1{font-size:11px;line-height:1.45;margin-top:4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .of-hist{font-size:10.5px;opacity:.65;margin:2px 0}
 .of-syarat{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;margin:4px 0 2px}
 .of-syarat .ok{color:#22c55e}.of-syarat .no{opacity:.55}
@@ -5978,9 +5979,13 @@ function dtsSmartRender(A, box, tgt, st) {
     : (pot.side === 'BUY' ? '🟢 Analisa potensi BUY di zona hijau' : '🔴 Analisa potensi SELL di zona merah');
   /* v2.4 urutan wajib Dody 12:16-12:18 WIB: 1 Binance terbesar+
      terjauh, 2 Swiftedge, 3 level/zona di level itu, 4 verdict. */
+  /* Dody 12:28 WIB: detail analisa diumpetin lipatan tertutup,
+     atas hanya verdict+label+harga+entry/SL/TP/RR+hijau/merah+
+     WALL satu baris+FLOW ringkas. */
   var _langkah = m.baris_urutan || [];
+  var _detail = '';
   if (_langkah.length >= 4) {
-    _h += '<div class="of-amd">' + esc(_langkah[0]) + '</div>'
+    _detail += '<div class="of-amd">' + esc(_langkah[0]) + '</div>'
       + '<div class="of-amd">' + esc(_langkah[1]) + '</div>'
       + '<div class="of-amd">' + esc(_langkah[2]) + '</div>'
       + '<div class="of-amd">' + esc(_langkah[3]) + '</div>';
@@ -5993,7 +5998,7 @@ function dtsSmartRender(A, box, tgt, st) {
      di blok bawah chart. */
   _h += '<div class="neo-row sm-card sm-' + cls + '"><div class="neo-top"><span class="neo-name">'
     + judul + '</span><span class="neo-badge ' + cls + '">' + esc(_lbl) + '</span></div>';
-  if (!pos && m.last_exit) _h += '<div class="of-hist">riwayat: '
+  if (!pos && m.last_exit) _detail += '<div class="of-hist">riwayat: '
     + esc(m.last_exit.hasil) + ' kena ' + f2(m.last_exit.exit_px) + ' · '
     + (m.last_exit.r_bersih >= 0 ? '+' : '') + f2(m.last_exit.r_bersih) + 'R · '
     + esc(String(m.last_exit.ts_wib || '').slice(11, 16)) + ' WIB</div>';
@@ -6015,7 +6020,7 @@ function dtsSmartRender(A, box, tgt, st) {
       ? _step('sl', '✕', 'STOP LOSS', pos.sl) + _e + _step('tp', '✓', 'TAKE PROFIT', pos.tp)
       : _step('tp', '✓', 'TAKE PROFIT', pos.tp) + _e + _step('sl', '✕', 'STOP LOSS', pos.sl)) + '</div>';
   }
-  if (pos && m.pending_flip) _h += '<div class="sm-note">level flip lawan ' + esc(m.pending_flip.side)
+  if (pos && m.pending_flip) _detail += '<div class="sm-note">level flip lawan ' + esc(m.pending_flip.side)
     + ' ' + f2(m.pending_flip.lock != null ? m.pending_flip.lock : m.pending_flip.entry) + ' — hanya sesudah arah terkunci ini selesai (TP/SL), bukan sinyal kedua</div>';
   if (!pos && lim) {
     var _lrr = lim.rr != null ? lim.rr : Math.abs(lim.tp - lim.entry) / Math.max(0.01, Math.abs(lim.entry - lim.sl));
@@ -6033,15 +6038,16 @@ function dtsSmartRender(A, box, tgt, st) {
       ? _lstep('sl', '✕', 'STOP LOSS', lim.sl) + _le2 + _lstep('tp', '✓', 'TAKE PROFIT', lim.tp)
       : _lstep('tp', '✓', 'TAKE PROFIT', lim.tp) + _le2 + _lstep('sl', '✕', 'STOP LOSS', lim.sl)) + '</div>'
       + '<div class="sm-note">batal: M15 tutup ' + (lim.side === 'BUY' ? 'di bawah ' : 'di atas ')
-      + f2(lim.batal_level) + (lim.zona ? ' · zona ' + f2(lim.zona.lo) + '–' + f2(lim.zona.hi)
-      + ' ' + esc(lim.zona.kind || '') + ' ' + esc(lim.zona.tf || '') + ' skor ' + Math.round(lim.zona.skor || 0) : '') + '</div>';
+      + f2(lim.batal_level) + '</div>';
+    if (lim.zona) _detail += '<div class="sm-note">zona ' + f2(lim.zona.lo) + '–' + f2(lim.zona.hi)
+      + ' ' + esc(lim.zona.kind || '') + ' ' + esc(lim.zona.tf || '') + ' skor ' + Math.round(lim.zona.skor || 0) + '</div>';
   }
   if (!pos && !lim && pot) {
     var _pz = pot.zona || {}, _sy = pot.syarat || {};
     var _ck = function (ok, lbl) {
       return '<span class="' + (ok ? 'ok' : 'no') + '">' + (ok ? '✓ ' : '○ ') + lbl + '</span>'; };
-    _h += '<div><span class="sm-state running ' + cls + '">' + esc(_lbl) + '</span></div>'
-      + '<div class="sm-note">zona ' + (pot.side === 'BUY' ? 'hijau' : 'merah') + ' '
+    _h += '<div><span class="sm-state running ' + cls + '">' + esc(_lbl) + '</span></div>';
+    _detail += '<div class="sm-note">zona ' + (pot.side === 'BUY' ? 'hijau' : 'merah') + ' '
       + (_pz.lo != null ? f2(_pz.lo) + '–' + f2(_pz.hi) : '—')
       + (_pz.kind ? ' · ' + esc(_pz.kind) + ' ' + esc(_pz.tf || '') + ' skor ' + Math.round(_pz.skor || 0) : '')
       + ' · jarak $' + f2(pot.jarak || 0) + '</div>'
@@ -6092,14 +6098,14 @@ function dtsSmartRender(A, box, tgt, st) {
   };
   var _amd = m.amd || (_al.hijau && _al.hijau.amd) || {};
   if (_amd.fase) {
-    _h += '<div class="of-amd">AMD: ' + esc(_amd.fase)
+    _detail += '<div class="of-amd">AMD: ' + esc(_amd.fase)
       + (_amd.eqh != null ? ' · EQH ' + f2(_amd.eqh) + ' · EQL ' + f2(_amd.eql) : '')
       + (_amd.sweep ? ' · ' + esc(_amd.sweep.jenis) + ' ' + esc(_amd.sweep.jam_wib || '') + ' WIB' : ' · sweep belum')
       + ' · bias distribusi ' + esc(_amd.bias_distribusi || 'netral') + ' · AMD ' + esc(_amd.relasi_arah_terkunci || 'netral') + ' terhadap verdict terkunci ' + esc(_dir)
       + '</div>';
   }
   var _pend17 = m.limit_paper || m.posisi_paper || {};
-  _h += '<div class="of-amd">🔒 Arah terkunci ' + esc(_dir) + ' sampai TP/SL/batal invalid M15 — tidak pindah tiap refresh/skor berubah'
+  _detail += '<div class="of-amd">🔒 Arah terkunci ' + esc(_dir) + ' sampai TP/SL/batal invalid M15 — tidak pindah tiap refresh/skor berubah'
     + ' · ⚡ analisa dua arah lengkap, verdict satu arah terkunci, entry langsung v2.5 urutan Binance→Swiftedge→level/zona+EMA30/75/200/550→verdict + analisa WALL wajib + divergence RSI14/MACD hist M15+H1 candle tutup MT5 + CVD (poin net cap ±15 ke kekuatan, searah tambah, lawan kurangi): zona sinkron skor≥55 langsung limit/entry di lock arah terkunci hanya bila wall lolos (nempel tembok searah dalam $5, TP sebelum tembok lawan, tembok lawan besar dalam $5 di jalur TP = tahan, RR≥1,5)'
     + ' · harga/entry/SL/TP hanya MT5 Valetax; Binance PAXG + Swiftedge hanya sinkron zona/FLOW dalam $15 harga MT5, zona jauh peta saja, Swiftedge utama sideway'
     + ' · entry/limit diam di harga lahir sampai TP/SL/batal invalid'
@@ -6115,21 +6121,28 @@ function dtsSmartRender(A, box, tgt, st) {
   var _oppAl = _dir === 'BUY' ? _al.merah : _al.hijau;
   var _oppLock = _lbf.lock != null ? _lbf.lock
     : (_oppAl && _oppAl.lock ? _oppAl.lock.harga : null);
-  _h += '<div class="of-levels">'
+  _detail += '<div class="of-levels">'
     + _lvHtml(_al.hijau, 'of-lv-g', '🟢', 'Rebound BUY' + (_dir === 'BUY' ? ' · verdict terkunci' : ''))
     + _lvHtml(_al.merah, 'of-lv-r', '🔴', 'Reject SELL' + (_dir === 'SELL' ? ' · verdict terkunci' : ''))
     + '</div>'
     + '<div class="sm-note">level batal/flip lawan ' + esc(_lbf.side || (_dir === 'BUY' ? 'SELL' : 'BUY'))
     + ' ' + (_oppLock != null ? f2(_oppLock) : '—')
-    + ' — entry lawan hanya sesudah verdict terkunci selesai</div></div>';
-  var sw = fl.swiftedge || {};
-  var _e2 = '<div class="of-flow">FLOW Binance: hijau ' + (fl.zona_hijau_terkuat ? f2(fl.zona_hijau_terkuat.mt5) : '—')
+    + ' — entry lawan hanya sesudah verdict terkunci selesai</div>';
+  /* WALL satu baris ringkas + FLOW ringkas di atas. */
+  var _w = m.wall || {}, _ws = _w.tembok_searah || {}, _wl = _w.tembok_lawan || {};
+  var _wall1 = (_ws.harga != null && _wl.harga != null)
+    ? 'WALL: searah ' + f2(_ws.harga) + ' · lawan ' + f2(_wl.harga)
+      + ' · ' + (_w.lolos ? 'LOLOS' : 'TAHAN')
+      + (_w.rr_sebelum_tembok_lawan != null ? ' · RR ' + f2(_w.rr_sebelum_tembok_lawan) : '')
+    : 'WALL: tidak tersedia · TAHAN';
+  var _sw1 = fl.swiftedge || {};
+  _h += '<div class="of-wall1">' + esc(_wall1) + '</div>'
+    + '<div class="of-flow1">FLOW Binance hijau ' + (fl.zona_hijau_terkuat ? f2(fl.zona_hijau_terkuat.mt5) : '—')
     + ' · merah ' + (fl.zona_merah_terkuat ? f2(fl.zona_merah_terkuat.mt5) : '—')
-    + (fl.offset != null ? ' · offset ' + f2(fl.offset) : '') + '<br>'
-    + 'FLOW Swiftedge: beli ' + (sw.bid_wall ? f2(sw.bid_wall.mt5) + ' (' + Math.round(sw.bid_wall.qty_oz) + ' oz)' : '—')
-    + ' · jual ' + (sw.ask_wall ? f2(sw.ask_wall.mt5) + ' (' + Math.round(sw.ask_wall.qty_oz) + ' oz)' : '—')
-    + ' · POC ' + (m.poc_mt5 != null ? f2(m.poc_mt5) : '—') + ' · VWAP ' + (m.vwap_mt5 != null ? f2(m.vwap_mt5) : '—') + '</div>';
-  _e2 += '<details class="of-detail"><summary>Detail zona sinkron · scan ' + (m.jumlah_zona_scan || '—') + ' zona</summary>';
+    + ' · Swiftedge beli ' + (_sw1.bid_wall ? f2(_sw1.bid_wall.mt5) : '—')
+    + ' · jual ' + (_sw1.ask_wall ? f2(_sw1.ask_wall.mt5) : '—') + '</div>'
+    + '<details class="of-detail"><summary>Detail analisa</summary>' + _detail + '</details></div>';
+  var _e2 = '<details class="of-detail"><summary>Detail zona sinkron · scan ' + (m.jumlah_zona_scan || '—') + ' zona</summary>';
   (m.zona_sinkron_terbaik || []).slice(0, 6).forEach(function (z) {
     _e2 += '<div class="sm-note">' + (z.side === 'support' ? '🟢' : '🔴') + ' ' + esc(z.kind) + ' ' + esc(z.tf)
       + ' ' + f2(z.lo) + '–' + f2(z.hi) + ' · skor ' + Math.round(z.skor)
