@@ -6044,7 +6044,7 @@ function dtsSmartRender(A, box, tgt, st) {
      EXE NOW limit di lokasi, ANALISA belum ada limit/posisi. */
   var _limDiZona = !!(lim && lim.zona && m.bid != null
     && lim.zona.lo - 0.5 <= m.bid && m.bid <= lim.zona.hi + 0.5);
-  var _lbl = pos ? 'RUNNING' : (lim ? (_limDiZona ? 'EXE NOW' : 'LIMIT') : 'ANALISA');
+  var _lbl = pos ? 'RUNNING' : (lim ? (_limDiZona ? 'EXE NOW' : 'LIMIT') : 'BATAL');
   var badge = _lbl + ' ' + _dir;
   var cls = _dir === 'BUY' ? 'buy' : 'sell';
   var judul = pos ? (pos.side === 'BUY' ? '🟢 BUY di zona hijau (paper)' : '🔴 SELL di zona merah (paper)')
@@ -6505,7 +6505,7 @@ function dtsNeoRender(A) {
      Tanpa PF/penjelasan/sejarah di UI. */
   var h = '<div class="pn-h"><span class="pn-tag">MESIN NEO</span><span class="pn-time">' + (st ? ageStr(st.at) + ' lalu' : 'memuat…') + '</span></div>';
   try { var _mm=(typeof S!=='undefined'&&!S._mesinBasi&&!(S._mesinValidUntil!=null&&Date.now()>S._mesinValidUntil))?S._mesin:null; if (_mm && _mm.arah_terkunci) {
-    var _q=_mm.posisi_paper||_mm.limit_paper, _l=_mm.posisi_paper?'RUNNING':(_mm.limit_paper?'LIMIT':'ANALISA');
+    var _q=_mm.posisi_paper||_mm.limit_paper, _l=_mm.posisi_paper?'RUNNING':(_mm.limit_paper?'LIMIT':'BATAL');
     h += '<div class="neo-master"><b>Verdict mesin orderflow: ' + _l + ' ' + _mm.arah_terkunci.side + '</b>'
       + (_q ? ' · entry ' + f2(_q.entry) + ' · SL ' + f2(_q.sl) + ' · TP ' + f2(_q.tp) : ' · belum entry') + '</div>'; } } catch (e) {}
   function line(txt, prio) {
@@ -12325,7 +12325,7 @@ function flowDraw(){if(!g('flNote'))return;var on=SMC.on&&typeof BIN_SYM!=='unde
  /* ringkasan */
  /* v2.9 Dody 14:44: satu verdict mesin orderflow di semua permukaan */
  var _mm=(typeof S!=='undefined'&&!S._mesinBasi&&!(S._mesinValidUntil!=null&&Date.now()>S._mesinValidUntil))?S._mesin:null,_lk=_mm&&_mm.arah_terkunci?_mm.arah_terkunci.side:null;
- var _lbl2=_mm?(_mm.posisi_paper?'RUNNING':(_mm.limit_paper?'LIMIT':'ANALISA')):'ANALISA';
+ var _lbl2=_mm?(_mm.posisi_paper?'RUNNING':(_mm.limit_paper?'LIMIT':'BATAL')):'BATAL';
  var c=_lk==='BUY'?'ok':_lk==='SELL'?'bad':'idle',t=_lk?(_lbl2+' '+_lk):'menunggu mesin';
  var nt=g('flNote');if(nt){nt.className='sig-agree '+c;nt.textContent=t;nt.style.display=(typeof dtsSmartIs==='function'&&dtsSmartIs())?'none':''}
  [['obi','flObi'],['ofi','flOfi'],['cvd','flCvd']].forEach(function(k){var e=g(k[1]),r=g(k[0]+'R'),d=g(k[0]+'S');if(e)e.title=((r?r.textContent:'')+(d&&d.textContent?' · '+d.textContent:'')).trim()})
