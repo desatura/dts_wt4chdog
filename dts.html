@@ -6373,7 +6373,7 @@ function dtsSmartRender(A, box, tgt, st) {
   };
   var _srcLbl = (typeof INS !== 'undefined' && INS !== 'XAU_USD') ? PC.label + ' live' : 'MT5 live';
   var _h = '<div class="pn-h"><span class="pn-tag">MESIN ORDERFLOW · TEKNIK TUNGGAL</span>'
-    + '<span class="pn-time">' + (_live != null ? _arrow + ' ' + f2(_live) + ' · ' + _srcLbl : 'memuat harga…') + '</span></div>';
+    + '<span class="pn-time">' + (_live != null ? _srcLbl : 'memuat harga…') + '</span></div>';
   if (typeof INS !== 'undefined' && INS !== 'XAU_USD') {
     if (_live == null) { _h += '<div class="neo-master">Analyzing ... Wait</div>'; _write(_h, ''); return; }
     try { _h += dtsOfGenericRender(_live, _arrow); }
