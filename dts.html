@@ -6008,10 +6008,6 @@ function dtsSmartRender(A, box, tgt, st) {
      di blok bawah chart. */
   _h += '<div class="neo-row sm-card sm-' + cls + '"><div class="neo-top"><span class="neo-name">'
     + judul + '</span><span class="neo-badge ' + cls + '">' + esc(_lbl) + '</span></div>';
-  if (!pos && m.last_exit) _detail += '<div class="of-hist">riwayat: '
-    + esc(m.last_exit.hasil) + ' kena ' + f2(m.last_exit.exit_px) + ' · '
-    + (m.last_exit.r_bersih >= 0 ? '+' : '') + f2(m.last_exit.r_bersih) + 'R · '
-    + esc(String(m.last_exit.ts_wib || '').slice(11, 16)) + ' WIB</div>';
   if (pos) {
     var rr = Math.abs(pos.tp - pos.entry) / Math.max(0.01, Math.abs(pos.entry - pos.sl));
     var floatTxt = _live != null ? ' · jalan ' + f2(_live) + ' · ' +
@@ -6435,6 +6431,10 @@ function dtsNeoRender(A) {
   /* Ringkas saja (Dody 14 Des 2026): peringkat + status + angka tindak.
      Tanpa PF/penjelasan/sejarah di UI. */
   var h = '<div class="pn-h"><span class="pn-tag">MESIN NEO</span><span class="pn-time">' + (st ? ageStr(st.at) + ' lalu' : 'memuat…') + '</span></div>';
+  try { var _mm=(typeof S!=='undefined')?S._mesin:null; if (_mm && _mm.arah_terkunci) {
+    var _q=_mm.posisi_paper||_mm.limit_paper, _l=_mm.posisi_paper?'RUNNING':(_mm.limit_paper?'LIMIT':'ANALISA');
+    h += '<div class="neo-master"><b>Verdict mesin orderflow: ' + _l + ' ' + _mm.arah_terkunci.side + '</b>'
+      + (_q ? ' · entry ' + f2(_q.entry) + ' · SL ' + f2(_q.sl) + ' · TP ' + f2(_q.tp) : ' · belum entry') + '</div>'; } } catch (e) {}
   function line(txt, prio) {
     /* Rapian tampilan saja (Dody 16 Des 2026): string status/detail sama
        persis, hanya dibungkus baris nama + badge + detail. */
@@ -6457,7 +6457,7 @@ function dtsNeoRender(A) {
        asli lama + label Prioritas; Pendukung DXY (prio>11) tanpa nomor. */
     var nm = m[1].replace(/^\d+\s+/, '');
     if (prio && prio <= 11) nm = prio + ' ' + nm;
-    var dispStatus = status === 'WAIT' ? 'ANALIZE' : status; /* Dody 17 Des: WAIT ditulis ANALIZE */
+    var dispStatus = status === 'WAIT' ? 'ANALISA' : status; /* v2.9 label persis */
     return '<div class="neo-row"><div class="neo-top"><span class="neo-name">' + nm + '</span>'
       + '<span class="neo-badge ' + cls + '">' + dispStatus + '</span></div>'
       + exe
@@ -12203,11 +12203,13 @@ function hmDraw(cv,lev,extra){if(!cv)return;var x=cv.getContext('2d'),W=cv.width
  if(extra){extra.forEach(function(q){if(!q||!isFinite(q.p)||q.p<lo||q.p>hi)return;var y=Y(q.p);x.strokeStyle=q.c;x.lineWidth=1;x.setLineDash([3,3]);x.beginPath();x.moveTo(0,y);x.lineTo(PW,y);x.stroke();x.setLineDash([])})}
 }
 function hm(){hmDraw(g('smcHm'),null)}
-function mapLv(){var A=SMC.A||S.analysis,L=[];var v=(A&&A.master&&A.master.status==='ENTRY')?{dir:A.master.dir,entry:A.master.entry,sl:A.master.sl,tp1:A.master.tp,tp2:A.master.tp2}:(A?A.verdict:null);var V=SMC.show?SMC.V:null,p=V&&V.p,sv=0;
- try{if(V){var st=stat(V);sv=(!V.wait&&p&&p.ok&&st[0]!=='wait')?V.d:0}}catch(e){}
- if(v&&v.dir){L.push({n:'ENTRY',p:v.entry,c:'#fbbf24'},{n:'SL',p:v.sl,c:'#f23645'},{n:'TP',p:v.tp1,c:'#089981'});if(v.tp2!=null)L.push({n:'TP2',p:v.tp2,c:'#089981',d:1});if(sv&&p.ok)L.push({n:'LIMIT SMC',p:p.zp,c:'#38bdf8',d:1})}
- else if(v&&sv&&p.ok)L.push({n:'LIMIT',p:p.zp,c:'#38bdf8'},{n:'SL',p:p.sl,c:'#f23645'},{n:'TP',p:p.tp1,c:'#089981'});
- /* NOW SELALU tampil (Dody 2 Des 2026): bila quote OANDA (S.live) mati, fallback ke mid Binance (BIN_SYM) terakhir — label NOW~ supaya jujur bukan harga live. */
+function mapLv(){var L=[]; /* v2.9: garis entry hanya verdict mesin, KN/verdict lama dibuang */
+ try{var m=(typeof S!=='undefined')?S._mesin:null;if(m){var lk=m.arah_terkunci&&m.arah_terkunci.side;
+  var pos=m.posisi_paper&&(!lk||m.posisi_paper.side===lk)?m.posisi_paper:null;
+  var lim=!pos&&m.limit_paper&&(!lk||m.limit_paper.side===lk)?m.limit_paper:null;
+  if(lim){var px=S.live!=null?S.live:m.bid,w=m.wall||{};
+   if(px==null||Math.abs(px-lim.entry)>5||!w.lolos||w.rr_sebelum_tembok_lawan==null||w.rr_sebelum_tembok_lawan<1.5)lim=null;}
+  var q=pos||lim;if(q){L.push({n:(pos?'ENTRY ':'LIMIT ')+q.side,p:q.entry,c:'#fbbf24'},{n:'SL',p:q.sl,c:'#f23645'},{n:'TP',p:q.tp,c:'#089981'});}}}catch(e){}
  if(S.live!=null)L.push({n:'NOW',p:S.live,c:'#1c241c',d:1});
  else if(SMC.hm&&SMC.hm.length)L.push({n:'NOW~',p:SMC.hm[SMC.hm.length-1].mid,c:'#1c241c',d:1});
  return L}
@@ -12248,10 +12250,10 @@ function flowDraw(){if(!g('flNote'))return;var on=SMC.on&&typeof BIN_SYM!=='unde
   set('cvdS','bar ini '+nf(f.d1)+' · 3 bar '+nf(f.d3)+' · 12 jam '+nf(f.cvd))}
  var cv3=g('cvdCv');if(cv3){var C=SMC.cv||[];sp(cv3,C.map(function(q){return q.cv}),{s2:C.map(function(q){return q.p})})}
  /* ringkasan */
- var A=SMC.A||S.analysis,D=A&&A.verdict?A.verdict.dir:0,V=SMC.show?SMC.V:null;if(!D&&V&&!V.wait&&V.p&&V.p.ok)D=V.d;
- var vt=[vo,vf,vc],sum=vt[0]+vt[1]+vt[2],nm=function(d){return d>0?'BUY':'SELL'},ag=vt.filter(function(q){return D&&q===D}).length,op=vt.filter(function(q){return D&&q===-D}).length,c,t;
- if(D){if(ag>=2){c='ok';t='✅ '+ag+'/3 mendukung '+nm(D)}else if(op>=2){c='bad';t='⚠ '+op+'/3 melawan '+nm(D)}else{c='mid';t='◐ campur untuk '+nm(D)}}
- else{if(sum>=2){c='ok';t='condong BELI ('+sum+'/3)'}else if(sum<=-2){c='bad';t='condong JUAL ('+(-sum)+'/3)'}else{c='idle';t='netral / campur'}}
+ /* v2.9 Dody 14:44: satu verdict mesin orderflow di semua permukaan */
+ var _mm=(typeof S!=='undefined')?S._mesin:null,_lk=_mm&&_mm.arah_terkunci?_mm.arah_terkunci.side:null;
+ var _lbl2=_mm?(_mm.posisi_paper?'RUNNING':(_mm.limit_paper?'LIMIT':'ANALISA')):'ANALISA';
+ var c=_lk==='BUY'?'ok':_lk==='SELL'?'bad':'idle',t=_lk?(_lbl2+' '+_lk):'menunggu mesin';
  var nt=g('flNote');if(nt){nt.className='sig-agree '+c;nt.textContent=t}
  [['obi','flObi'],['ofi','flOfi'],['cvd','flCvd']].forEach(function(k){var e=g(k[1]),r=g(k[0]+'R'),d=g(k[0]+'S');if(e)e.title=((r?r.textContent:'')+(d&&d.textContent?' · '+d.textContent:'')).trim()})
  }catch(e){console.error(e)}}
@@ -13091,32 +13093,7 @@ function dtsEntryMapData() {   /* kumpulkan input live untuk chart peta entry; n
     var live = (S.live != null) ? S.live : null, nowLbl = 'NOW';
     if (live == null && typeof SMC !== 'undefined' && SMC.hm && SMC.hm.length) { live = SMC.hm[SMC.hm.length - 1].mid; nowLbl = 'NOW~'; }
     var walls = []; try { walls = dtsEntryWalls(live); } catch (e) { walls = []; }
-    /* Overlay koridor Konsensus (port SND 6200 — di Peta Entry, karena dts.html
-       tidak punya kanvas chart harga utama; dibaca dari window.dtsKnLast yang
-       diisi dtsKnRender tiap refresh kartu; maks umur 5 menit). */
-    try {
-      var kn = (typeof window !== 'undefined') ? window.dtsKnLast : null;
-      if (kn && kn.res && kn.res.setup && kn.at && Date.now() - kn.at < 300000) {
-        var ks = kn.res.setup;
-        var kc = ks.side === 'BUY' ? '8,153,129' : '242,54,69';
-        var kt = ks.side === 'BUY' ? '#6ee7b7' : '#fca5a5';
-        zones.push({ lo: Math.min(ks.eLo, ks.eHi), hi: Math.max(ks.eLo, ks.eHi), kind: 'kn',
-          label: 'KORIDOR KN · ' + f2(Math.min(ks.eLo, ks.eHi)) + '–' + f2(Math.max(ks.eLo, ks.eHi)),
-          boost: 0.38, fill: 'rgba(' + kc + ',.10)', edge: 'rgba(' + kc + ',.60)', txt: kt, pulse: false });
-        lv.push({ n: 'KN ENTRY', p: ks.entry, c: '#22d3ee' });
-        lv.push({ n: 'KN SL', p: ks.sl, c: '#f23645' });
-        lv.push({ n: 'KN TP1', p: ks.tp, c: '#089981' });
-        if (ks.tp2 != null) lv.push({ n: 'KN TP2', p: ks.tp2, c: '#089981', d: 1 });
-        /* Level pathmap sebagai garis — hanya bila risk > 1,5×ATR (seperti SND),
-           maks 3 level terkuat. */
-        var atrK = (d && d.atr) || 0, riskK = Math.abs(ks.entry - ks.sl);
-        if (kn.pm && kn.pm.length && atrK > 0 && riskK > 1.5 * atrK) {
-          kn.pm.slice(0, 3).forEach(function (L) {
-            lv.push({ n: 'PM ' + L.kinds, p: L.px, c: '#a78bfa', d: 1 });
-          });
-        }
-      }
-    } catch (e) {}
+    /* v2.9: overlay KN lama dihapus, satu verdict mesin saja */
     try { lv = lv.concat(dtsSwiftLines()); } catch (e) {}
     return { candles: candles, zones: zones, lines: lv, emas: emasWin, live: live, nowLabel: nowLbl, walls: walls, ind: { don: indP.don ? indD.don : null, et: indP.et ? indD.et : null } };
   } catch (e) { return null; }
