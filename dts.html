@@ -6076,6 +6076,16 @@ function dtsSmartRender(A, box, tgt, st) {
       + (_amd.bias_distribusi ? ' · bias distribusi ' + esc(_amd.bias_distribusi) : '')
       + '</div>';
   }
+  var _la = m.lock_aman || null;
+  if (_la && _la.pilihan) {
+    _h += '<div class="of-amd">' + (_la.layak ? '🔒 Lock aman ' : '🔒 Analisa lock aman ')
+      + esc(_la.side || '') + ' ' + f2(_la.pilihan.entry)
+      + ' · kekuatan ' + Math.round(_la.pilihan.kekuatan || 0) + '/100'
+      + (_la.layak ? ' · limit terpasang di lock aman'
+        : ' · belum layak: ' + esc((_la.pilihan.alasan_belum_layak || []).join(', '))
+          + ' · tanpa entry paksa')
+      + '</div>';
+  }
   _h += '<div class="of-levels">'
     + _lvHtml(_al.hijau, 'of-lv-g', '🟢', 'Rebound BUY')
     + _lvHtml(_al.merah, 'of-lv-r', '🔴', 'Reject SELL')
