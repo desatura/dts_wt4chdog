@@ -6098,14 +6098,15 @@ function dtsSmartRender(A, box, tgt, st) {
   }
   var _pend17 = m.limit_paper || m.posisi_paper || {};
   _h += '<div class="of-amd">🔒 Arah terkunci ' + esc(_dir) + ' sampai TP/SL/batal invalid M15 — tidak pindah tiap refresh/skor berubah'
-    + ' · ⚡ analisa dua arah lengkap, verdict satu arah terkunci, entry langsung v2.4 urutan Binance→Swiftedge→level/zona→verdict + analisa WALL wajib + divergence RSI14/MACD hist M15+H1 candle tutup MT5 + CVD (poin net cap ±15 ke kekuatan, searah tambah, lawan kurangi): zona sinkron skor≥55 langsung limit/entry di lock arah terkunci hanya bila wall lolos (nempel tembok searah dalam $5, TP sebelum tembok lawan, tembok lawan besar dalam $5 di jalur TP = tahan, RR≥1,5)'
+    + ' · ⚡ analisa dua arah lengkap, verdict satu arah terkunci, entry langsung v2.5 urutan Binance→Swiftedge→level/zona+EMA30/75/200/550→verdict + analisa WALL wajib + divergence RSI14/MACD hist M15+H1 candle tutup MT5 + CVD (poin net cap ±15 ke kekuatan, searah tambah, lawan kurangi): zona sinkron skor≥55 langsung limit/entry di lock arah terkunci hanya bila wall lolos (nempel tembok searah dalam $5, TP sebelum tembok lawan, tembok lawan besar dalam $5 di jalur TP = tahan, RR≥1,5)'
     + ' · harga/entry/SL/TP hanya MT5 Valetax; Binance PAXG + Swiftedge hanya sinkron zona/FLOW dalam $15 harga MT5, zona jauh peta saja, Swiftedge utama sideway'
     + ' · entry/limit diam di harga lahir sampai TP/SL/batal invalid'
     + ' · AMD/kekuatan penyesuai skor saja, bukan pembatal'
     + (_pend17.risiko_amd ? ' · risiko: ' + esc(_pend17.risiko_amd) : '')
     + '</div>'
     + '<div class="of-amd">' + esc(m.wall_baris || (m.wall && m.wall.baris) || 'WALL: tidak tersedia · verdict wall TAHAN') + '</div>'
-    + '<div class="of-amd">' + esc(m.divergence_baris || 'DIVERGENCE: tidak tersedia · poin net +0') + '</div>';
+    + '<div class="of-amd">' + esc(m.divergence_baris || 'DIVERGENCE: tidak tersedia · poin net +0') + '</div>'
+    + '<div class="of-amd">' + esc(m.ema_baris || 'EMA 30/75/200/550: tidak tersedia') + '</div>';
   /* v2.3: rebound BUY + reject SELL dua kolom analisa lengkap;
      verdict/entry tetap satu arah terkunci di badge atas. */
   var _lbf = m.level_batal_flip || {};
