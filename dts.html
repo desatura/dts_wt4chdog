@@ -5976,6 +5976,15 @@ function dtsSmartRender(A, box, tgt, st) {
   var judul = pos ? (pos.side === 'BUY' ? '🟢 BUY di zona hijau (paper)' : '🔴 SELL di zona merah (paper)')
     : lim ? (lim.side === 'BUY' ? '🟢 BUY LIMIT di zona hijau (paper)' : '🔴 SELL LIMIT di zona merah (paper)')
     : (pot.side === 'BUY' ? '🟢 Analisa potensi BUY di zona hijau' : '🔴 Analisa potensi SELL di zona merah');
+  /* v2.4 urutan wajib Dody 12:16-12:18 WIB: 1 Binance terbesar+
+     terjauh, 2 Swiftedge, 3 level/zona di level itu, 4 verdict. */
+  var _langkah = m.baris_urutan || [];
+  if (_langkah.length >= 4) {
+    _h += '<div class="of-amd">' + esc(_langkah[0]) + '</div>'
+      + '<div class="of-amd">' + esc(_langkah[1]) + '</div>'
+      + '<div class="of-amd">' + esc(_langkah[2]) + '</div>'
+      + '<div class="of-amd">' + esc(_langkah[3]) + '</div>';
+  }
   _h += '<div class="smart-hero"><span class="sh-badge ' + cls + '">' + badge + '</span>'
     + '<div class="sh-live"><div class="sh-px">' + _arrow + ' ' + (_live != null ? f2(_live) : f2(m.bid)) + '</div>'
     + '<div class="sh-sub">harga MT5 · mesin ' + esc(m.updated_wib || '') + ' WIB</div></div></div>';
@@ -6089,7 +6098,7 @@ function dtsSmartRender(A, box, tgt, st) {
   }
   var _pend17 = m.limit_paper || m.posisi_paper || {};
   _h += '<div class="of-amd">🔒 Arah terkunci ' + esc(_dir) + ' sampai TP/SL/batal invalid M15 — tidak pindah tiap refresh/skor berubah'
-    + ' · ⚡ analisa dua arah lengkap, verdict satu arah terkunci, entry langsung v2.3 + analisa WALL wajib + divergence RSI14/MACD hist M15+H1 candle tutup MT5 + CVD (poin net cap ±15 ke kekuatan, searah tambah, lawan kurangi): zona sinkron skor≥55 langsung limit/entry di lock arah terkunci hanya bila wall lolos (nempel tembok searah dalam $5, TP sebelum tembok lawan, tembok lawan besar dalam $5 di jalur TP = tahan, RR≥1,5)'
+    + ' · ⚡ analisa dua arah lengkap, verdict satu arah terkunci, entry langsung v2.4 urutan Binance→Swiftedge→level/zona→verdict + analisa WALL wajib + divergence RSI14/MACD hist M15+H1 candle tutup MT5 + CVD (poin net cap ±15 ke kekuatan, searah tambah, lawan kurangi): zona sinkron skor≥55 langsung limit/entry di lock arah terkunci hanya bila wall lolos (nempel tembok searah dalam $5, TP sebelum tembok lawan, tembok lawan besar dalam $5 di jalur TP = tahan, RR≥1,5)'
     + ' · harga/entry/SL/TP hanya MT5 Valetax; Binance PAXG + Swiftedge hanya sinkron zona/FLOW dalam $15 harga MT5, zona jauh peta saja, Swiftedge utama sideway'
     + ' · entry/limit diam di harga lahir sampai TP/SL/batal invalid'
     + ' · AMD/kekuatan penyesuai skor saja, bukan pembatal'
