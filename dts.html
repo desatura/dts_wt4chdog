@@ -6056,14 +6056,15 @@ function dtsSmartRender(A, box, tgt, st) {
   /* Estetik simpel 07:58 WIB: ENTRY/TP/SL/RR+floating di blok ATAS
      bersama keadaan+harga (tanpa scroll); FLOW + detail zona dilipat
      di blok bawah chart. */
+  /* Badge kecil kartu dihapus: badge utama hero (_lbl+arah) satu-satunya. */
   _h += '<div class="neo-row sm-card sm-' + cls + '"><div class="neo-top"><span class="neo-name">'
-    + judul + '</span><span class="neo-badge ' + cls + '">' + esc(_lbl) + '</span></div>';
+    + judul + '</span></div>';
   if (pos) {
     var rr = Math.abs(pos.tp - pos.entry) / Math.max(0.01, Math.abs(pos.entry - pos.sl));
     var floatTxt = _live != null ? ' · jalan ' + f2(_live) + ' · ' +
       (((pos.side === 'BUY' ? 1 : -1) * (_live - pos.entry)) >= 0 ? '+' : '') +
       f2((pos.side === 'BUY' ? 1 : -1) * (_live - pos.entry)) : '';
-    _h += '<div><span class="sm-state running ' + cls + '">' + esc(_lbl) + floatTxt + '</span></div>';
+    if (floatTxt) _h += '<div><span class="sm-state running ' + cls + '">' + floatTxt.replace(/^ · /, '') + '</span></div>';
     var _step = function (kind, ico, lbl, val) {
       return '<div class="sm-step sm-' + kind + '"><span class="sm-ico">' + ico + '</span>'
         + '<span class="sm-lab">' + lbl + '</span><b>' + f2(val) + '</b>'
@@ -6080,7 +6081,7 @@ function dtsSmartRender(A, box, tgt, st) {
     + ' ' + f2(m.pending_flip.lock != null ? m.pending_flip.lock : m.pending_flip.entry) + ' — hanya sesudah arah terkunci ini selesai (TP/SL), bukan sinyal kedua</div>';
   if (!pos && lim) {
     var _lrr = lim.rr != null ? lim.rr : Math.abs(lim.tp - lim.entry) / Math.max(0.01, Math.abs(lim.entry - lim.sl));
-    _h += '<div><span class="sm-state running ' + cls + '">' + esc(_lbl) + ' · jarak $'
+    _h += '<div><span class="sm-state running ' + cls + '">jarak $'
       + f2(Math.abs((_live != null ? _live : m.bid) - lim.entry)) + '</span></div>';
     var _lstep = function (kind, ico, lbl, val) {
       return '<div class="sm-step sm-' + kind + '"><span class="sm-ico">' + ico + '</span>'
@@ -6102,7 +6103,6 @@ function dtsSmartRender(A, box, tgt, st) {
     var _pz = pot.zona || {}, _sy = pot.syarat || {};
     var _ck = function (ok, lbl) {
       return '<span class="' + (ok ? 'ok' : 'no') + '">' + (ok ? '✓ ' : '○ ') + lbl + '</span>'; };
-    _h += '<div><span class="sm-state running ' + cls + '">' + esc(_lbl) + '</span></div>';
     _detail += '<div class="sm-note">zona ' + (pot.side === 'BUY' ? 'hijau' : 'merah') + ' '
       + (_pz.lo != null ? f2(_pz.lo) + '–' + f2(_pz.hi) : '—')
       + (_pz.kind ? ' · ' + esc(_pz.kind) + ' ' + esc(_pz.tf || '') + ' skor ' + Math.round(_pz.skor || 0) : '')
@@ -12314,7 +12314,7 @@ function flowDraw(){if(!g('flNote'))return;var on=SMC.on&&typeof BIN_SYM!=='unde
  var _mm=(typeof S!=='undefined'&&!S._mesinBasi&&!(S._mesinValidUntil!=null&&Date.now()>S._mesinValidUntil))?S._mesin:null,_lk=_mm&&_mm.arah_terkunci?_mm.arah_terkunci.side:null;
  var _lbl2=_mm?(_mm.posisi_paper?'RUNNING':(_mm.limit_paper?'LIMIT':'ANALISA')):'ANALISA';
  var c=_lk==='BUY'?'ok':_lk==='SELL'?'bad':'idle',t=_lk?(_lbl2+' '+_lk):'menunggu mesin';
- var nt=g('flNote');if(nt){nt.className='sig-agree '+c;nt.textContent=t}
+ var nt=g('flNote');if(nt){nt.className='sig-agree '+c;nt.textContent=t;nt.style.display=(typeof dtsSmartIs==='function'&&dtsSmartIs())?'none':''}
  [['obi','flObi'],['ofi','flOfi'],['cvd','flCvd']].forEach(function(k){var e=g(k[1]),r=g(k[0]+'R'),d=g(k[0]+'S');if(e)e.title=((r?r.textContent:'')+(d&&d.textContent?' · '+d.textContent:'')).trim()})
  }catch(e){console.error(e)}}
 /* ══ SKIN + CHART PETA ENTRY (Dody 3 Des 2026: gabung desain preview ke dts.html, data tetap live) ══
