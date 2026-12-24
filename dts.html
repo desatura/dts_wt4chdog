@@ -6346,9 +6346,7 @@ function dtsOfGenericRender(price, arrow) {
     + '<tr class="wt"><td>🔴 Wall Turun</td><td><b>' + f2(r.turun && r.turun.v) + '</b></td><td>' + (r.side === 'SELL' ? stTxt : '') + '</td></tr>'
     + '</tbody></table>'
     + '<div class="sm-note">' + esc(r.flowBin) + ' · ' + esc(r.flowSw) + '</div>'
-    + '<details class="of-detail"><summary>Detail analisa</summary>'
-    + r.detail.map(function (d) { return '<div class="of-amd">' + esc(d) + '</div>'; }).join('')
-    + '</details></div>';
+    + '</div>'; /* Detail analisa background saja, tidak ditampilkan. */
   return h;
 }
 function dtsSmartRender(A, box, tgt, st) {
@@ -6606,18 +6604,8 @@ function dtsSmartRender(A, box, tgt, st) {
     + ' · merah ' + (fl.zona_merah_terkuat ? f2(fl.zona_merah_terkuat.mt5) : '—')
     + ' · Swiftedge beli ' + (_sw1.bid_wall ? f2(_sw1.bid_wall.mt5) : '—')
     + ' · jual ' + (_sw1.ask_wall ? f2(_sw1.ask_wall.mt5) : '—') + '</div>';
-  _h += _wallTbl
-    + '<details class="of-detail"><summary>Detail analisa</summary>' + _detail + '</details></div>';
-  var _e2 = '<details class="of-detail"><summary>Detail zona sinkron · scan ' + (m.jumlah_zona_scan || '—') + ' zona</summary>';
-  (m.zona_sinkron_terbaik || []).slice(0, 6).forEach(function (z) {
-    _e2 += '<div class="sm-note">' + (z.side === 'support' ? '🟢' : '🔴') + ' ' + esc(z.kind) + ' ' + esc(z.tf)
-      + ' ' + f2(z.lo) + '–' + f2(z.hi) + ' · skor ' + Math.round(z.skor)
-      + ' · sinkron ' + esc((z.sinkron_heatmap || []).join('+') || '-')
-      + ((z.cluster && z.cluster.length > 1) ? ' · cluster ' + esc(z.cluster.join('/')) : '') + '</div>';
-  });
-  _e2 += '<div class="sm-note">SND/SNR/wick/EQH-EQL/trendline/Pivot/Camarilla'
-    + ' · delta60 ' + f2(m.delta60 || 0) + ' · CVD ' + f2(m.cvd_sesi || 0)
-    + ' · paper, bukan janji profit</div></details>';
+  _h += _wallTbl + '</div>'; /* Detail analisa/zona background saja. */
+  var _e2 = '';
   _write(_h, _e2);
   return;
 
