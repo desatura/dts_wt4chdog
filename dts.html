@@ -6371,9 +6371,9 @@ function dtsSmartRender(A, box, tgt, st) {
     else tgt.innerHTML = topHtml + entryHtml;
     box._neoKey = key;
   };
-  var _srcLbl = (typeof INS !== 'undefined' && INS !== 'XAU_USD') ? PC.label + ' live' : 'MT5 live';
+  /* Dody 24 Des 2026 16:55 WIB: label live di atas oval dibuang. */
   var _h = '<div class="pn-h"><span class="pn-tag">MESIN ORDERFLOW · TEKNIK TUNGGAL</span>'
-    + '<span class="pn-time">' + (_live != null ? _srcLbl : 'memuat harga…') + '</span></div>';
+    + (_live != null ? '' : '<span class="pn-time">memuat harga…</span>') + '</div>';
   if (typeof INS !== 'undefined' && INS !== 'XAU_USD') {
     if (_live == null) { _h += '<div class="neo-master">Analyzing ... Wait</div>'; _write(_h, ''); return; }
     try { _h += dtsOfGenericRender(_live, _arrow); }
