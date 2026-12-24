@@ -1046,7 +1046,7 @@ function startPaxgWs(){ /* tick websocket beneran: gerak PAXG, level dijangkar s
 var MT5_RELAY = ''; /* opsional Worker+KV. Jalur utama 15 Des 2026: MQTT publik retained, job per menit baca WebTrader Valetax -> publish; dts subscribe WSS. Tanpa akun, tanpa approval berkala. */
 var MT5_MQTT_TOPIC = 'desatura/mt5/xauusd-vxc/v1';
 function startMt5Mqtt() {
-  if (!S._mesinTtlTimer) { /* TTL 45 dtk: heartbeat berhenti -> Analyzing ... Wait, bukan verdict lama */
+  if (!S._mesinTtlTimer) { /* TTL 180 dtk: heartbeat berhenti -> Analyzing ... Wait, bukan verdict lama */
     S._mesinTtlTimer = setInterval(function () {
       if (S._mesin && !S._mesinBasi && S._mesinValidUntil != null
           && Date.now() > S._mesinValidUntil) {
@@ -1132,8 +1132,8 @@ function startMt5Mqtt() {
               /* Candle MT5 Valetax (Dody 17 Des 2026: sumber utama).
                  Baris [tDetikEpoch,o,h,l,c,v,complete]; t sudah epoch asli.
                  v3.0 seq/TTL (24 Des 2026 14:51 WIB): satu objek atomik
-                 seq monoton + generated_at + valid_until (TTL 45 dtk,
-                 heartbeat publish 15 dtk) + position_id + status.
+                 seq monoton + generated_at + valid_until (TTL 180 dtk,
+                 heartbeat candle 5 dtk + verdict topik harga 2 dtk) + position_id + status.
                  Seq lama/kedaluwarsa DITOLAK: verdict basi (retained
                  membeku 11:35 WIB, SELL 39 sudah SL) tidak boleh tampil
                  lagi; tampil Analyzing ... Wait sampai publish segar tiba. */
@@ -1141,7 +1141,7 @@ function startMt5Mqtt() {
               var _vu = (j.valid_until != null ? +j.valid_until * 1000
                 : (j.mesin && j.mesin.valid_until != null ? +j.mesin.valid_until * 1000 : null));
               var _updRaw = (+j.updated > 1e12 ? +j.updated : +j.updated * 1000);
-              if (_vu == null) _vu = _updRaw + 45000; /* payload lama tanpa TTL: umur dari updated */
+              if (_vu == null) _vu = _updRaw + 180000; /* payload lama tanpa TTL: umur dari updated */
               if (_seq != null && S._mesinSeq != null && _seq <= S._mesinSeq) {
                 /* seq lama/duplikat: abaikan seluruh objek, jangan timpa yang segar */
               } else if (Date.now() > _vu) {
@@ -1178,6 +1178,19 @@ function startMt5Mqtt() {
               try { if (typeof dtsNeoRender === 'function') dtsNeoRender(S.analysis); } catch (e) {}
             }
             if (topic === MT5_MQTT_TOPIC && +j.bid > 0 && +j.ask >= +j.bid) {
+              /* Verdict mesin ikut topik harga tiap 2 dtk (16:02 WIB
+                 Analyzing Wait lama): subscriber baru langsung dapat
+                 verdict segar, tidak menunggu payload candle 73KB. */
+              if (j.mesin) {
+                var _s2 = (j.seq != null ? +j.seq : +j.mesin.seq);
+                var _v2 = (j.valid_until != null ? +j.valid_until * 1000 : +j.mesin.valid_until * 1000);
+                if (!(_s2 != null && S._mesinSeq != null && _s2 <= S._mesinSeq) && !(Date.now() > _v2)) {
+                  S._mesin = j.mesin; S._mesinAt = Date.now();
+                  S._mesinBasi = false; S._mesinValidUntil = _v2;
+                  if (_s2 != null) S._mesinSeq = _s2;
+                  try { if (typeof dtsNeoRender === 'function') dtsNeoRender(S.analysis); } catch (e) {}
+                }
+              }
               var upd = (+j.updated > 1e12 ? +j.updated : +j.updated * 1000);
               if (!S._mt5Mqtt || upd > S._mt5Mqtt.updated) {
                 S._mt5Mqtt = { bid: +j.bid, ask: +j.ask, updated: upd };
