@@ -129,6 +129,9 @@ html[data-skin="smart"] #smartHeatSw{display:block;padding:10px 12px 12px}
    Break12/Tyson/Z-Score/DXY/bar momentum) disembunyikan khusus skin
    Smart, kode + Neo tidak diubah. */
 html[data-skin="smart"] #smartHeatSw,html[data-skin="smart"] #sigCard,html[data-skin="smart"] #srBox{display:none!important}
+html[data-skin="smart"] #neoEnginesBox{display:none!important}
+#ofTop,#ofEntry{padding:2px 2px 6px}
+html[data-skin="smart"] #globeCard .fl-row{margin:6px 2px}
 .of-zone{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:9px;margin:4px 0;font-size:12px;font-variant-numeric:tabular-nums}
 .of-zone b{font-size:14px}
 .of-green{background:rgba(34,197,94,.16);border:1px solid rgba(34,197,94,.6)}
@@ -5850,17 +5853,26 @@ function dtsSmartRender(A, box, tgt, st) {
   if (_live != null && box._ofPrevPx != null && _live !== box._ofPrevPx)
     _arrow = _live > box._ofPrevPx ? '▲' : '▼';
   if (_live != null) box._ofPrevPx = _live;
+  try { dtsOfLayout('smart'); } catch (e) {}
+  var _topEl = document.getElementById('ofTop'), _entryEl = document.getElementById('ofEntry');
+  var _write = function (topHtml, entryHtml) {
+    var key = topHtml + '||' + entryHtml;
+    if (box._neoKey === key) return;
+    if (_topEl && _entryEl) { _topEl.innerHTML = topHtml; _entryEl.innerHTML = entryHtml; }
+    else tgt.innerHTML = topHtml + entryHtml;
+    box._neoKey = key;
+  };
   var _h = '<div class="pn-h"><span class="pn-tag">MESIN ORDERFLOW · TEKNIK TUNGGAL</span>'
     + '<span class="pn-time">' + (_live != null ? _arrow + ' ' + f2(_live) + ' · MT5 live' : 'memuat harga…') + '</span></div>';
   if (typeof INS !== 'undefined' && INS !== 'XAU_USD') {
     _h += '<div class="neo-master">Mesin orderflow khusus XAUUSD · pair ini orderflow tidak tersedia, tidak dikarang.</div>';
-    if (box._neoKey !== _h) { tgt.innerHTML = _h; box._neoKey = _h; }
+    _write(_h, '');
     return;
   }
   var m = (typeof S !== 'undefined') ? S._mesin : null;
   if (!m) {
     _h += '<div class="neo-master">Menunggu status mesin orderflow… (publish tiap 15 detik)</div>';
-    if (box._neoKey !== _h) { tgt.innerHTML = _h; box._neoKey = _h; }
+    _write(_h, '');
     return;
   }
   var pos = m.posisi_paper, fl = m.flow || {};
@@ -5871,14 +5883,15 @@ function dtsSmartRender(A, box, tgt, st) {
   _h += '<div class="smart-hero"><span class="sh-badge ' + cls + '">' + badge + '</span>'
     + '<div class="sh-live"><div class="sh-px">' + _arrow + ' ' + (_live != null ? f2(_live) : f2(m.bid)) + '</div>'
     + '<div class="sh-sub">harga MT5 · mesin ' + esc(m.updated_wib || '') + ' WIB</div></div></div>';
-  _h += '<div class="neo-row sm-card sm-' + cls + '"><div class="neo-top"><span class="neo-name">'
+  var _e2 = '<div class="pn-h"><span class="pn-tag">ENTRY · TP · SL</span></div>'
+    + '<div class="neo-row sm-card sm-' + cls + '"><div class="neo-top"><span class="neo-name">'
     + judul + '</span><span class="neo-badge ' + cls + '">' + (pos ? 'PAPER' : 'WAIT') + '</span></div>';
   if (pos) {
     var rr = Math.abs(pos.tp - pos.entry) / Math.max(0.01, Math.abs(pos.entry - pos.sl));
     var floatTxt = _live != null ? ' · jalan ' + f2(_live) + ' · ' +
       (((pos.side === 'BUY' ? 1 : -1) * (_live - pos.entry)) >= 0 ? '+' : '') +
       f2((pos.side === 'BUY' ? 1 : -1) * (_live - pos.entry)) : '';
-    _h += '<div><span class="sm-state running ' + cls + '">RUNNING' + floatTxt + '</span></div>';
+    _e2 += '<div><span class="sm-state running ' + cls + '">RUNNING' + floatTxt + '</span></div>';
     var _step = function (kind, ico, lbl, val) {
       return '<div class="sm-step sm-' + kind + '"><span class="sm-ico">' + ico + '</span>'
         + '<span class="sm-lab">' + lbl + '</span><b>' + f2(val) + '</b>'
@@ -5887,7 +5900,7 @@ function dtsSmartRender(A, box, tgt, st) {
     var _e = '<div class="sm-step sm-entry"><span class="sm-ico">' + (pos.side === 'SELL' ? '▼' : '▲')
       + '</span><span class="sm-lab">ENTRY ' + pos.side + '</span><b>' + f2(pos.entry)
       + '</b><span class="sm-dist">RR ' + f2(rr) + '</span></div>';
-    _h += '<div class="sm-ladder">' + (pos.side === 'SELL'
+    _e2 += '<div class="sm-ladder">' + (pos.side === 'SELL'
       ? _step('sl', '✕', 'STOP LOSS', pos.sl) + _e + _step('tp', '✓', 'TAKE PROFIT', pos.tp)
       : _step('tp', '✓', 'TAKE PROFIT', pos.tp) + _e + _step('sl', '✕', 'STOP LOSS', pos.sl)) + '</div>';
   }
@@ -5909,8 +5922,9 @@ function dtsSmartRender(A, box, tgt, st) {
     + ' · POC ' + (m.poc_mt5 != null ? f2(m.poc_mt5) : '—') + ' · VWAP ' + (m.vwap_mt5 != null ? f2(m.vwap_mt5) : '—') + '</div>';
   _h += '<div class="sm-note">Scan ' + (m.jumlah_zona_scan || '—') + ' zona SND/SNR/wick/EQH-EQL/trendline/Pivot/Camarilla'
     + ' · delta60 ' + f2(m.delta60 || 0) + ' · CVD ' + f2(m.cvd_sesi || 0)
-    + ' · paper, bukan janji profit</div></div>';
-  if (box._neoKey !== _h) { tgt.innerHTML = _h; box._neoKey = _h; }
+    + ' · paper, bukan janji profit</div>';
+  _e2 += '</div>';
+  _write(_h, _e2);
   return;
 
   /* SMART 20 Des 2026 (perintah Dody: isi dengan yang terbukti lolos):
@@ -12048,6 +12062,35 @@ function dtsSmartChartPlace(name) {
     }
   } catch (e) {}
 }
+function dtsOfLayout(name) {
+  /* Layout Smart mesin orderflow (Dody 24 Des 2026 07:54 WIB):
+     kartu mesin di ATAS OBI/OFI, entry/TP/SL di BAWAH chart.
+     Urutan Smart: kartu mesin -> OBI/OFI/CVD -> chart -> entry.
+     Node yang sama dipindah, skin lain dikembalikan persis. */
+  try {
+    var map = $('mapCard'), globe = $('globeCard');
+    if (!map || !globe) return;
+    var fl = map.querySelector('.fl-row') || globe.querySelector(':scope > .fl-row');
+    var note = document.getElementById('ofFlNote');
+    if (!note && fl) { var sib = fl.nextElementSibling;
+      while (sib) { if (/OBI = antrian/.test(sib.textContent || '')) { note = sib; note.id = 'ofFlNote'; break; } sib = sib.nextElementSibling; } }
+    var top = document.getElementById('ofTop'), entry = document.getElementById('ofEntry');
+    if (name === 'smart') {
+      if (!top) { top = document.createElement('div'); top.id = 'ofTop'; }
+      if (!entry) { entry = document.createElement('div'); entry.id = 'ofEntry'; }
+      globe.insertBefore(top, map);
+      if (fl) globe.insertBefore(fl, map);
+      if (note) globe.insertBefore(note, map);
+      if (map.nextSibling !== entry) globe.insertBefore(entry, map.nextSibling);
+    } else {
+      var lg = map.querySelector('.lg');
+      if (fl && fl.parentNode !== map) map.insertBefore(fl, lg || null);
+      if (note && note.parentNode !== map) map.appendChild(note);
+      if (top) top.remove();
+      if (entry) entry.remove();
+    }
+  } catch (e) {}
+}
 function dtsSkinSet(name) {
   /* name: 'default' | 'neo' | 'futuristik'. 'futuristik' = Cyber hitam (asli);
      'neo' = layar cyan penuh. Nilai varian ronde 11 ('futuristik-ungu' dst, cuma ada di staging)
@@ -12056,6 +12099,7 @@ function dtsSkinSet(name) {
   if (name!=='neo' && name!=='futuristik' && name!=='smart') name='default';
   document.documentElement.dataset.skin = name;
   dtsSmartChartPlace(name); /* chart di atas heatmap Smart / kembali di skin lain, sebelum mapDraw di bawah */
+  dtsOfLayout(name); /* kartu mesin atas OBI/OFI, entry bawah chart (Smart saja) */
   if (name === 'neo' || name === 'smart') { try { var da = $('dxAlerts'); if (da) da.querySelectorAll('.al').forEach(function (el) { if (/pakem/i.test(el.textContent || '')) el.remove(); }); } catch (e) {} }
   try { localStorage.setItem('dts_skin', name); } catch (e) {}
   var s = $('skinSel'); if (s) s.value = name;
