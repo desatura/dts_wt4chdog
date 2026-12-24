@@ -5954,7 +5954,10 @@ function dtsSmartRender(A, box, tgt, st) {
      Kartu teknik lama tidak dirender di Smart; kode + Neo utuh. */
   var _live = (typeof S !== 'undefined' && S.live != null && isFinite(S.live)) ? S.live
     : (A && A.price != null && isFinite(A.price)) ? A.price : null;
-  /* Dody 24 Des 2026: tanpa tanda minus/panah sebelum harga MT5. */
+  var _arrow = '—';
+  if (_live != null && box._ofPrevPx != null && _live !== box._ofPrevPx)
+    _arrow = _live > box._ofPrevPx ? '▲' : '▼';
+  if (_live != null) box._ofPrevPx = _live;
   try { dtsOfLayout('smart'); } catch (e) {}
   var _topEl = document.getElementById('ofTop'), _entryEl = document.getElementById('ofEntry');
   var _write = function (topHtml, entryHtml) {
@@ -5965,7 +5968,7 @@ function dtsSmartRender(A, box, tgt, st) {
     box._neoKey = key;
   };
   var _h = '<div class="pn-h"><span class="pn-tag">MESIN ORDERFLOW · TEKNIK TUNGGAL</span>'
-    + '<span class="pn-time">' + (_live != null ? f2(_live) + ' · MT5 live' : 'memuat harga…') + '</span></div>';
+    + '<span class="pn-time">' + (_live != null ? _arrow + ' ' + f2(_live) + ' · MT5 live' : 'memuat harga…') + '</span></div>';
   if (typeof INS !== 'undefined' && INS !== 'XAU_USD') {
     _h += '<div class="neo-master">Mesin orderflow khusus XAUUSD · pair ini orderflow tidak tersedia, tidak dikarang.</div>';
     _write(_h, '');
@@ -6041,7 +6044,7 @@ function dtsSmartRender(A, box, tgt, st) {
       + '<div class="of-amd">' + esc(_langkah[3]) + '</div>';
   }
   _h += '<div class="smart-hero"><span class="sh-badge ' + cls + '">' + badge + '</span>'
-    + '<div class="sh-live"><div class="sh-px">' + (_live != null ? f2(_live) : f2(m.bid)) + '</div>'
+    + '<div class="sh-live"><div class="sh-px">' + _arrow + ' ' + (_live != null ? f2(_live) : f2(m.bid)) + '</div>'
     + '<div class="sh-sub">harga MT5 · mesin ' + esc(m.updated_wib || '') + ' WIB</div></div></div>';
   /* Estetik simpel 07:58 WIB: ENTRY/TP/SL/RR+floating di blok ATAS
      bersama keadaan+harga (tanpa scroll); FLOW + detail zona dilipat
@@ -13318,7 +13321,7 @@ function dtsEntryMapDraw(cv, o, fit) {   /* gambar peta entry heatmap; false bil
     x.fillStyle = '#f59e0b';
     x.fillRect(right + 2, ly2 - 9, RW - 4, 18);
     x.fillStyle = '#04070a'; x.font = "bold 10.5px ui-monospace,Menlo,Consolas,monospace";
-    x.fillText(fx(lastC), right + 7, ly2 + 3.5);
+    x.fillText(pxArrow + ' ' + fx(lastC), right + 7, ly2 + 3.5);
     /* 8. tembok besar BID/ASK (sama seperti chart Default): garis putus + chip qty di kolom label kanan (di luar plot, tidak menutup chart); chip digeser bila bertabrakan dengan chip level */
     x.font = fs + 'px ui-monospace,Menlo,Consolas,monospace'; x.textAlign = 'left'; x.textBaseline = 'middle';
     var taken = [];
