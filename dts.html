@@ -194,6 +194,11 @@ html[data-skin="smart"] #ofFlNote{display:none}
 #ofTop .of-entryladder .sm-step{padding:5px 9px}
 #ofTop .of-entryladder .sm-step b{font-size:15px}
 #ofTop .of-entryladder .sm-step .sm-lab{font-size:11px}
+/* v3.5 anti-kompromi: baris komitmen dominan di bawah verdict */
+#ofTop .of-komit{margin:5px 0 2px;padding:7px 9px;border-radius:9px;border:1.5px solid;font-size:13.5px;font-weight:900;letter-spacing:.2px;line-height:1.35;font-variant-numeric:tabular-nums}
+#ofTop .of-komit.buy{color:#22c55e;border-color:rgba(34,197,94,.75);background:rgba(34,197,94,.10)}
+#ofTop .of-komit.sell{color:#ef4444;border-color:rgba(239,68,68,.75);background:rgba(239,68,68,.10)}
+#ofTop .of-profil{margin:2px 0 4px;font-size:10px;opacity:.75;line-height:1.35;font-variant-numeric:tabular-nums}
 #ofTop .of-sep{margin:10px 0 6px;border-top:2px dashed rgba(148,163,184,.55);padding-top:5px;font-size:9px;letter-spacing:1.5px;opacity:.55;text-align:center}
 #ofTop .of-plan{opacity:.62}
 #ofTop .of-plan .sm-step{padding:2px 8px}
@@ -6456,6 +6461,13 @@ function dtsSmartRender(A, box, tgt, st) {
   _h += '<div class="smart-hero"><span class="sh-badge ' + cls + '">' + badge + '</span>'
     + '<div class="sh-live"><div class="sh-px ' + (_arrow === '▲' ? 'up' : _arrow === '▼' ? 'down' : 'flat') + '">' + _arrow + ' ' + (_live != null ? f2(_live) : f2(m.bid)) + '</div>'
     + '<div class="sh-sub">harga MT5 · mesin ' + esc(m.updated_wib || '') + ' WIB</div></div></div>';
+  /* v3.5 ANTI-KOMPROMI (Dody 25 Des 01:30 WIB): satu baris komitmen
+     dominan di bawah verdict + profil VWAP/VAH/VAL/PDH/PDL ringkas.
+     Plan zona lain tetap redup di bawah. */
+  if (m.baris_komitmen)
+    _h += '<div class="of-komit ' + cls + '">' + esc(m.baris_komitmen) + '</div>';
+  if (m.profil_sesi_baris)
+    _h += '<div class="of-profil">' + esc(String(m.profil_sesi_baris).replace(/\s*\(tick volume[^)]*\)/, '')) + '</div>';
   /* Estetik simpel 07:58 WIB: ENTRY/TP/SL/RR+floating di blok ATAS
      bersama keadaan+harga (tanpa scroll); FLOW + detail zona dilipat
      di blok bawah chart. */
