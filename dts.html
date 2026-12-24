@@ -151,7 +151,7 @@ html[data-skin="smart"] #globeCard .fl-row{margin:6px 2px 2px;gap:5px}
 html[data-skin="smart"] #globeCard .fl{padding:3px 6px}
 html[data-skin="smart"] #globeCard .fl canvas{width:100%;height:20px}
 html[data-skin="smart"] #ofFlNote{display:none}
-.of-zones{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 2px}
+.of-zones{display:grid;grid-template-columns:1fr;gap:6px;margin:6px 0 2px}
 .of-zone{display:flex;justify-content:space-between;gap:8px;padding:5px 9px;border-radius:9px;font-size:11.5px;font-variant-numeric:tabular-nums}
 .of-zone b{font-size:13.5px}
 .of-green{background:rgba(34,197,94,.16);border:1px solid rgba(34,197,94,.6)}
@@ -191,7 +191,7 @@ html[data-skin="smart"] #ofFlNote{display:none}
    09:08-09:15 WIB): dua kolom muat 390px, minmax(0,1fr) + wrap,
    tidak overflow horizontal, Reject tidak kepotong kanan. */
 .of-amd{font-size:9.5px;line-height:1.4;margin:4px 0 0;padding:3px 6px;border-radius:7px;background:rgba(148,163,184,.14);overflow-wrap:anywhere}
-.of-levels{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px;margin:4px 0 0;max-width:100%}
+.of-levels{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:4px 0 0;max-width:100%}
 .of-lv{border-radius:7px;padding:4px 6px;font-size:9.5px;line-height:1.45;font-variant-numeric:tabular-nums;min-width:0;overflow:hidden}
 .of-lv-g{background:rgba(34,197,94,.10);border:1px solid rgba(34,197,94,.45)}
 .of-lv-r{background:rgba(239,68,68,.10);border:1px solid rgba(239,68,68,.45)}
@@ -5950,18 +5950,28 @@ function dtsSmartRender(A, box, tgt, st) {
      saja. Tanpa posisi aktif tampil cek potensi arah lawan dari
      status mesin (potensi); fallback payload lama: arah zona
      terdekat saja, tidak dua arah bersamaan. */
-  var lim = (!pos && m.limit_paper && m.limit_paper.side) ? m.limit_paper : null;
-  var pot = (!pos && !lim && m.potensi && m.potensi.side) ? m.potensi : null;
+  var _locked = (m.arah_terkunci && m.arah_terkunci.side) ? m.arah_terkunci.side : null;
+  if (_locked && pos && pos.side !== _locked) pos = null;
+  var lim = (!pos && m.limit_paper && m.limit_paper.side
+    && (!_locked || m.limit_paper.side === _locked)) ? m.limit_paper : null;
+  var pot = (!pos && !lim && m.potensi && m.potensi.side
+    && (!_locked || m.potensi.side === _locked)) ? m.potensi : null;
   if (!pos && !lim && !pot) {
     var _zb = m.zona_bawah_terdekat, _za = m.zona_atas_terdekat, _px = (_live != null ? _live : m.bid);
     var _db = _zb && _px != null ? Math.max(0, _px - _zb.hi) : 1e9;
     var _da = _za && _px != null ? Math.max(0, _za.lo - _px) : 1e9;
-    var _sd = _db <= _da ? 'BUY' : 'SELL';
+    var _sd = (m.arah_terkunci && m.arah_terkunci.side) ? m.arah_terkunci.side
+      : (_db <= _da ? 'BUY' : 'SELL'); /* v1.8: arah terkunci mesin, jangan pindah tiap refresh */
     pot = { side: _sd, zona: _sd === 'BUY' ? _zb : _za,
       jarak: Math.min(_db, _da), syarat: {}, belum: ['menunggu status potensi mesin'], lolos: false };
   }
-  var _dir = pos ? pos.side : (lim ? lim.side : pot.side);
-  var badge = pos ? pos.side : (lim ? lim.side + ' LIMIT' : 'ANALISA ' + pot.side);
+  var _dir = _locked || (pos ? pos.side : (lim ? lim.side : pot.side));
+  /* Label persis v2.2 satu arah: RUNNING jalan, LIMIT belum kena,
+     EXE NOW limit di lokasi, ANALISA belum ada limit/posisi. */
+  var _limDiZona = !!(lim && lim.zona && m.bid != null
+    && lim.zona.lo - 0.5 <= m.bid && m.bid <= lim.zona.hi + 0.5);
+  var _lbl = pos ? 'RUNNING' : (lim ? (_limDiZona ? 'EXE NOW' : 'LIMIT') : 'ANALISA');
+  var badge = _lbl + ' ' + _dir;
   var cls = _dir === 'BUY' ? 'buy' : 'sell';
   var judul = pos ? (pos.side === 'BUY' ? '🟢 BUY di zona hijau (paper)' : '🔴 SELL di zona merah (paper)')
     : lim ? (lim.side === 'BUY' ? '🟢 BUY LIMIT di zona hijau (paper)' : '🔴 SELL LIMIT di zona merah (paper)')
@@ -5973,8 +5983,8 @@ function dtsSmartRender(A, box, tgt, st) {
      bersama keadaan+harga (tanpa scroll); FLOW + detail zona dilipat
      di blok bawah chart. */
   _h += '<div class="neo-row sm-card sm-' + cls + '"><div class="neo-top"><span class="neo-name">'
-    + judul + '</span><span class="neo-badge ' + cls + '">' + (pos ? 'PAPER' : 'ANALISA') + '</span></div>';
-  if (!pos && m.last_exit) _h += '<div class="of-hist">riwayat: ' + esc(m.last_exit.side) + ' '
+    + judul + '</span><span class="neo-badge ' + cls + '">' + esc(_lbl) + '</span></div>';
+  if (!pos && m.last_exit) _h += '<div class="of-hist">riwayat: '
     + esc(m.last_exit.hasil) + ' kena ' + f2(m.last_exit.exit_px) + ' · '
     + (m.last_exit.r_bersih >= 0 ? '+' : '') + f2(m.last_exit.r_bersih) + 'R · '
     + esc(String(m.last_exit.ts_wib || '').slice(11, 16)) + ' WIB</div>';
@@ -5983,7 +5993,7 @@ function dtsSmartRender(A, box, tgt, st) {
     var floatTxt = _live != null ? ' · jalan ' + f2(_live) + ' · ' +
       (((pos.side === 'BUY' ? 1 : -1) * (_live - pos.entry)) >= 0 ? '+' : '') +
       f2((pos.side === 'BUY' ? 1 : -1) * (_live - pos.entry)) : '';
-    _h += '<div><span class="sm-state running ' + cls + '">RUNNING' + floatTxt + '</span></div>';
+    _h += '<div><span class="sm-state running ' + cls + '">' + esc(_lbl) + floatTxt + '</span></div>';
     var _step = function (kind, ico, lbl, val) {
       return '<div class="sm-step sm-' + kind + '"><span class="sm-ico">' + ico + '</span>'
         + '<span class="sm-lab">' + lbl + '</span><b>' + f2(val) + '</b>'
@@ -5996,12 +6006,11 @@ function dtsSmartRender(A, box, tgt, st) {
       ? _step('sl', '✕', 'STOP LOSS', pos.sl) + _e + _step('tp', '✓', 'TAKE PROFIT', pos.tp)
       : _step('tp', '✓', 'TAKE PROFIT', pos.tp) + _e + _step('sl', '✕', 'STOP LOSS', pos.sl)) + '</div>';
   }
-  if (pos && m.pending_flip) _h += '<div class="sm-note">flip ' + esc(m.pending_flip.side)
-    + ' LIMIT siap ' + f2(m.pending_flip.entry) + ' · SL ' + f2(m.pending_flip.sl)
-    + ' · TP ' + f2(m.pending_flip.tp) + ' — aktif begitu posisi ini TP/SL</div>';
+  if (pos && m.pending_flip) _h += '<div class="sm-note">level flip lawan ' + esc(m.pending_flip.side)
+    + ' ' + f2(m.pending_flip.lock != null ? m.pending_flip.lock : m.pending_flip.entry) + ' — hanya sesudah arah terkunci ini selesai (TP/SL), bukan sinyal kedua</div>';
   if (!pos && lim) {
     var _lrr = lim.rr != null ? lim.rr : Math.abs(lim.tp - lim.entry) / Math.max(0.01, Math.abs(lim.entry - lim.sl));
-    _h += '<div><span class="sm-state running ' + cls + '">LIMIT MENUNGGU TERISI · jarak $'
+    _h += '<div><span class="sm-state running ' + cls + '">' + esc(_lbl) + ' · jarak $'
       + f2(Math.abs((_live != null ? _live : m.bid) - lim.entry)) + '</span></div>';
     var _lstep = function (kind, ico, lbl, val) {
       return '<div class="sm-step sm-' + kind + '"><span class="sm-ico">' + ico + '</span>'
@@ -6022,12 +6031,14 @@ function dtsSmartRender(A, box, tgt, st) {
     var _pz = pot.zona || {}, _sy = pot.syarat || {};
     var _ck = function (ok, lbl) {
       return '<span class="' + (ok ? 'ok' : 'no') + '">' + (ok ? '✓ ' : '○ ') + lbl + '</span>'; };
-    _h += '<div class="sm-note">zona ' + (pot.side === 'BUY' ? 'hijau' : 'merah') + ' '
+    _h += '<div><span class="sm-state running ' + cls + '">' + esc(_lbl) + '</span></div>'
+      + '<div class="sm-note">zona ' + (pot.side === 'BUY' ? 'hijau' : 'merah') + ' '
       + (_pz.lo != null ? f2(_pz.lo) + '–' + f2(_pz.hi) : '—')
       + (_pz.kind ? ' · ' + esc(_pz.kind) + ' ' + esc(_pz.tf || '') + ' skor ' + Math.round(_pz.skor || 0) : '')
       + ' · jarak $' + f2(pot.jarak || 0) + '</div>'
       + '<div class="of-syarat">' + _ck(_sy.di_zona, 'di zona')
       + _ck(_sy.sinkron_heatmap, 'sinkron heatmap')
+      + (_sy.wall_lolos !== undefined ? _ck(_sy.wall_lolos, 'wall lolos') : '')
       + _ck(_sy.absorption, 'absorption') + _ck(_sy.exhaustion, 'exhaustion')
       + _ck(_sy.divergence, 'divergence') + _ck(_sy.reject, 'reject tutup') + '</div>'
       + '<div class="sm-note">' + (pot.lolos
@@ -6035,12 +6046,13 @@ function dtsSmartRender(A, box, tgt, st) {
         : 'belum: ' + esc((pot.belum || []).join(', ') || 'syarat belum lengkap')) + '</div>';
   }
   var hijau = fl.zona_hijau_terendah_gabungan_mt5, merah = fl.zona_merah_tertinggi_gabungan_mt5;
-  /* Hijau+merah dua-duanya tampil sebaris kecil selalu (Dody 24 Des
-     2026 08:09 WIB: "hijaunya ilang"); arah aktif tetap satu,
-     zona lawan hanya level, bukan sinyal kedua. */
+  /* v2.2 SATU arah (Dody 12:08 WIB): kotak zona lawan dihapus
+     total; hanya zona arah terkunci tampil. Lawan hanya satu baris
+     kecil level batal/flip di bawah kolom analisa. */
   _h += '<div class="of-zones">'
-    + '<div class="of-zone of-green"><span>🟢 Hijau</span><b>' + (hijau != null ? f2(hijau) : '—') + '</b></div>'
-    + '<div class="of-zone of-red"><span>🔴 Merah</span><b>' + (merah != null ? f2(merah) : '—') + '</b></div>'
+    + (_dir === 'BUY'
+      ? '<div class="of-zone of-green"><span>🟢 Zona hijau arah terkunci BUY</span><b>' + (hijau != null ? f2(hijau) : '—') + '</b></div>'
+      : '<div class="of-zone of-red"><span>🔴 Zona merah arah terkunci SELL</span><b>' + (merah != null ? f2(merah) : '—') + '</b></div>')
     + '</div>';
   /* Analisa 1-5 level + lock (Dody 09:08-09:09 WIB): hijau level di
      area/dibawahnya + kekuatan rebound, merah cermin reject; satu
@@ -6055,7 +6067,8 @@ function dtsSmartRender(A, box, tgt, st) {
       + '</span><span>' + Math.round(a.kekuatan) + '/100 ' + esc(a.label || '') + '</span></div>'
       + '<div class="of-lv-sub">Level ' + Math.round(a.kekuatan_level || 0)
       + ' · Volume ' + Math.round(a.kekuatan_volume || 0)
-      + ' · AMD ' + (_amdP > 0 ? '+' : '') + _amdP + '</div>'
+      + ' · AMD ' + (_amdP > 0 ? '+' : '') + _amdP
+      + ' · Divergence ' + ((a.poin_divergence || 0) > 0 ? '+' : '') + (a.poin_divergence || 0) + '</div>'
       + '<div class="of-lv-bar"><i style="width:' + Math.max(0, Math.min(100, a.kekuatan)) + '%"></i></div>'
       + '<div class="of-lv-lock">🔒 Lock ' + f2(lk.harga) + ' · ' + esc(lk.jenis || lk.kind || '')
       + ' ' + esc(lk.tf || '') + ' skor ' + Math.round(lk.skor || 0) + '</div>';
@@ -6073,23 +6086,32 @@ function dtsSmartRender(A, box, tgt, st) {
     _h += '<div class="of-amd">AMD: ' + esc(_amd.fase)
       + (_amd.eqh != null ? ' · EQH ' + f2(_amd.eqh) + ' · EQL ' + f2(_amd.eql) : '')
       + (_amd.sweep ? ' · ' + esc(_amd.sweep.jenis) + ' ' + esc(_amd.sweep.jam_wib || '') + ' WIB' : ' · sweep belum')
-      + (_amd.bias_distribusi ? ' · bias distribusi ' + esc(_amd.bias_distribusi) : '')
+      + ' · AMD ' + esc(_amd.relasi_arah_terkunci || 'netral') + ' terhadap arah terkunci ' + esc(_dir)
       + '</div>';
   }
-  var _la = m.lock_aman || null;
-  if (_la && _la.pilihan) {
-    _h += '<div class="of-amd">' + (_la.layak ? '🔒 Lock aman ' : '🔒 Analisa lock aman ')
-      + esc(_la.side || '') + ' ' + f2(_la.pilihan.entry)
-      + ' · kekuatan ' + Math.round(_la.pilihan.kekuatan || 0) + '/100'
-      + (_la.layak ? ' · limit terpasang di lock aman'
-        : ' · belum layak: ' + esc((_la.pilihan.alasan_belum_layak || []).join(', '))
-          + ' · tanpa entry paksa')
-      + '</div>';
-  }
+  var _pend17 = m.limit_paper || m.posisi_paper || {};
+  _h += '<div class="of-amd">🔒 Arah terkunci ' + esc(_dir) + ' sampai TP/SL/batal invalid M15 — tidak pindah tiap refresh/skor berubah'
+    + ' · ⚡ entry langsung v2.2 satu arah terkunci saja + analisa WALL wajib + divergence RSI14/MACD hist M15+H1 candle tutup MT5 + CVD (poin net cap ±15 ke kekuatan, searah tambah, lawan kurangi): zona sinkron skor≥55 langsung limit/entry di lock arah terkunci hanya bila wall lolos (nempel tembok searah dalam $5, TP sebelum tembok lawan, tembok lawan besar dalam $5 di jalur TP = tahan, RR≥1,5)'
+    + ' · harga/entry/SL/TP hanya MT5 Valetax; Binance PAXG + Swiftedge hanya sinkron zona/FLOW dalam $15 harga MT5, zona jauh peta saja, Swiftedge utama sideway'
+    + ' · entry/limit diam di harga lahir sampai TP/SL/batal invalid'
+    + ' · AMD/kekuatan penyesuai skor saja, bukan pembatal'
+    + (_pend17.risiko_amd ? ' · risiko: ' + esc(_pend17.risiko_amd) : '')
+    + '</div>'
+    + '<div class="of-amd">' + esc(m.wall_baris || (m.wall && m.wall.baris) || 'WALL: tidak tersedia · verdict wall TAHAN') + '</div>'
+    + '<div class="of-amd">' + esc(m.divergence_baris || 'DIVERGENCE: tidak tersedia · poin net +0') + '</div>';
+  /* v1.8: hanya kolom arah terkunci; arah lawan satu baris level
+     batal/flip, bukan sinyal/kolom kedua yang ambigu. */
+  var _lbf = m.level_batal_flip || {};
+  var _oppAl = _dir === 'BUY' ? _al.merah : _al.hijau;
+  var _oppLock = _lbf.lock != null ? _lbf.lock
+    : (_oppAl && _oppAl.lock ? _oppAl.lock.harga : null);
   _h += '<div class="of-levels">'
-    + _lvHtml(_al.hijau, 'of-lv-g', '🟢', 'Rebound BUY')
-    + _lvHtml(_al.merah, 'of-lv-r', '🔴', 'Reject SELL')
-    + '</div></div>';
+    + (_dir === 'BUY' ? _lvHtml(_al.hijau, 'of-lv-g', '🟢', 'Rebound BUY · satu arah terkunci')
+                      : _lvHtml(_al.merah, 'of-lv-r', '🔴', 'Reject SELL · satu arah terkunci'))
+    + '</div>'
+    + '<div class="sm-note">level batal/flip lawan ' + esc(_lbf.side || (_dir === 'BUY' ? 'SELL' : 'BUY'))
+    + ' ' + (_oppLock != null ? f2(_oppLock) : '—')
+    + ' — hanya sesudah arah terkunci selesai, bukan sinyal kedua</div></div>';
   var sw = fl.swiftedge || {};
   var _e2 = '<div class="of-flow">FLOW Binance: hijau ' + (fl.zona_hijau_terkuat ? f2(fl.zona_hijau_terkuat.mt5) : '—')
     + ' · merah ' + (fl.zona_merah_terkuat ? f2(fl.zona_merah_terkuat.mt5) : '—')
