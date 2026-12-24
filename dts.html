@@ -6194,9 +6194,13 @@ function dtsSmartRender(A, box, tgt, st) {
     return '<tr class="' + cls + '"><td>' + nama + '</td><td><b>'
       + (harga != null ? f2(harga) : '—') + '</b></td><td>' + status + '</td><td>—</td></tr>';
   };
+  /* Zona Hijau/Merah asli (gabungan) di atas, jangan diganti harga wall. */
+  _h += '<div class="sm-ladder">'
+    + '<div class="sm-step sm-tp"><span class="sm-ico">🟢</span><span class="sm-lab">Hijau</span><b>' + (hijau != null ? f2(hijau) : '—') + '</b><span class="sm-dist"></span></div>'
+    + '<div class="sm-step sm-sl"><span class="sm-ico">🔴</span><span class="sm-lab">Merah</span><b>' + (merah != null ? f2(merah) : '—') + '</b><span class="sm-dist"></span></div></div>';
   var _wallTbl = '<table class="of-walltbl"><thead><tr><th>Wall / FLOW</th><th>Harga</th><th>Status</th><th>RR</th></tr></thead><tbody>'
-    + '<tr class="wn"><td>🟢 Hijau · Wall Naik</td><td><b>' + (_wNaik.harga != null ? f2(_wNaik.harga) : '—') + '</b></td><td>' + _wStatus + '</td><td>' + _wRR + '</td></tr>'
-    + '<tr class="wt"><td>🔴 Merah · Wall Turun</td><td><b>' + (_wTurun.harga != null ? f2(_wTurun.harga) : '—') + '</b></td><td>' + _wStatus + '</td><td>' + _wRR + '</td></tr>'
+    + '<tr class="wn"><td>🟢 Wall Naik' + (_wNaik.sumber ? ' · ' + esc(_wNaik.sumber) : '') + '</td><td><b>' + (_wNaik.harga != null ? f2(_wNaik.harga) : '—') + '</b></td><td>' + (_dir === 'BUY' ? _wStatus : '—') + '</td><td>' + (_dir === 'BUY' ? _wRR : '—') + '</td></tr>'
+    + '<tr class="wt"><td>🔴 Wall Turun' + (_wTurun.sumber ? ' · ' + esc(_wTurun.sumber) : '') + '</td><td><b>' + (_wTurun.harga != null ? f2(_wTurun.harga) : '—') + '</b></td><td>' + (_dir === 'SELL' ? _wStatus : '—') + '</td><td>' + (_dir === 'SELL' ? _wRR : '—') + '</td></tr>'
     + _frow('wn', 'FLOW Binance · Hijau', fl.zona_hijau_terkuat ? fl.zona_hijau_terkuat.mt5 : null, '—')
     + _frow('wt', 'FLOW Binance · Merah', fl.zona_merah_terkuat ? fl.zona_merah_terkuat.mt5 : null, '—')
     + _frow('wn', 'FLOW Swiftedge · Beli', _sw1.bid_wall ? _sw1.bid_wall.mt5 : null,
