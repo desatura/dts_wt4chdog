@@ -1105,6 +1105,7 @@ function startMt5Mqtt() {
               encStr('desatura/swiftedge/xau/v1'), new Uint8Array([1]), encStr('desatura/swiftedge/btc/v1'), new Uint8Array([1]),
               encStr('desatura/swiftedge/gbpusd/v1'), new Uint8Array([1]), encStr('desatura/swiftedge/eurusd/v1'), new Uint8Array([1]),
               encStr('desatura/swiftedge/usdjpy/v1'), new Uint8Array([1]), encStr('desatura/swiftedge/wti/v1'), new Uint8Array([1]),
+              encStr('desatura/tmsb/xau/v1'), new Uint8Array([1]),
               encStr('desatura/mt5/xauusd-vxc/candles/v1'), new Uint8Array([1]),
               encStr('desatura/mt5/hk50-headway/candles/v1'), new Uint8Array([1])))); /* Swiftedge semua pair, semua tier (Dody 17 Des 2026); HK50 Headway buat HangSeng Smart (19 Des 2026) */
         } else if (type === 3) {
@@ -1116,6 +1117,13 @@ function startMt5Mqtt() {
           try {
             var topic = new TextDecoder().decode(b.slice(i + 2, i + 2 + tlen));
             var j = JSON.parse(new TextDecoder().decode(b.slice(po, end)));
+            if (topic === 'desatura/tmsb/xau/v1' && j.teknik) {
+              /* Status TMSB v1 (Dody 25 Des 2026 16:21 WIB fokus TMSB
+                 XAU saja): publish tiap 5 dtk, broker tidak menyimpan
+                 retained topik baru, jadi kartu menunggu maks 5 dtk. */
+              S._tmsb = j; S._tmsbAt = Date.now();
+              try { if (typeof dtsNeoRender === 'function') dtsNeoRender(S.analysis); } catch (e) {}
+            }
             if (topic.indexOf('desatura/swiftedge/') === 0) {
               /* Per pair (Dody 17 Des 2026): topik sendiri-sendiri; payload
                  gabungan "pairs" dititipkan di topik xau karena broker
@@ -6359,7 +6367,110 @@ function dtsOfGenericRender(price, arrow) {
     + '</div>'; /* Detail analisa background saja, tidak ditampilkan. */
   return h;
 }
+
+/* ═══ TMSB v1 XAU — kartu utama Smart (Dody 25 Des 2026 16:21 WIB:
+   "Semua fokus TMSB XAU saja"). Satu bias EMA20 D1, tiga mode sesi
+   (Elliott Tokyo/London bobot 1,5, EMA10/30 M15 semua sesi bobot 1,0,
+   ORB NY bobot 0,5), maks 3 entry/hari, stop -2R/hari. Status dari
+   publisher paper-tmsb via MQTT desatura/tmsb/xau/v1 tiap 5 dtk =
+   paper yang sama dengan forward test. FLOW Binance+Swiftedge hanya
+   pendukung, bukan penentu arah. Kode orderflow + Neo utuh di bawah,
+   hanya gerbang tampilan Smart yang diganti. Pair selain XAU: pesan
+   fokus, tanpa verdict orderflow. */
+function dtsTmsbRender(A, box, tgt) {
+  var _live = (typeof S !== 'undefined' && S.live != null && isFinite(S.live)) ? S.live
+    : (A && A.price != null && isFinite(A.price)) ? A.price : null;
+  var _arrow = '—';
+  if (_live != null && box._ofPrevPx != null && _live !== box._ofPrevPx)
+    _arrow = _live > box._ofPrevPx ? '▲' : '▼';
+  if (_live != null) box._ofPrevPx = _live;
+  try { dtsOfLayout('smart'); } catch (e) {}
+  var _topEl = document.getElementById('ofTop'), _entryEl = document.getElementById('ofEntry');
+  var _write = function (html) {
+    if (box._neoKey === html) return;
+    if (_topEl && _entryEl) { _topEl.innerHTML = html; _entryEl.innerHTML = ''; }
+    else tgt.innerHTML = html;
+    box._neoKey = html;
+  };
+  var _h = '<div class="pn-h"><span class="pn-tag">TMSB v1 · XAU</span>'
+    + (_live != null ? '' : '<span class="pn-time">memuat harga…</span>') + '</div>';
+  if (typeof INS !== 'undefined' && INS !== 'XAU_USD') {
+    _h += '<div class="neo-master">Smart fokus <b>TMSB v1 XAU saja</b> — pair ini tidak dianalisa. '
+      + 'Pilih XAUUSD untuk sinyal TMSB (bias EMA20 D1, Elliott Tokyo/London, EMA M15, ORB NY).</div>';
+    _write(_h); return;
+  }
+  var t = (typeof S !== 'undefined') ? S._tmsb : null;
+  var _basi = !t || (S._tmsbAt && Date.now() - S._tmsbAt > 90000)
+    || (t.valid_until && Date.now() > t.valid_until * 1000 + 60000);
+  if (_basi) {
+    _h += '<div class="neo-master">Menunggu status TMSB… (publish tiap 5 detik)</div>';
+    _write(_h); return;
+  }
+  var bias = t.bias || null;
+  var u = t.utama || null;
+  var dir = (u && u.side) || bias;
+  var cls = dir === 'BUY' ? 'buy' : dir === 'SELL' ? 'sell' : 'wait';
+  var badge = (t.label || 'ANALISA') + (dir ? ' ' + dir : '');
+  var px = _live != null ? _live : t.harga;
+  _h += '<div class="smart-hero"><span class="sh-badge ' + cls + '">' + badge + '</span>'
+    + '<div class="sh-live"><div class="sh-px ' + (_arrow === '▲' ? 'up' : _arrow === '▼' ? 'down' : 'flat') + '">'
+    + _arrow + ' ' + (px != null ? f2(px) : '—') + '</div>'
+    + '<div class="sh-sub">harga MT5 · TMSB ' + esc(String(t.ts_wib || '').slice(11, 19)) + ' WIB</div></div></div>';
+  var modes = (t.mode_aktif || []).map(function (m) {
+    return esc(m.mode) + ' ×' + String(m.bobot).replace('.', ','); }).join(' + ');
+  _h += '<div class="neo-row sm-card sm-' + cls + '"><div class="neo-top"><span class="neo-name">'
+    + (bias === 'BUY' ? '🟢 Bias BUY' : bias === 'SELL' ? '🔴 Bias SELL' : 'Bias belum terbaca')
+    + ' · EMA20 D1 ' + (t.ema20_d1 != null ? f2(t.ema20_d1) : '—') + '</span></div>'
+    + '<div class="sm-note">Sesi ' + esc(t.sesi || '—') + ' · mode aktif: ' + (modes || '—')
+    + ' · entry hari ini ' + (t.entries_today != null ? t.entries_today : '—') + '/3'
+    + ' · hari ' + (t.day_r != null ? (t.day_r > 0 ? '+' : '') + f2(t.day_r) + 'R' : '—')
+    + ' · total ' + (t.sum_r != null ? (t.sum_r > 0 ? '+' : '') + f2(t.sum_r) + 'R' : '—')
+    + ' (' + (t.closed != null ? t.closed : '—') + ' tertutup)</div>';
+  if (u && u.entry != null) {
+    var step = function (kind, ico, lbl, val) {
+      return '<div class="sm-step sm-' + kind + '"><span class="sm-ico">' + ico + '</span>'
+        + '<span class="sm-lab">' + lbl + '</span><b>' + f2(val) + '</b>'
+        + '<span class="sm-dist">' + (val != null ? ((val - u.entry >= 0 ? '+' : '') + f2(val - u.entry)) : '') + '</span></div>';
+    };
+    var e = '<div class="sm-step sm-entry"><span class="sm-ico">' + (u.side === 'SELL' ? '▼' : '▲')
+      + '</span><span class="sm-lab">ENTRY ' + u.side + ' · ' + esc(u.mode) + '</span><b>' + f2(u.entry)
+      + '</b><span class="sm-dist">RR ' + (u.rr != null ? f2(u.rr) : '—') + '</span></div>';
+    _h += '<div class="sm-ladder of-entryladder">' + (u.side === 'SELL'
+      ? step('sl', '✕', 'STOP LOSS', u.sl) + e + step('tp', '✓', 'TAKE PROFIT', u.tp)
+      : step('tp', '✓', 'TAKE PROFIT', u.tp) + e + step('sl', '✕', 'STOP LOSS', u.sl)) + '</div>';
+    if (u.tp1 != null) _h += '<div class="sm-note">TP1 ' + f2(u.tp1) + ' partial 50% lalu SL ke entry'
+      + (u.be ? ' · TP1 sudah kena, SL di entry' : '') + '</div>';
+    if (t.label === 'LIMIT' && px != null)
+      _h += '<div class="sm-note">jarak ke entry $' + f2(Math.abs(px - u.entry)) + '</div>';
+  } else {
+    _h += '<div class="sm-note">Belum ada entry/pending TMSB — mode sesi menunggu pemicunya searah bias'
+      + (bias ? ' ' + bias : '') + '. Entry lawan bias tidak diambil.</div>';
+  }
+  /* Lane lain ringkas: satu baris per mode, tanpa sinyal kedua dominan */
+  var lanes = t.lanes || {}, laneTxt = [];
+  ['elliott', 'ema', 'orb'].forEach(function (k) {
+    var L = lanes[k]; if (!L) return;
+    var p = L.active || L.pending;
+    laneTxt.push(esc(L.mode) + ' ×' + String(L.bobot).replace('.', ',') + ': '
+      + (p ? (L.active ? 'RUNNING ' : 'LIMIT ') + p.side + ' ' + f2(p.entry) : '—'));
+  });
+  if (laneTxt.length) _h += '<div class="sm-note">' + laneTxt.join(' · ') + '</div>';
+  /* FLOW pendukung saja (Binance PAXG + Swiftedge), bukan penentu arah */
+  var fl = (S._mesin && S._mesin.flow) || {}, sw = fl.swiftedge || {};
+  var swB = sw.bid_wall ? sw.bid_wall.mt5 : (S._swift ? S._swift.bidWall : null);
+  var swA = sw.ask_wall ? sw.ask_wall.mt5 : (S._swift ? S._swift.askWall : null);
+  _h += '<div class="sm-note">FLOW Binance hijau ' + (fl.zona_hijau_terkuat ? f2(fl.zona_hijau_terkuat.mt5) : '—')
+    + ' · merah ' + (fl.zona_merah_terkuat ? f2(fl.zona_merah_terkuat.mt5) : '—')
+    + ' · Swiftedge beli ' + (swB != null ? f2(swB) : '—')
+    + ' · jual ' + (swA != null ? f2(swA) : '—') + ' (pendukung)</div>';
+  _h += '</div>';
+  _write(_h);
+}
+
 function dtsSmartRender(A, box, tgt, st) {
+  /* FOKUS TMSB XAU (Dody 25 Des 2026 16:21 WIB): kartu Smart = TMSB
+     v1 saja; badan orderflow di bawah tidak dirender lagi di Smart. */
+  dtsTmsbRender(A, box, tgt); return;
   /* TEKNIK TUNGGAL MESIN ORDERFLOW (Dody 24 Des 2026 07:49 WIB):
      Smart = satu kartu mesin orderflow saja. Status mesin dititipkan
      publisher di payload candle MT5 (field mesin, tiap 15 dtk).
@@ -12677,6 +12788,9 @@ function hmDraw(cv,lev,extra){if(!cv)return;var x=cv.getContext('2d'),W=cv.width
 }
 function hm(){hmDraw(g('smcHm'),null)}
 function mapLv(){var L=[]; /* v2.9: garis entry hanya verdict mesin, KN/verdict lama dibuang */
+ /* Smart fokus TMSB (Dody 25 Des 2026 16:21 WIB): garis chart dari
+    entry TMSB; skin lain tetap verdict mesin seperti sebelumnya. */
+ try{if(typeof dtsSmartIs==='function'&&dtsSmartIs()&&typeof S!=='undefined'&&S._tmsb&&S._tmsb.utama&&S._tmsb.utama.entry!=null){var _tu=S._tmsb.utama;L.push({n:(S._tmsb.label==='RUNNING'?'ENTRY ':'LIMIT ')+_tu.side,p:_tu.entry,c:'#fbbf24'},{n:'SL',p:_tu.sl,c:'#f23645'},{n:'TP',p:_tu.tp,c:'#089981'});if(S.live!=null)L.push({n:'NOW',p:S.live,c:'#1c241c',d:1});return L;}}catch(e){}
  try{var m=(typeof S!=='undefined'&&!S._mesinBasi&&!(S._mesinValidUntil!=null&&Date.now()>S._mesinValidUntil))?S._mesin:null;if(m){var lk=m.arah_terkunci&&m.arah_terkunci.side;
   var _pp=m.posisi_paper||m.position;var pos=_pp&&(!lk||_pp.side===lk)?_pp:null;
   var lim=!pos&&m.limit_paper&&(!lk||m.limit_paper.side===lk)?m.limit_paper:null;
