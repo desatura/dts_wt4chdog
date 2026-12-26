@@ -1141,12 +1141,9 @@ function startMt5Mqtt() {
                 S._swiftByPair = S._swiftByPair || {};
                 if (!S._swiftByPair[SWK[pl.pair]] || e.updated >= S._swiftByPair[SWK[pl.pair]].updated) S._swiftByPair[SWK[pl.pair]] = e;
                 if (SWK[pl.pair] === 'XAU_USD') S._swift = S._swiftByPair.XAU_USD; /* compat harga cadangan XAU */
-                if (SWK[pl.pair] === 'WTI') { /* strip MINYAK WTI Swiftedge live (Dody 17 Des 2026) */
-                  var _t = e.srcUpdated || e.updated, _ageM = Math.max(0, Math.round((Date.now() - _t) / 60000));
-                  var _o = document.getElementById('dtsGlobeOil'), _oa = document.getElementById('dtsGlobeOilAge');
-                  if (_o && e.price > 0) _o.textContent = e.price.toFixed(2).replace('.', ',');
-                  if (_oa) { _oa.textContent = 'Swiftedge ' + (_ageM < 1 ? 'baru' : _ageM + 'mnt') + (_ageM >= 5 ? ' BASI' : ''); _oa.classList.toggle('stale', _ageM >= 5); }
-                }
+                /* Strip MINYAK WTI tidak memakai harga perp ini (skala
+                   beda, tampil 24,00 salah) — nilai strip dari
+                   dtsGlobeExtSync samakan web Altare. */
               };
               if (j.pairs) { for (var pk2 in j.pairs) swPut(j.pairs[pk2]); }
               swPut(j);
@@ -6413,12 +6410,7 @@ function dtsTmsbRender(A, box, tgt) {
     + '<div class="sh-sub">harga MT5 · basket ' + esc(String(t.ts_wib || '').slice(11, 19)) + ' WIB</div></div></div>';
   _h += '<div class="neo-row sm-card sm-' + cls + '"><div class="neo-top"><span class="neo-name">'
     + (dir === 'BUY' ? '🟢 Arah BUY' : dir === 'SELL' ? '🔴 Arah SELL' : 'Arah belum terbaca')
-    + ' · tengah EMA ' + (t.tengah_ema != null ? f2(t.tengah_ema) : '—') + '</span></div>'
-    + '<div class="sm-note">EMA10 M15 ' + (t.ema10_m15 != null ? f2(t.ema10_m15) : '—')
-    + ' vs EMA30 ' + (t.ema30_m15 != null ? f2(t.ema30_m15) : '—')
-    + ' · jarak tengah $' + (t.jarak_tengah != null ? f2(Math.abs(t.jarak_tengah)) : '—')
-    + ' · basket tertutup ' + (t.closed != null ? t.closed : '—')
-    + ' · total $' + (t.sum_usd != null ? f2(t.sum_usd) : '—') + '</div>';
+    + '</span></div>';
   if (u.entry != null) {
     var step = function (kind, ico, lbl, val) {
       return '<div class="sm-step sm-' + kind + '"><span class="sm-ico">' + ico + '</span>'
@@ -6431,17 +6423,24 @@ function dtsTmsbRender(A, box, tgt) {
     _h += '<div class="sm-ladder of-entryladder">' + (dir === 'SELL'
       ? step('sl', '✕', 'STOP LOSS', u.sl) + e + step('tp', '✓', 'TP BASKET $5', u.tp)
       : step('tp', '✓', 'TP BASKET $5', u.tp) + e + step('sl', '✕', 'STOP LOSS', u.sl)) + '</div>';
-    _h += '<div class="sm-note">tambah berikut ' + (u.next_level != null ? f2(u.next_level) : '—')
-      + ' (tiap melawan $1,50 lot dobel maks 5 tingkat)'
-      + (u.sl_geser != null ? ' · SL geser sekali ke ' + f2(u.sl_geser) : (u.shifted ? ' · SL sudah geser' : ''))
-      + (u.profit_usd != null ? ' · floating $' + f2(u.profit_usd) : '') + '</div>';
   }
   var fl = (S._mesin && S._mesin.flow) || {}, sw = fl.swiftedge || {};
   var swB = sw.bid_wall ? sw.bid_wall.mt5 : (S._swift ? S._swift.bidWall : null);
   var swA = sw.ask_wall ? sw.ask_wall.mt5 : (S._swift ? S._swift.askWall : null);
-  _h += '<div class="sm-note">FLOW Binance hijau ' + (fl.zona_hijau_terkuat ? f2(fl.zona_hijau_terkuat.mt5) : '—')
+  var swBoz = sw.bid_wall ? sw.bid_wall.qty_oz : (S._swift ? S._swift.bidWallOz : null);
+  var swAoz = sw.ask_wall ? sw.ask_wall.qty_oz : (S._swift ? S._swift.askWallOz : null);
+  var _off = (sw.offset_ke_mt5 != null) ? sw.offset_ke_mt5 : null;
+  var poc = (sw.poc != null && _off != null) ? sw.poc + _off : (S._swift ? S._swift.poc : null);
+  var vwap = (sw.vwap != null && _off != null) ? sw.vwap + _off : (S._swift ? S._swift.vwap : null);
+  _h += '<div class="sm-note"><b>WALL</b> beli ' + (swB != null ? f2(swB) : '—')
+    + (swBoz ? ' (' + Math.round(swBoz) + ' oz)' : '')
+    + ' · jual ' + (swA != null ? f2(swA) : '—')
+    + (swAoz ? ' (' + Math.round(swAoz) + ' oz)' : '')
+    + ' · POC ' + (poc != null ? f2(poc) : '—')
+    + ' · VWAP ' + (vwap != null ? f2(vwap) : '—') + '</div>';
+  _h += '<div class="sm-note"><b>FLOW</b> hijau ' + (fl.zona_hijau_terkuat ? f2(fl.zona_hijau_terkuat.mt5) : '—')
     + ' · merah ' + (fl.zona_merah_terkuat ? f2(fl.zona_merah_terkuat.mt5) : '—')
-    + ' · Swiftedge beli ' + (swB != null ? f2(swB) : '—')
+    + ' · tembok beli ' + (swB != null ? f2(swB) : '—')
     + ' · jual ' + (swA != null ? f2(swA) : '—') + ' (pendukung)</div>';
   _h += '</div>';
   _write(_h);
@@ -15529,11 +15528,10 @@ function dtsFetchT(u, ms) {
    harga tak valid supaya fallback Yahoo jalan. */
 async function dtsBiquoteLast(sym) {
   var j = await dtsFetchT('https://biquote.io/api/' + sym, 8000).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
-  if (!j || j.stale) throw new Error('BiQuote basi');
-  var px = +j.mid || ((+j.bid > 0 && +j.ask > 0) ? (+j.bid + +j.ask) / 2 : 0);
-  var t = j.timestamp ? Date.parse(j.timestamp) : 0;
-  if (!(px > 0) || !t) throw new Error('BiQuote tanpa harga');
-  return { px: px, t: t, src: 'BiQuote' };
+  var px = j ? (+j.mid || ((+j.bid > 0 && +j.ask > 0) ? (+j.bid + +j.ask) / 2 : 0)) : 0;
+  var t = (j && (j.lastQuoteAt || j.timestamp)) ? Date.parse(j.lastQuoteAt || j.timestamp) : 0;
+  if (!(px > 0)) throw new Error('tanpa harga');
+  return { px: px, t: t, closed: !!(j.stale || j.marketState === 'closed') };
 }
 /* Harga terakhir Yahoo (FALLBACK ronde 9; pola Tri.html yahoo()): chart 1m,
    langsung dulu lalu 2 CORS proxy. Kembalikan {px, t} bar 1m terakhir yang
@@ -15583,25 +15581,22 @@ function dtsGlobeExtSync() {
   var syncExtAge = function () {
     var t = '';
     if (!_ext.oilOk && !_ext.dxyOk) t = '· gagal dimuat';
-    else if (_ext.dxyFb && _ext.dxyT) t = '· JSON ' + ageShort(_ext.dxyT);
+    else if (_ext.dxyFb && _ext.dxyT) t = '';
     else if (!_ext.oilOk) t = '· Minyak gagal';
     set('dtsGlobeExtAge', t);
   };
-  var _swWti = (typeof S !== 'undefined' && S._swiftByPair && S._swiftByPair.WTI) || null;
-  var oilP = (_swWti && _swWti.price > 0 && Date.now() - (_swWti.srcUpdated || _swWti.updated) < 300000)
-    ? Promise.resolve({ px: _swWti.price, t: (_swWti.srcUpdated || _swWti.updated), src: 'Swiftedge' })
-    : dtsBiquoteLast('USOIL').catch(function () { return dtsYahooLast('CL=F'); }).then(function (r) {
-    set('dtsGlobeOil', dtsFmtPx(r.px, 3));
-    setAge('dtsGlobeOilAge', dtsExtAgeShort(r.src, r.t), false);
+  var oilP = dtsBiquoteLast('USOIL').catch(function () { return dtsYahooLast('CL=F'); }).then(function (r) {
+    set('dtsGlobeOil', dtsFmtPx(r.px, 2));
+    setAge('dtsGlobeOilAge', (r.closed || (r.t && Date.now() - r.t > 900000)) ? '(CLOSED)' : '', false);
     _ext.oilOk = true; syncExtAge();
   }).catch(function () {
     set('dtsGlobeOil', '—');
-    setAge('dtsGlobeOilAge', 'BiQuote/Yahoo ' + T('loadFail'), true);
+    setAge('dtsGlobeOilAge', '(CLOSED)', true);
     _ext.oilOk = false; syncExtAge();
   });
   var dxyP = dtsBiquoteLast('DXY').catch(function () { return dtsYahooLast('DX-Y.NYB'); }).then(function (r) {
-    set('dtsGlobeDxy', dtsFmtPx(r.px, 3));
-    setAge('dtsGlobeDxyAge', dtsExtAgeShort(r.src, r.t), false);
+    set('dtsGlobeDxy', dtsFmtPx(r.px, 2));
+    setAge('dtsGlobeDxyAge', (r.closed || (r.t && Date.now() - r.t > 900000)) ? '(CLOSED)' : '', false);
     _ext.dxyOk = true; _ext.dxyFb = false; syncExtAge();
   }).catch(function () {
     /* Fallback JUJUR: file JSON feed DXY (lebih segar) lalu snapshot yang
@@ -15609,18 +15604,18 @@ function dtsGlobeExtSync() {
     return dtsFetchT('dxy-divergence-live.json', 4000).then(function (r) { if (!r.ok) throw new Error('no json'); return r.json(); }).then(function (j) {
       if (!(j && j.dxy_last > 0)) throw new Error('json kosong');
       set('dtsGlobeDxy', dtsFmtPx(j.dxy_last, 3));
-      setAge('dtsGlobeDxyAge', dtsExtAgeShort('JSON', j.last_candle_utc ? Date.parse(j.last_candle_utc) : (j.generated_at_utc ? Date.parse(j.generated_at_utc) : 0)), true);
+      setAge('dtsGlobeDxyAge', '(CLOSED)', true);
       _ext.dxyOk = true; _ext.dxyFb = true; _ext.dxyT = j.last_candle_utc ? Date.parse(j.last_candle_utc) : (j.generated_at_utc ? Date.parse(j.generated_at_utc) : 0); syncExtAge();
     }).catch(function () {
       var snap = (typeof window !== 'undefined' && window.DTS_DXY_SNAPSHOT) || null;
       if (snap && snap.dxy_last > 0) {
         set('dtsGlobeDxy', dtsFmtPx(snap.dxy_last, 3));
         var tMs = snap.last_candle_utc ? Date.parse(snap.last_candle_utc) : (snap.generated_at_utc ? Date.parse(snap.generated_at_utc) : 0);
-        setAge('dtsGlobeDxyAge', dtsExtAgeShort('JSON', tMs), true);
+        setAge('dtsGlobeDxyAge', '(CLOSED)', true);
         _ext.dxyOk = true; _ext.dxyFb = true; _ext.dxyT = tMs; syncExtAge();
       } else {
         set('dtsGlobeDxy', '—');
-        setAge('dtsGlobeDxyAge', 'BiQuote/Yahoo ' + T('loadFail'), true);
+        setAge('dtsGlobeDxyAge', '(CLOSED)', true);
         _ext.dxyOk = false; syncExtAge();
       }
     });
